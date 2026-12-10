@@ -1,0 +1,246 @@
+:root{--memorial-wood:#572c19;--memorial-gold:#dcb56c;--memorial-ink:#2b261f}
+.memorial-shell{max-width:1280px;margin:0 auto;padding:26px 18px 72px;color:var(--memorial-ink)}.preview-note{background:#f6efdf;border-left:3px solid #a98348;padding:10px 15px;font-size:.86rem}.meldados-heading{text-align:center;padding:22px 0 24px}.meldados-heading .eyebrow{text-transform:uppercase;letter-spacing:.17em;font-size:.78rem;color:#886b49}.meldados-heading h1{font:normal clamp(2.4rem,5vw,4rem) Georgia,serif;margin:5px 0}.meldados-heading p{margin:5px 0}.board-stage{max-width:1200px;margin:auto}.board-art{position:relative;width:100%;line-height:0}.board-art>img{width:100%;height:auto;display:block}.plaque-grid{position:absolute;left:6.7%;top:26.7%;width:86.7%;height:51.4%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));column-gap:2.45%;row-gap:3.5%;pointer-events:none}.plaque-slot{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;pointer-events:none}.plaque-slot button{pointer-events:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;width:81%;height:66%;padding:2px 3px;border:1px solid #956b32;border-radius:3px;background:linear-gradient(115deg,#f5d88b,#bf883d 50%,#f0c777);box-shadow:inset 0 1px #fff9,0 2px 4px #0005;cursor:pointer;color:#33200d;text-align:center;font:clamp(5px,.82vw,12px)/1.15 Georgia,serif;overflow:hidden}.plaque-slot button:hover,.plaque-slot button:focus-visible{outline:2px solid #fff;outline-offset:1px;filter:brightness(1.07)}.plaque-slot small{font-size:.75em}.month-overlay{position:absolute;left:41.3%;top:79.35%;width:17.7%;height:4.2%;display:flex;align-items:center;justify-content:space-between;gap:3%;line-height:1;color:#2c2118;font:clamp(8px,1.35vw,20px) Georgia,serif}.month-overlay span{text-align:center;white-space:nowrap;flex:1}.month-overlay button{font-size:clamp(9px,1.3vw,19px);color:#2c2118;border:0;background:transparent;cursor:pointer;line-height:1;padding:0 2px}.month-overlay button:focus-visible{outline:2px solid #292017}.board-instructions{text-align:center;font-size:.92rem;color:#746557;margin:18px 0 26px}.memorial-shell section{margin:32px 0}.memorial-shell section h2{font:normal 1.65rem Georgia,serif}.memorial-detail{border-top:2px solid #b68e51;border-bottom:1px solid #d5c2a1;padding:22px 0}.memorial-detail[hidden]{display:none}.detail-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) minmax(270px,2fr);gap:24px;align-items:start}.detail-tile{min-height:190px;border:1px solid #d9c7a9;border-radius:6px;background:#f5f0e8;padding:18px;display:flex;align-items:center;justify-content:center;text-align:center}.detail-plaque{background:linear-gradient(115deg,#f8e1a0,#c5934c 48%,#e6bf74);border:2px solid #9c733c;box-shadow:0 5px 15px #0002;color:#322213;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:6px;text-align:center;font-family:var(--font-heading,Georgia,serif)}.detail-plaque strong{font-size:1.15rem}.detail-portrait img{max-width:100%;max-height:260px;object-fit:contain}.detail-biography h3{margin-top:0;font:normal 1.8rem Georgia,serif}.detail-biography p{line-height:1.6}.muted{color:#756e65}.month-directory ul,.today-memorials ul{padding-left:24px}.month-directory li,.today-memorials li{margin:9px 0}.month-directory button,.today-memorials button{border:0;background:none;padding:0;text-decoration:underline;color:#6e4824;cursor:pointer;font:inherit}.profile #profile-content{display:grid;grid-template-columns:minmax(250px,420px) 1fr;gap:32px}.plaque.enlarged{min-height:230px;background:#d9ad63;padding:25px;display:flex;flex-direction:column;justify-content:center;align-items:center}.memorial-portrait{max-width:260px}@media(max-width:700px){.memorial-shell{padding:12px 8px 40px}.detail-layout{grid-template-columns:1fr 1fr}.detail-biography{grid-column:1/-1}.detail-tile{min-height:125px;padding:8px}.plaque-slot button{font-size:4px;padding:0}.month-overlay{font-size:9px}.month-overlay button{font-size:9px}}
+/* Cover the month and arrow artwork baked into the master photograph. The month and controls are rendered exactly once by the page. */
+.month-overlay{left:41.2%;top:79.1%;width:17.9%;height:4.6%;box-sizing:border-box;padding:0 4px;background:linear-gradient(105deg,#c18b3b 0%,#f6d889 28%,#e7b95e 55%,#c38a39 100%);border:1px solid #a36d29;border-radius:2px;box-shadow:inset 0 1px 2px #fff8,inset 0 -1px 2px #7c4d2180;z-index:3}
+.month-overlay button{flex:0 0 16%;height:100%;display:flex;align-items:center;justify-content:center;padding:0;font-size:clamp(9px,1.25vw,18px)}
+.month-overlay span{font-size:clamp(8px,1.3vw,19px)}
+
+/* Clean memorial-board artwork: align interactive plaques and selector to the new master. */
+.plaque-grid{left:6.0%;top:27.5%;width:88.0%;height:52.2%;column-gap:2.45%;row-gap:3.5%}
+.month-overlay{left:40.7%;top:84.4%;width:18.7%;height:5.0%;background:transparent;border:0;box-shadow:none;padding:0 3px}
+.month-overlay button{color:transparent;position:relative;z-index:2;cursor:pointer}
+.month-overlay button:focus-visible{outline:2px solid #3a2614;outline-offset:-2px}
+.month-overlay span{font-weight:600;color:#302012;text-shadow:0 1px 1px #f6d68a}
+
+/* Raise the dynamic Hebrew month label within the brass nameplate. */
+.month-overlay span{transform:translateY(-19%)}
+
+/* Align the selector higher on the lower brass plate (visible positional correction). */
+.month-overlay{top:82.5%}
+.month-overlay span{transform:none}
+
+/* Names sit directly on the brass plaques already present in the board image. */
+.plaque-slot button{background:transparent;border:0;border-radius:0;box-shadow:none;color:#30200f;text-shadow:0 1px 1px #f8df9a;padding:1px 2px;width:81%;height:66%}
+.plaque-slot button:hover,.plaque-slot button:focus-visible{background:rgba(255,244,200,.12);filter:none}
+
+/* Center month lettering on the original brass nameplate without moving its arrow targets. */
+.month-overlay span{position:relative;top:-8px;transform:none;display:flex;align-items:center;justify-content:center;line-height:1}
+
+/* Memorial plaque names: prefer one word on each line, without changing the detail view. */
+.plaque-slot button strong{display:block;width:100%;max-width:100%;font-weight:600;line-height:1.12;overflow-wrap:normal;word-break:normal;white-space:normal}
+.plaque-slot button{overflow-wrap:normal;word-spacing:100vw}
+
+/* Overlay a warm glow on the two existing white lamps flanking a memorial plaque.
+   Only the plaques whose Hebrew anniversary falls in the current Sunday–Saturday week light up. */
+.plaque-slot.memorial-lit{position:relative}
+.plaque-slot.memorial-lit::before,.plaque-slot.memorial-lit::after{content:"";position:absolute;top:50%;width:12%;height:35%;transform:translateY(-50%);border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,rgba(255,255,248,.98) 0%,rgba(255,250,196,.85) 19%,rgba(255,216,104,.44) 43%,rgba(255,195,80,0) 75%);filter:drop-shadow(0 0 5px rgba(255,230,125,.85));z-index:1}
+.plaque-slot.memorial-lit::before{left:0}
+.plaque-slot.memorial-lit::after{right:0}
+.plaque-slot.memorial-lit button{position:relative;z-index:2}
+
+/* Fine-tune plaque name placement by row against the photographed board. */
+.plaque-slot[style*="grid-row: 1"] button{transform:translateY(2px)}
+.plaque-slot[style*="grid-row: 2"] button{transform:translateY(-2px)}
+.plaque-slot[style*="grid-row: 3"] button,.plaque-slot[style*="grid-row: 4"] button,.plaque-slot[style*="grid-row: 5"] button,.plaque-slot[style*="grid-row: 6"] button{transform:translateY(-3px)}
+
+/* Date labels are live text, recalculated for each Hebrew month. */
+.date-range-labels{position:absolute;left:6%;top:23.2%;width:88%;height:3.3%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));column-gap:2.45%;align-items:center;pointer-events:none;z-index:2}
+.date-range-labels span{display:flex;align-items:center;justify-content:center;height:100%;min-width:0;background:linear-gradient(110deg,#e8c477,#d4a754 55%,#e8c477);color:#30200f;font:600 clamp(7px,1vw,14px)/1 Georgia,serif;text-shadow:0 1px 1px #fff4;border-radius:2px}
+
+/* Inset each dynamic brass date plaque: 4px on either side, 3px at top. */
+.date-range-labels span{box-sizing:border-box;margin-left:4px;margin-right:4px;margin-top:3px;height:calc(100% - 3px)}
+
+/* Clean wood board: every month has 8 x 6 built-in dynamic brass plaques. */
+.board-art{isolation:isolate}
+.plaque-grid{left:10.5%;top:30%;width:79%;height:55%;column-gap:1.3%;row-gap:2.4%}
+.plaque-slot{position:relative;overflow:visible}
+.plaque-slot::before{content:"";position:absolute;left:10%;right:10%;top:13%;bottom:13%;border:1px solid #9a6a32;border-radius:3px;background:linear-gradient(110deg,#e9c675 0%,#b98032 45%,#e6c174 85%,#a77535 100%);box-shadow:inset 0 1px 2px #fff7,0 2px 3px #0005}
+.plaque-slot button{position:relative;z-index:2;width:78%;height:74%;font-size:clamp(5px,.77vw,12px);background:transparent}
+.plaque-slot.memorial-lit::before{left:10%;right:10%;top:13%;bottom:13%;width:auto;height:auto;transform:none;border-radius:3px;filter:none;background:linear-gradient(110deg,#f0d487,#c48b3e 45%,#e9c87d 85%,#ae7e3a);box-shadow:inset 0 1px 2px #fff7,0 2px 3px #0005}
+.plaque-slot.memorial-lit::after{display:none}
+.memorial-bulb{position:absolute;top:50%;width:8%;height:23%;border-radius:48%;transform:translateY(-50%);background:radial-gradient(ellipse at 40% 30%,#fffef5,#d9d4bc 45%,#9e9881 80%);border:1px solid #9a947f;box-shadow:inset -1px -1px 2px #7776;z-index:3;pointer-events:none}
+.bulb-left{left:0}.bulb-right{right:0}
+.plaque-slot.memorial-lit .memorial-bulb{background:radial-gradient(ellipse,#fff 0%,#fff8d1 36%,#f8ce63 75%);box-shadow:0 0 7px 3px #ffd36cbb,0 0 13px #ffc95c99;border-color:#ffe4a4}
+.date-range-labels{left:10.5%;top:25.5%;width:79%;height:3.3%;column-gap:1.3%}
+.date-range-labels span{border:1px solid #9c6d33;box-shadow:inset 0 1px 2px #fff7,0 2px 3px #0004}
+.month-overlay{left:40%;top:88.3%;width:20%;height:4.5%;background:linear-gradient(105deg,#c18b3b,#f6d889 28%,#e7b95e 55%,#c38a39);border:1px solid #a36d29;border-radius:3px;box-shadow:inset 0 1px 2px #fff8}
+.month-overlay button{color:#302012}
+.month-overlay span{top:0}
+.memorial-observance{margin:20px 0;padding:16px 20px;border-left:4px solid #b68e51;background:#f7f0e3}
+.memorial-observance h3{font-size:1.45rem;margin:0 0 8px}
+.memorial-observance h4{margin:16px 0 4px}
+.memorial-observance .observance-date{font-size:1.3rem;font-weight:700}
+@media(max-width:700px){.memorial-bulb{border-width:.5px}.plaque-slot button{font-size:clamp(3px,1vw,6px)}}
+
+/* 2026-10-21: restore original board proportions and plaque alignment. */
+.board-art>img{clip-path:polygon(0% 20%,2% 17%,4% 13%,7% 12%,11% 17%,16% 15%,22% 10%,29% 11%,36% 9%,43% 4%,45% 5%,45% 2%,55% 2%,55% 5%,58% 4%,65% 9%,71% 11%,78% 10%,84% 15%,89% 17%,93% 12%,96% 13%,98% 17%,100% 20%,99% 85%,99.5% 87%,0.5% 87%,1% 85%)}
+.plaque-grid{left:5.2%;top:29.4%;width:89.6%;height:46.8%;column-gap:1.55%;row-gap:3.6%}
+.plaque-slot{position:relative;overflow:visible}
+.plaque-slot::before,.plaque-slot.memorial-lit::before{content:"";position:absolute;left:11%;right:11%;top:12%;bottom:12%;width:auto;height:auto;transform:none;filter:none;border:1px solid #96662e;border-radius:3px;background:linear-gradient(110deg,#e6b861 0%,#f9df9b 22%,#c89343 52%,#edc575 80%,#a66e2e 100%);box-shadow:inset 0 1px 2px #fff9,inset 0 -1px 2px #86532266,0 2px 3px #0006}
+.plaque-slot::after,.plaque-slot.memorial-lit::after{display:none}
+.plaque-slot button{position:relative;z-index:2;width:78%;height:76%;font-size:clamp(5px,.79vw,12px);color:#32210f;background:transparent;border:1px solid transparent;box-shadow:none;word-spacing:normal;transition:background-color .22s ease,color .22s ease,border-color .22s ease}
+.plaque-slot button:hover{background:#fff3}
+.plaque-slot button.is-selected,.plaque-slot button[aria-pressed="true"]{background:#16120f;color:#e7bf6b;text-shadow:none;border:1px solid #e0b666;border-radius:3px}
+.plaque-slot button.is-selected strong{color:inherit}
+.plaque-slot[style*="grid-row:"] button{transform:none}
+.memorial-bulb{position:absolute;top:50%;height:20%;width:5.7%;transform:translateY(-50%);z-index:3;border:1px solid #d9c6a65e;border-radius:48% 48% 43% 43%;background:linear-gradient(90deg,#fff2 0%,#fff0 25%,#fff3 52%,#fff0 77%,#fff2 100%);box-shadow:inset 1px 0 #fff4,inset -1px 0 #33200b44;pointer-events:none}
+.bulb-left{left:1%}.bulb-right{right:1%}
+.plaque-slot.memorial-lit .memorial-bulb{background:radial-gradient(ellipse at 50% 45%,#fffbe5 0%,#ffedab 38%,#f4b33c 76%,#df8b1c 100%);border-color:#ffe6a4;box-shadow:0 0 5px 2px #ffdf81c9,0 0 13px #ffc95c77;animation:memorial-flicker 4.2s ease-in-out infinite alternate}
+.plaque-slot.memorial-lit .bulb-right{animation-delay:-1.7s}
+@keyframes memorial-flicker{0%,100%{filter:brightness(1);opacity:1}20%{filter:brightness(.95);opacity:.94}45%{filter:brightness(1.06);opacity:1}67%{filter:brightness(.97);opacity:.97}83%{filter:brightness(1.03);opacity:1}}
+@media(prefers-reduced-motion:reduce){.plaque-slot.memorial-lit .memorial-bulb{animation:none}.plaque-slot button{transition:none}}
+.date-range-labels{left:5.2%;top:24.6%;width:89.6%;height:3.55%;column-gap:1.55%}
+.date-range-labels span{margin:0 9%;height:85%;background:linear-gradient(110deg,#e8bc65,#f9df9b 32%,#c99444 65%,#efca79);border:1px solid #996a31;border-radius:3px;box-shadow:inset 0 1px #fff9,0 2px 3px #0006}
+.month-overlay{left:40.25%;top:80.05%;width:19.5%;height:4.7%;background:transparent;border:0;box-shadow:none;padding:0 3px}
+.month-overlay button{color:transparent}
+.month-overlay span{position:static;top:auto;transform:none;color:#302012;font-weight:600;text-shadow:0 1px #f7df9c}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+.detail-biography-box,.detail-service-box{border:1px solid #d9c7a9;border-radius:8px;background:#faf6ef;padding:22px;min-width:0}
+.detail-biography-box .detail-plaque{max-width:400px;margin:0 auto 20px}
+.detail-biography-box .detail-portrait{text-align:center;margin:16px auto}
+.detail-biography-box .detail-portrait img{max-width:100%;max-height:300px;object-fit:contain;border-radius:4px}
+.detail-biography h3,.detail-service-box h3{font:normal 1.6rem Georgia,serif;margin:0 0 14px}
+.detail-biography p,.detail-service-box p{line-height:1.6}
+.detail-service-box h4{margin:22px 0 5px;font:600 1.1rem Georgia,serif}
+.detail-service-box .observance-date{font:600 1.4rem Georgia,serif;color:#684318}
+@media(max-width:700px){.detail-layout{grid-template-columns:1fr}.detail-biography-box,.detail-service-box{padding:16px}.plaque-slot button{font-size:clamp(3px,.75vw,6px)}}
+
+/* Center the Hebrew month name lower within the brass selector plate. */
+.month-overlay span{transform:translateY(18%);}
+
+/* Individual memorial: right-side observance float, biography wraps and then spans full width. */
+#memorial-detail .detail-layout{display:flow-root!important;min-height:0}
+#memorial-detail .detail-service-box{float:right!important;clear:right;display:block;width:245px;max-width:32%;box-sizing:border-box;margin:0 0 16px 24px;padding:12px 14px;border:1px solid #d9c7a9;border-radius:6px;background:#faf6ef;font-size:.79rem;line-height:1.4}
+#memorial-detail .detail-service-box h3{font:normal 1.08rem Georgia,serif;margin:0 0 8px}
+#memorial-detail .detail-service-box h4{font:600 .85rem Georgia,serif;margin:10px 0 3px}
+#memorial-detail .detail-service-box p{font-size:.79rem;line-height:1.42;margin:4px 0}
+#memorial-detail .detail-service-box .observance-date{font:600 .96rem Georgia,serif}
+#memorial-detail .detail-top-row{display:flex;align-items:stretch;gap:14px;width:calc(100% - 269px);max-width:440px;box-sizing:border-box;margin:0 0 20px}
+#memorial-detail .detail-top-row .detail-plaque,#memorial-detail .detail-top-row .detail-portrait{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;min-height:0;aspect-ratio:1;max-height:213px;margin:0}
+#memorial-detail .detail-top-row .detail-plaque{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:7px;overflow-wrap:anywhere}
+#memorial-detail .detail-top-row .detail-portrait{display:flex;align-items:center;justify-content:center;border:1px solid #d9c7a9;border-radius:4px;background:#f5f0e8;overflow:hidden;text-align:center;color:#756e65;font-size:.78rem}
+#memorial-detail .detail-top-row .detail-portrait img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+#memorial-detail .detail-biography{display:block!important;grid-column:auto!important;width:auto!important;min-width:0;max-width:none;overflow:visible;clear:none}
+#memorial-detail .detail-biography h3{font:normal 1.5rem Georgia,serif;margin:0 0 12px}
+#memorial-detail .detail-biography p{line-height:1.65;white-space:pre-line;overflow-wrap:break-word}
+@media(max-width:700px){#memorial-detail .detail-service-box{float:none!important;clear:none;width:100%;max-width:none;margin:0 0 18px}#memorial-detail .detail-top-row{width:100%;max-width:440px;gap:12px}#memorial-detail .detail-top-row .detail-plaque,#memorial-detail .detail-top-row .detail-portrait{max-height:213px}}
+/* The arrows are the alignment reference: month text shares their centerline. */
+.month-overlay{align-items:center}
+.month-overlay span{position:static;top:auto;transform:none;align-self:center;display:flex;align-items:center;justify-content:center;height:100%;line-height:1;padding:0;margin:0}
+.month-overlay button{align-self:center;display:flex;align-items:center;justify-content:center;height:100%;line-height:1}
+
+/* Memorial detail: three equal square tiles above a full-width biography. */
+#memorial-detail .detail-layout{display:block!important;width:100%;max-width:none}
+#memorial-detail .detail-top-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;width:100%!important;max-width:none!important;margin:0 0 24px;align-items:stretch}
+#memorial-detail .detail-top-row>.detail-plaque,
+#memorial-detail .detail-top-row>.detail-portrait,
+#memorial-detail .detail-top-row>.detail-service-box{float:none!important;clear:none!important;position:relative;box-sizing:border-box;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-width:0;min-height:0;aspect-ratio:1/1;margin:0!important;border-radius:6px}
+#memorial-detail .detail-top-row>.detail-plaque{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(12px,2.2vw,28px);gap:clamp(7px,1.2vw,15px);text-align:center;overflow-wrap:anywhere}
+#memorial-detail .detail-top-row>.detail-plaque strong{font-size:clamp(1.35rem,2.3vw,2.1rem);line-height:1.2;font-weight:700}
+#memorial-detail .detail-top-row>.detail-plaque span{font-size:clamp(1.1rem,1.9vw,1.6rem);line-height:1.3}
+#memorial-detail .detail-top-row>.detail-plaque small{font-size:clamp(.95rem,1.4vw,1.2rem);line-height:1.3}
+#memorial-detail .detail-top-row>.detail-portrait{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#memorial-detail .detail-top-row>.detail-portrait img{display:block;width:100%;height:100%;object-fit:cover}
+#memorial-detail .detail-top-row>.detail-service-box{display:flex;flex-direction:column;justify-content:center;overflow:auto;padding:clamp(10px,1.4vw,20px);font-size:clamp(.75rem,1vw,.91rem);line-height:1.35}
+#memorial-detail .detail-top-row>.detail-service-box h3{font-size:clamp(1rem,1.5vw,1.35rem);margin:0 0 6px}
+#memorial-detail .detail-top-row>.detail-service-box h4{font-size:clamp(.8rem,1.08vw,.98rem);margin:9px 0 2px}
+#memorial-detail .detail-top-row>.detail-service-box p{font-size:inherit;line-height:1.35;margin:3px 0}
+#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(.9rem,1.2vw,1.1rem)}
+#memorial-detail .detail-biography{display:block!important;clear:both!important;grid-column:auto!important;width:100%!important;max-width:none!important;margin:0}
+@media(max-width:700px){#memorial-detail .detail-top-row{gap:9px}#memorial-detail .detail-top-row>.detail-plaque{padding:7px;gap:4px}#memorial-detail .detail-top-row>.detail-plaque strong{font-size:clamp(.82rem,2.7vw,1.3rem)}#memorial-detail .detail-top-row>.detail-plaque span{font-size:clamp(.75rem,2.3vw,1.1rem)}#memorial-detail .detail-top-row>.detail-plaque small{font-size:clamp(.68rem,2vw,.95rem)}#memorial-detail .detail-top-row>.detail-service-box{padding:7px;font-size:clamp(.56rem,1.65vw,.78rem)}#memorial-detail .detail-top-row>.detail-service-box h3{font-size:clamp(.72rem,2vw,.95rem)}#memorial-detail .detail-top-row>.detail-service-box h4{font-size:clamp(.6rem,1.8vw,.8rem);margin:5px 0 1px}#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(.65rem,1.9vw,.85rem)}}
+@media(max-width:480px){#memorial-detail .detail-top-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#memorial-detail .detail-top-row>.detail-service-box{grid-column:1/-1;aspect-ratio:auto;min-height:0;padding:14px;font-size:.84rem;overflow:visible}#memorial-detail .detail-top-row>.detail-service-box h3{font-size:1.12rem}#memorial-detail .detail-top-row>.detail-service-box h4{font-size:.9rem}#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:1rem}}
+
+/* Optional memorial plaque information remains legible inside square tile. */
+#memorial-detail .detail-top-row>.detail-plaque .plaque-hebrew-name{font-size:clamp(1.1rem,1.9vw,1.65rem);font-weight:600;direction:rtl;unicode-bidi:plaintext}
+#memorial-detail .detail-top-row>.detail-plaque .plaque-birth-date,#memorial-detail .detail-top-row>.detail-plaque .plaque-memorial-date{font-size:clamp(.9rem,1.25vw,1.12rem);font-weight:500;line-height:1.3}
+@media(max-width:700px){#memorial-detail .detail-top-row>.detail-plaque .plaque-hebrew-name{font-size:clamp(.78rem,2.3vw,1.12rem)}#memorial-detail .detail-top-row>.detail-plaque .plaque-birth-date,#memorial-detail .detail-top-row>.detail-plaque .plaque-memorial-date{font-size:clamp(.7rem,2vw,.95rem)}}
+
+/* Use the available square for comfortable, legible observance information. */
+#memorial-detail .detail-top-row>.detail-service-box{
+  justify-content:space-evenly;
+  align-items:stretch;
+  padding:clamp(14px,2.2vw,30px);
+  gap:clamp(3px,.45vw,8px);
+  font-size:clamp(.86rem,1.15vw,1.06rem);
+  line-height:1.45;
+  overflow:auto;
+}
+#memorial-detail .detail-top-row>.detail-service-box h3{font-size:clamp(1.22rem,1.8vw,1.65rem);margin:0}
+#memorial-detail .detail-top-row>.detail-service-box h4{font-size:clamp(1rem,1.27vw,1.2rem);margin:5px 0 0}
+#memorial-detail .detail-top-row>.detail-service-box p{font-size:inherit;line-height:1.43;margin:0}
+#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(1.03rem,1.45vw,1.35rem);line-height:1.3}
+@media(max-width:700px){
+ #memorial-detail .detail-top-row>.detail-service-box{padding:clamp(7px,1.3vw,12px);gap:2px;font-size:clamp(.65rem,1.55vw,.84rem)}
+ #memorial-detail .detail-top-row>.detail-service-box h3{font-size:clamp(.83rem,2vw,1.1rem)}
+ #memorial-detail .detail-top-row>.detail-service-box h4{font-size:clamp(.72rem,1.8vw,.92rem);margin:3px 0 0}
+ #memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(.76rem,1.9vw,.98rem)}
+}
+@media(max-width:480px){
+ #memorial-detail .detail-top-row>.detail-service-box{padding:16px;gap:7px;font-size:.95rem}
+ #memorial-detail .detail-top-row>.detail-service-box h3{font-size:1.3rem}
+ #memorial-detail .detail-top-row>.detail-service-box h4{font-size:1.05rem}
+ #memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:1.12rem}
+}
+
+/* Memorial contribution action in Upcoming Meldado square */
+#memorial-detail .detail-service-box .memorial-update-button{display:block;align-self:stretch;text-align:center;margin:10px 0 0;padding:11px 12px;border-radius:7px;background:#243f4d;color:#fff!important;font-weight:700;font-size:clamp(.75rem,1vw,1rem);line-height:1.25;text-decoration:none;box-shadow:0 2px 5px #0002}
+#memorial-detail .detail-service-box .memorial-update-button:hover,#memorial-detail .detail-service-box .memorial-update-button:focus-visible{background:#365d70;outline-offset:3px}
+
+/* Keep the decorative checkerboard outside the wooden board from rendering. */
+.board-art>img{clip-path:polygon(0% 22%,4% 15%,7% 12%,10% 17%,15% 16%,21% 10%,27% 10%,32% 12%,37% 10%,42% 4%,46% 3%,45% 0%,55% 0%,54% 3%,58% 4%,63% 10%,68% 12%,73% 10%,79% 10%,85% 16%,90% 17%,93% 12%,96% 15%,100% 22%,100% 100%,0% 100%)}
+/* Center the Hebrew month within the bottom brass plate, not above it. */
+.board-art .month-overlay{top:81.4%;height:4.2%;align-items:center}
+.board-art .month-overlay span{display:flex;align-items:center;justify-content:center;height:100%;line-height:1}
+
+/* Center month text and both navigation arrows on a common vertical axis. */
+.board-art .month-overlay{display:grid;grid-template-columns:1.3em minmax(0,1fr) 1.3em;align-items:center;justify-items:center;top:81.4%;height:4.2%;gap:0;line-height:1;padding:0;margin:0}
+.board-art .month-overlay span{display:flex;align-items:center;justify-content:center;align-self:stretch;line-height:1;margin:0;padding:0;white-space:nowrap}
+.board-art .month-overlay button{display:flex;align-items:center;justify-content:center;align-self:stretch;width:100%;height:100%;line-height:1;margin:0;padding:0}
+
+/* fixed2.png: match the actual brass month plate at the bottom of the artwork. */
+.board-art>img{clip-path:none}
+.board-art .month-overlay{left:40.2%;top:91.9%;width:19.6%;height:5.4%;display:grid;grid-template-columns:19% 1fr 19%;align-items:center;gap:0;background:transparent;border:0;box-shadow:none;padding:0;z-index:5;box-sizing:border-box}
+.board-art .month-overlay span{position:static;top:auto;transform:none;align-self:stretch;display:flex;align-items:center;justify-content:center;font:600 clamp(10px,1.35vw,20px)/1 Georgia,serif;color:#302012;text-shadow:0 1px #f7df9c;margin:0;padding:0;pointer-events:none}
+.board-art .month-overlay button{position:static;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0;margin:0;color:transparent;background:transparent;border:0;cursor:pointer;z-index:6;touch-action:manipulation}
+.board-art .month-overlay button:hover{background:#fff2}
+
+/* fixed2.png: screenshot-calibrated overlay. Board plate occupies x≈32–70%, y≈54–89% in the cropped view; keep controls anchored to the board image itself. */
+.board-art .month-overlay{left:40.2%;top:91.9%;width:19.6%;height:5.4%;display:grid;grid-template-columns:19% minmax(0,1fr) 19%;align-items:center;justify-items:stretch;position:absolute;z-index:10}
+.board-art .month-overlay span{position:static!important;transform:none!important;top:auto!important;align-self:center;justify-self:stretch;display:flex;align-items:center;justify-content:center;line-height:1;font-size:clamp(10px,1.35vw,20px);pointer-events:none}
+.board-art .month-overlay button{position:static!important;align-self:stretch;justify-self:stretch;min-width:0;min-height:0;width:100%;height:100%;border:0;outline-offset:0;background:transparent;color:transparent;cursor:pointer;z-index:11}
+
+/* Actual plate is at ~80–85% of the image height, not 92%. */
+.board-art .month-overlay{top:79.9%;height:4.8%;left:40.2%;width:19.6%;grid-template-columns:19% minmax(0,1fr) 19%}
+
+/* Final month plate alignment: preserve arrow hit areas, center month text lower inside brass. */
+.board-art .month-overlay span{transform:translateY(55%)!important}
+.board-art .month-overlay button:hover,.board-art .month-overlay button:active{background:transparent!important}
+
+/* Keep both memorial actions together at the bottom of the observance tile. */
+#memorial-detail .detail-top-row>.detail-service-box{overflow:visible;justify-content:flex-start}
+#memorial-detail .detail-service-box .memorial-action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:auto;padding-top:10px}
+#memorial-detail .detail-service-box .memorial-action-row .memorial-update-button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;box-sizing:border-box;margin:0;padding:8px 6px;font-size:clamp(.64rem,.85vw,.85rem);line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:700px){#memorial-detail .detail-service-box .memorial-action-row{gap:5px;padding-top:5px}#memorial-detail .detail-service-box .memorial-action-row .memorial-update-button{min-height:34px;padding:5px 3px;font-size:clamp(.56rem,1.4vw,.74rem)}}
+@media(max-width:480px){#memorial-detail .detail-service-box .memorial-action-row{gap:10px;padding-top:12px}#memorial-detail .detail-service-box .memorial-action-row .memorial-update-button{font-size:.84rem;padding:10px 8px}}
+
+/* Memorial directory search */
+.memorial-search{max-width:850px;margin:28px auto;padding:22px;border:1px solid #bca77d;border-radius:8px;background:var(--surface,#fff)}
+.memorial-search label{display:block;margin:8px 0;font-weight:600}
+.memorial-search input[type=search]{width:100%;padding:12px;font:inherit;border:1px solid #a99b84;border-radius:5px}
+.memorial-search ul{list-style:none;padding:0;margin:12px 0;max-height:340px;overflow:auto}
+.memorial-search li{border-bottom:1px solid #ddd}
+.memorial-search li button{width:100%;text-align:left;padding:10px 6px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.memorial-search li button:hover,.memorial-search li button:focus-visible{background:#eee8da}
+
+/* Upcoming Meldatho: fit long weekday/month dates without pushing actions outside. */
+#memorial-detail .detail-top-row>.detail-service-box{aspect-ratio:auto!important;min-height:100%;height:auto!important;overflow:visible!important;justify-content:flex-start;padding:clamp(10px,1.25vw,18px);gap:3px;font-size:clamp(.76rem,.92vw,.91rem);line-height:1.32}
+#memorial-detail .detail-top-row>.detail-service-box h3{font-size:clamp(1rem,1.35vw,1.3rem)}
+#memorial-detail .detail-top-row>.detail-service-box h4{font-size:clamp(.82rem,1vw,1rem);margin:6px 0 0}
+#memorial-detail .detail-top-row>.detail-service-box p{font-size:inherit;line-height:1.32;overflow-wrap:break-word}
+#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(.82rem,1.08vw,1.05rem);line-height:1.25;overflow-wrap:normal}
+#memorial-detail .detail-top-row>.detail-service-box .memorial-action-row{margin-top:10px;flex-shrink:0}
+@media(max-width:700px){#memorial-detail .detail-top-row>.detail-service-box{font-size:clamp(.7rem,1.65vw,.82rem)}#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:clamp(.76rem,1.9vw,.9rem)}}
+@media(max-width:480px){#memorial-detail .detail-top-row>.detail-service-box{min-height:0;font-size:.92rem}#memorial-detail .detail-top-row>.detail-service-box .observance-date{font-size:1rem}}
+
+/* Match the Find a Meldatho panel width to the memorial board. */
+.memorial-shell .memorial-search{max-width:1200px;box-sizing:border-box;width:100%}
