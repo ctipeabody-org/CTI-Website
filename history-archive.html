@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Historical Archive | Congregation Tifereth Israel</title><meta content="Explore the history of Congregation Tifereth Israel, founded in Peabody in 1922 by Sephardic Jewish families." name="description"/><link href="assets/styles.css?v=20261028-fixedshell3" rel="stylesheet"/><style>.archive-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.5rem}.archive-card{overflow:hidden;border:1px solid #ddd;border-radius:12px;background:white}.archive-card a{color:inherit;text-decoration:none}.archive-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:11px 11px 0 0}.archive-card .archive-copy{padding:14px}.archive-card h2{font-size:1.1rem;margin:0 0 8px}.archive-card p{margin:0}.archive-detail-title{text-align:center}.archive-back{display:inline-block;margin:0 0 20px}.archive-date{text-align:center;margin:0 0 24px}.archive-image-caption{font-size:.9rem;color:#555}.archive-empty-image{aspect-ratio:4/3;display:grid;place-items:center;background:#f1eee7;color:#555;padding:1rem;text-align:center}.archive-columns>div{min-width:0}.archive-image-button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}.archive-image-button img{display:block;width:100%;height:auto}.archive-image-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;width:100%;margin:0 0 12px;min-height:44px}.archive-image-nav span{text-align:center;min-width:0}.archive-image-nav button{font-size:1.5rem;min-width:44px;min-height:40px;cursor:pointer}.archive-image-nav button:disabled{opacity:.35;cursor:default}.archive-lightbox[hidden]{display:none}.archive-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:55px 24px 24px}.archive-lightbox img{max-width:100%;max-height:100%;object-fit:contain}.archive-lightbox button{position:absolute;top:12px;right:18px;font-size:2rem;background:transparent;color:white;border:0;cursor:pointer}.archive-columns{display:grid;grid-template-columns:1fr 1fr;gap:2rem}.archive-columns img{width:100%;height:auto}.archive-transcription{white-space:pre-wrap;line-height:1.65}@media(max-width:750px){.archive-columns{grid-template-columns:1fr}}.archive-nav-arrow{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 10px!important;font-size:2rem!important;line-height:1!important;color:inherit!important}</style><style>.history-home-hero{padding-top:24px;padding-bottom:32px}.history-home-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0 0}.history-home-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;padding:10px 6px;background:var(--deep);border:1px solid var(--deep);border-radius:999px;color:#fff;font-weight:650}.history-home-tab:hover,.history-home-tab:focus-visible{background:var(--ink);color:#fff}.history-home-tab.active,.history-home-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}@media(max-width:520px){.history-home-tabs{gap:4px}.history-home-tab{font-size:12px;padding:8px 3px;min-height:46px}}</style><style>.history-home-hero h1{font-size:clamp(38px,4.4vw,58px);margin:0 0 12px}.history-home-hero{padding-top:16px;padding-bottom:18px}</style></head><body><a class="skip" href="#main">Skip to content</a><header><div class="wrap nav"><a aria-label="Congregation Tifereth Israel home" class="brand" href="index.html"><img alt="Congregation Tifereth Israel — Sephardic" class="brand-logo" src="assets/images/branding/CTI-logo-web.png"/></a><button aria-expanded="false" aria-label="Menu" class="menu">☰</button><nav class="links"><a href="about.html">About</a><a href="history.html">Our History</a><a href="leadership.html">Leadership Team</a><a href="services.html">Services</a><a href="meldados.html">Meldathos</a><a href="torah.html">D’var Torah</a><a href="resources.html">Resources</a><a class="givebtn" href="give.html">Give</a></nav></div></header><main id="main"><section class="page-hero history-home-hero"><div class="wrap"><h1>Our History</h1><p class="lead">Discover our story through historical accounts, milestones, documents, and photographs.</p></div></section><div class="history-subnav"><div class="wrap"><nav class="history-home-tabs" aria-label="Our History views"><a class="history-home-tab" href="history.html">Our Story</a><a class="history-home-tab" href="history-timeline.html">Timeline</a><a class="history-home-tab active" aria-current="page" href="history-archive.html">Archive</a><a class="history-home-tab" href="history-photo-gallery.html">Gallery</a></nav></div></div><section><div class="wrap"><div id="archive-index" class="archive-grid"></div><div id="archive-detail" hidden></div><p id="archive-message" role="status"></p></div></section><aside id="history-acknowledgment" aria-label="Historical collection acknowledgments"></aside></main><footer><div class="wrap"><div class="footer-grid"><div><h4>Congregation Tifereth Israel</h4><p>8 Pierpont Street<br/>Peabody, Massachusetts 01960</p><p><a href="mailto:info@ctipeabody.org">info@ctipeabody.org</a><br/><a href="tel:+19785318135">978-531-8135</a></p></div><div><h4>Explore</h4><a href="about.html">About</a><a href="history.html">History</a><a href="leadership.html">Leadership Team</a><a href="services.html">Services</a></div><div><h4>Connect</h4><a href="newsletter.html">Newsletter</a><a href="resources.html">Resources</a><a href="contact.html">Contact</a><a href="give.html">Membership &amp; Give</a></div></div><div class="copyright">© Congregation Tifereth Israel. All rights reserved.</div></div></footer><script src="assets/site.js?v=20261028-nav3"></script><script>(()=>{'use strict';
+const index=document.getElementById('archive-index'),detail=document.getElementById('archive-detail'),message=document.getElementById('archive-message');
+const params=new URLSearchParams(location.search),id=params.get('id');
+const make=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined&&text!==null)el.textContent=String(text);return el};
+const link=(text,url)=>{const a=make('a',text);a.href=url;return a};
+const safeAsset=p=>typeof p==='string'&&/^assets\/[\w./% -]+$/i.test(p)&&!p.includes('..');
+const approvedThumb=x=>safeAsset(x.thumbnailImage)?x.thumbnailImage:null;
+const appendText=(parent,tag,value,className)=>{if(value){const el=make(tag,value);if(className)el.className=className;parent.append(el)}};
+const back=()=>{const a=link('← Back to Historical Archive','history-archive.html');a.className='btn archive-back';return a};
+const image=(src,alt)=>{const im=make('img');im.src=src;im.alt=alt||'';im.loading='lazy';return im};
+function renderDetail(x,manifest=[]){
+ index.hidden=true;detail.hidden=false;detail.replaceChildren(back());
+ appendText(detail,'h2',x.title,'archive-detail-title');
+ appendText(detail,'p',x.date,'archive-date');
+ const columns=make('div');columns.className='archive-columns';
+ const left=make('div'),right=make('div');
+ const seen=new Set(),pictures=[];
+ const addPicture=(path,type)=>{if(!safeAsset(path)||seen.has(path)||/-(?:THM|THUMB)(?:-|\\.)/i.test(path))return;seen.add(path);pictures.push({path,type})};
+ const heritageOnly=['CTI-009','CTI-011','CTI-014','CTI-015','CTI-016','CTI-017','CTI-018','CTI-020','CTI-021','CTI-022','CTI-023','CTI-024','CTI-025','CTI-026','CTI-027','CTI-037'].includes(x.id);
+ for(const v of manifest)if(v.type!=='THM'&&v.type!=='THUMB')addPicture(v.path,v.type||'Image');
+ if(!heritageOnly){
+  addPicture(x.archiveImage||x.archiveItemImage||x.indexImage,'Archive image');
+  for(const v of x.imageVersions||[])if(v.type!=='THM'&&v.type!=='THUMB')addPicture(v.path||(v.fileName&&v.fileName.startsWith('assets/')?v.fileName:null),v.type||'Image');
+  for(const [path,type] of [[x.originalImage,'Original'],[x.restoredImage,'Enhanced'],[x.archiveItemImage,'Archive image'],[x.indexImage,'Image']])addPicture(path,type);
+ }
+ if(pictures.length){
+  let current=0;const photoButton=make('button');photoButton.type='button';photoButton.className='archive-image-button';photoButton.setAttribute('aria-label','Enlarge current archive image');
+  const photo=image('',x.title);photoButton.append(photo);left.append(photoButton);
+  const nav=make('div');nav.className='archive-image-nav';
+  const prev=make('button','‹'),position=make('span'),next=make('button','›');
+  prev.className=next.className='archive-nav-arrow';
+  prev.type=next.type='button';prev.setAttribute('aria-label','Previous archive image');next.setAttribute('aria-label','Next archive image');
+  nav.append(prev,position,next);left.insertBefore(nav,photoButton);
+  const overlay=make('div');overlay.className='archive-lightbox';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','Enlarged archive image');
+  const close=make('button','×');close.type='button';close.setAttribute('aria-label','Close enlarged image');const enlarged=image('',x.title);
+  overlay.append(close,enlarged);document.body.append(overlay);
+  const show=()=>{const p=pictures[current];photo.src=p.path;photo.alt=x.title+' — '+p.type;position.textContent=p.type+' · '+(current+1)+' of '+pictures.length;prev.disabled=next.disabled=pictures.length<2};
+  const step=d=>{current=(current+d+pictures.length)%pictures.length;show()};
+  prev.addEventListener('click',()=>step(-1));next.addEventListener('click',()=>step(1));
+  photoButton.addEventListener('click',()=>{enlarged.src=pictures[current].path;overlay.hidden=false;close.focus()});
+  const dismiss=()=>{overlay.hidden=true;enlarged.removeAttribute('src');photoButton.focus()};
+  close.addEventListener('click',dismiss);overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss()});
+  document.addEventListener('keydown',e=>{if(overlay.hidden)return;if(e.key==='Escape')dismiss()});
+  show();
+ }
+ appendText(left,'p',x.archiveAcknowledgment||x.acknowledgment||x.specialThanks);
+ appendText(left,'p',x.attribution);
+ const docs=[['View original document',x.pdf],['View original image',x.originalImage]];
+ for(const [label,url] of docs){if(safeAsset(url)){const p=make('p');p.append(link(label,url));left.append(p)}}
+ appendText(right,'div',x.transcript||x.transcription,'archive-transcription');
+ columns.append(left,right);detail.append(columns);
+}
+function renderIndex(rows){
+ index.replaceChildren();detail.hidden=true;index.hidden=false;
+ for(const x of rows){
+  const card=make('article');card.className='archive-card';
+  const a=link('', 'history-archive.html?id='+encodeURIComponent(x.id));
+  const thumb=approvedThumb(x);
+  if(thumb)a.append(image(thumb,x.title));
+  else {const placeholder=make('div','Thumbnail unavailable');placeholder.className='archive-empty-image';a.append(placeholder)}
+  const copy=make('div');copy.className='archive-copy';appendText(copy,'h2',x.title);appendText(copy,'p',x.subtitle||x.date);appendText(copy,'p',x.archiveAcknowledgment||x.acknowledgment,'archive-image-caption');
+  a.append(copy);card.append(a);index.append(card);
+ }
+}
+Promise.all([fetch('content/collection-records.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Database unavailable');return r.json()}),fetch('content/heritage-image-manifest.json',{cache:'no-store'}).then(r=>r.ok?r.json():{})])
+.then(([data,manifest])=>{const rows=(data.items||[]).filter(x=>x.status==='active'&&x.collection==='archive');
+if(id){const x=rows.find(r=>r.id===id);if(x)renderDetail(x,manifest[x.id]||[]);else {detail.replaceChildren(back());detail.hidden=false;index.hidden=true;message.textContent='Archive record not found.'}}
+else if(rows.length)renderIndex(rows);else message.textContent='No archive records are currently published.'})
+.catch(()=>{message.textContent='Archive records are temporarily unavailable.'});
+})();</script><script src="assets/history-acknowledgment.js"></script></body></html>
