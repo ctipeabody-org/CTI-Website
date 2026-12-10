@@ -1,0 +1,346 @@
+/* Hebrew and Latin web fonts used by CTI typography. Fonts are loaded with swap to retain readable fallbacks. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+Hebrew:wght@400;500;600;700&display=swap');
+:root{
+  /* CTI centralized typography: selectors may preview alternatives without publishing. */
+  --font-heading:Georgia,serif;
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-hebrew:"Noto Serif Hebrew","Times New Roman",serif;
+  --ink:#1f2a2a; --muted:#66706d; --gold:#a78042; --deep:#244642; --line:#ded8cc;
+  /* Central CTI background palette: change these values to recolor the shared site surfaces. */
+  --site-background:#fffdf8;
+  --site-background-alt:#f7f3eb;
+  --site-card-background:#ffffff;
+  --site-header-background:rgba(255,253,248,.95);
+  --site-footer-background:#1f302e;
+  --site-notice-background:#fbf6ea;
+  --site-archive-thumbnail-background:#f4efe4;
+  --site-gallery-thumbnail-background:#f1eee7;
+  --site-gallery-image-background:#f3f3f3;
+  --site-image-placeholder-background:#eeeeee;
+  --site-album-placeholder-background:#dddddd;
+  --site-embed-placeholder-background:#f4f4f4;
+  --site-rotated-photo-background:#eeeeee;
+  --site-history-connector-background:rgba(30,55,70,.22);
+  /* Independent photo placeholders: deliberately not derived from the site theme. */
+  --photo-placeholder-gradient:linear-gradient(135deg,#d8d2c5,#b9c3be);
+  --photo-placeholder-overlay:linear-gradient(180deg,transparent 30%,rgba(255,255,255,.62));
+  --leader-photo-placeholder-gradient:linear-gradient(135deg,rgba(17,78,86,.05),rgba(192,145,56,.08));
+  --paper:var(--site-background); --cream:var(--site-background-alt);
+  --max:1180px; --radius:18px;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;font-family:var(--font-body);color:var(--ink);background:var(--paper);line-height:1.6}
+a{color:inherit;text-decoration:none} img{max-width:100%}.wrap{width:min(calc(100% - 36px),var(--max));margin:auto}.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--site-card-background);padding:10px 14px;z-index:999}
+header{position:sticky;top:0;z-index:20;background:var(--site-header-background);backdrop-filter:blur(14px);border-bottom:1px solid rgba(222,216,204,.75)}
+.nav{min-height:104px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center}.brand-logo{display:block;width:150px;height:auto;max-height:94px;object-fit:contain;object-position:left center}.links{display:flex;align-items:center;gap:22px;font-size:14px}.links a:hover{color:var(--gold)}.givebtn{padding:9px 15px;border-radius:999px;background:var(--deep);color:white}.menu{display:none;border:0;background:none;font-size:26px}
+.hero{background:linear-gradient(120deg,rgba(36,70,66,.98),rgba(31,42,42,.9));color:white;min-height:540px;display:grid;align-items:end}.hero .wrap{padding:100px 0 76px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;color:#d9c59b}.hero h1,.page-hero h1{font-family:var(--font-heading);font-weight:500;line-height:1.03;margin:.25em 0;font-size:clamp(48px,7vw,82px);max-width:900px}.hero p{font-size:clamp(18px,2vw,23px);max-width:760px;color:#eef2ef}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.btn{display:inline-block;padding:12px 18px;border-radius:999px;border:1px solid var(--deep);font-weight:650}.btn.primary{background:var(--deep);color:#fff}.hero .btn.primary{background:var(--site-card-background);color:var(--deep);border-color:#fff}.hero .btn.ghost{border-color:rgba(255,255,255,.55);color:#fff}
+section{padding:78px 0}.section-kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.13em;font-size:12px}.section-title{font-family:var(--font-heading);font-weight:500;font-size:clamp(34px,4vw,52px);line-height:1.12;margin:8px 0 20px}.lead{font-size:19px;color:#47514f;max-width:780px}.grid{display:grid;gap:24px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.card{border:1px solid var(--line);border-radius:var(--radius);padding:28px;background:var(--site-card-background)}.card h3{font-family:var(--font-heading);font-size:27px;font-weight:500;margin:4px 0 10px}.card p{color:#555f5d}.card .textlink{color:var(--deep);font-weight:700}.alt{background:var(--cream)}
+.photo-placeholder{min-height:280px;border-radius:var(--radius);background:var(--photo-placeholder-gradient);display:flex;align-items:flex-end;padding:22px;color:#273533;position:relative;overflow:hidden}.photo-placeholder:before{content:"";position:absolute;inset:0;background:var(--photo-placeholder-overlay)}.photo-placeholder span{position:relative;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.feature{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}.feature.reverse{grid-template-columns:.9fr 1.1fr}.notice{padding:18px 20px;border-left:4px solid var(--gold);background:var(--site-notice-background);border-radius:0 10px 10px 0;color:#4b514f}.meta{font-size:13px;color:var(--muted)}
+.page-hero{padding:90px 0 54px;background:var(--cream);border-bottom:1px solid var(--line)}.page-hero h1{font-size:clamp(44px,6vw,70px);color:var(--deep)}.content{max-width:840px}.content h2{font-family:var(--font-heading);font-weight:500;font-size:34px;margin-top:48px}.content p{font-size:18px;color:#3f4846}.content .intro{font-size:22px;color:#2d3e3b}.timeline{position:relative;margin-top:40px}.timeline:before{content:"";position:absolute;left:74px;top:0;bottom:0;width:1px;background:var(--line)}.titem{display:grid;grid-template-columns:120px 1fr;gap:28px;padding:0 0 36px;position:relative}.titem .year{font-family:var(--font-heading);font-size:22px;color:var(--gold);font-weight:700}.titem .body{padding:0 0 0 16px}.titem .body:before{content:"";position:absolute;left:69px;margin-top:8px;width:11px;height:11px;border-radius:50%;background:var(--deep);box-shadow:0 0 0 5px var(--paper)}.titem h3{margin:0 0 8px;font-family:var(--font-heading);font-size:28px;font-weight:500}.stub{border:1px dashed #b7aea0;background:var(--site-card-background);color:#6b6963}.stub strong{color:#3f4846}.archive-list{display:grid;gap:14px;margin-top:28px}.archive-item{display:flex;justify-content:space-between;gap:20px;padding:22px 0;border-bottom:1px solid var(--line)}.archive-item h3{margin:0;font-family:var(--font-heading);font-weight:500}.archive-item p{margin:4px 0;color:var(--muted)}
+footer{background:var(--site-footer-background);color:#edf0ed;padding:58px 0 28px}.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}.footer-grid h4{font-family:var(--font-heading);font-size:22px;margin-top:0}.footer-grid a{display:block;color:#d8dfdb;margin:8px 0}.copyright{margin-top:40px;padding-top:18px;border-top:1px solid rgba(255,255,255,.15);color:#b9c3bf;font-size:13px}
+@media(max-width:820px){.brand-logo{width:118px;max-height:78px}.nav{min-height:88px}.links{display:none;position:absolute;left:0;right:0;top:88px;background:var(--paper);padding:22px;flex-direction:column;align-items:flex-start;border-bottom:1px solid var(--line)}.links.open{display:flex}.menu{display:block}.feature,.feature.reverse,.grid-2,.grid-3,.footer-grid{grid-template-columns:1fr}.hero{min-height:500px}.hero .wrap{padding-top:80px}.timeline:before{left:18px}.titem{grid-template-columns:1fr;padding-left:46px}.titem .body{padding:0}.titem .body:before{left:13px}.titem .year{font-size:17px}.archive-item{flex-direction:column}.page-hero{padding-top:60px}}
+
+.membership-embed{margin-top:36px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--site-card-background);padding:28px}.membership-embed h2{font-family:var(--font-heading);font-weight:500;font-size:32px;margin:0 0 8px}.membership-embed iframe{display:block;width:100%;height:800px;border:1px solid var(--line);margin-top:18px;background:var(--site-embed-placeholder-background)}@media(max-width:820px){.membership-embed iframe{height:620px}}
+.membership-embed{margin-top:22px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--site-card-background)}.membership-embed iframe{display:block;width:100%;height:820px;border:0}@media(max-width:820px){.membership-embed iframe{height:620px}}
+
+.sermon{padding-bottom:18px}.sermon .hebrew{font-size:24px;line-height:1.8;color:var(--deep);font-family:var(--font-hebrew)}.sermon h2{margin-top:42px}.service-list p{padding:12px 0;margin:0;border-bottom:1px solid var(--line)}.service-list p:last-child{border-bottom:0}
+
+/* Leadership team */
+.leader-card{display:flex;flex-direction:column}
+.leader-photo-placeholder{width:100%;aspect-ratio:4/3;border:1.5px dashed rgba(17,78,86,.35);border-radius:14px;background:var(--leader-photo-placeholder-gradient);display:grid;place-items:center;margin-bottom:1rem;color:#6f7d7f;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem}
+.leader-photo-large{max-width:360px;margin-bottom:0}
+.leadership-note{margin-top:1.25rem}
+
+/* Cataloged historical and congregational photography */
+.site-photo{margin:0;border-radius:var(--radius);overflow:hidden;background:var(--site-card-background);border:1px solid var(--line);box-shadow:0 10px 30px rgba(31,42,42,.08)}
+.site-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.site-photo figcaption{padding:12px 14px;font-size:13px;line-height:1.45;color:var(--muted);background:var(--site-card-background)}
+.feature-photo img{aspect-ratio:4/3;min-height:300px}
+.history-photo img{aspect-ratio:16/10;min-height:340px}
+.image-story-grid,.regional-context{display:grid;grid-template-columns:1.08fr .92fr;gap:46px;align-items:center}
+.regional-context{grid-template-columns:.9fr 1.1fr}
+@media(max-width:820px){.image-story-grid,.regional-context{grid-template-columns:1fr}.feature-photo img,.history-photo img{min-height:0;aspect-ratio:4/3}}
+
+/* Rabbi biography additions */
+.rabbi-bio-content{max-width:920px}.bio-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:54px}.bio-card h3{margin-top:6px}.bio-card .btn{margin-top:8px}.class-interest{margin-top:24px}.class-interest h2{margin:8px 0 10px}.torah-interest-form{margin-top:22px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.torah-interest-form label{display:block;margin-bottom:18px;font-weight:700;color:var(--deep)}.torah-interest-form label span{display:block;margin-bottom:7px}.torah-interest-form em{font-weight:400;color:var(--muted)}.torah-interest-form input,.torah-interest-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--site-card-background);padding:12px 14px;font:inherit;color:var(--ink)}.torah-interest-form input:focus,.torah-interest-form textarea:focus{outline:2px solid rgba(167,128,66,.32);border-color:var(--gold)}.torah-interest-form textarea{resize:vertical}.torah-interest-form button{cursor:pointer;font:inherit}
+@media(max-width:820px){.form-grid{grid-template-columns:1fr}}
+
+/* Gallery and Rabbi family photograph */
+.bio-family-photo{margin:28px 0 36px}.bio-family-photo img{display:block;width:100%;max-width:720px;aspect-ratio:1/1;object-fit:cover;border-radius:var(--radius);box-shadow:0 14px 36px rgba(31,42,42,.12)}.bio-family-photo figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+.gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.gallery-card{margin:0;border:1px solid var(--line);background:var(--site-card-background);border-radius:var(--radius);overflow:hidden;box-shadow:0 10px 28px rgba(31,42,42,.08)}.gallery-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--cream)}.gallery-card figcaption{padding:22px}.gallery-card h3{font-family:var(--font-heading);font-size:26px;font-weight:500;margin:5px 0 8px}.gallery-card p{margin:0;color:#555f5d}.gallery-note{margin-top:36px}
+@media(max-width:820px){.gallery-grid{grid-template-columns:1fr}.bio-family-photo img{max-width:100%}}
+
+/* CTI archive/gallery organization */
+.archive-index-card .archive-thumb{width:100%;height:240px;object-fit:contain;background:var(--site-archive-thumbnail-background);border-radius:10px;margin-bottom:14px;}
+.timeline-artifact{display:block;max-width:320px;max-height:230px;object-fit:contain;margin-top:14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+.gallery-card>img,.gallery-card>a>img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center;}
+
+/* Linked gallery, album and compact history timeline */
+.gallery-topic-link{display:block;overflow:hidden;border-radius:10px;background:var(--site-background-alt)}
+.gallery-topic-link img{transition:transform .18s ease}
+.gallery-topic-link:hover img{transform:scale(1.015)}
+.gallery-preserve-label{object-fit:contain!important;background:var(--site-card-background)}
+.rotated-photo-frame{display:block;position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--site-rotated-photo-background)}
+.rotated-photo-frame .photo-rotate-ccw{position:absolute;width:75%;height:auto;max-width:none;left:12.5%;top:-17%;transform:rotate(90deg);object-fit:contain}
+.history-timeline{max-width:900px;margin:2rem auto}
+.history-row{display:grid;grid-template-columns:88px 2px 1fr;gap:20px;align-items:stretch;min-height:118px}
+.history-thumb{width:88px;height:88px;align-self:start;border-radius:8px;overflow:hidden;background:var(--site-image-placeholder-background);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.history-thumb img{width:100%;height:100%;object-fit:cover}
+.history-thumb.thumb-rotate img{transform:rotate(90deg) scale(1.35)}
+.history-line{width:2px;background:var(--site-history-connector-background);position:relative}
+.history-line:before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:currentColor;left:-4px;top:38px}
+.history-copy{padding:0 0 28px}
+.history-copy .year{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.8rem}
+.history-copy h3{margin:.2rem 0 .35rem}
+.album-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:24px}
+.album-photo-grid figure{margin:0}
+.album-crop{width:100%;aspect-ratio:1/1;background-repeat:no-repeat;background-color:var(--site-album-placeholder-background);border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.15)}
+.album-page-1{background-image:url('cti-1972-anniversary-celebration-photos-1.jpg');background-size:430% auto}
+.album-page-2{background-image:url('cti-1972-anniversary-celebration-photos-2.jpg');background-size:430% auto}
+.album-crop.crop-1{background-position:25% 30%}.album-crop.crop-2{background-position:62% 30%}.album-crop.crop-3{background-position:24% 48%}.album-crop.crop-4{background-position:62% 48%}.album-crop.crop-5{background-position:22% 69%}.album-crop.crop-6{background-position:62% 69%}
+@media(max-width:650px){.history-row{grid-template-columns:64px 2px 1fr;gap:14px}.history-thumb{width:64px;height:64px}.history-line:before{top:26px}}
+
+/* Individually restored anniversary-album photographs */
+.album-photo{margin:0}
+.album-photo a{display:block;border-radius:10px;overflow:hidden;background:var(--cream);box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.album-photo img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
+.album-photo figcaption{padding:8px 2px;color:var(--muted);font-size:13px}
+
+/* Keep all three rabbi action cards in one responsive row. */
+.bio-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.5vw,24px);width:100%;max-width:100%;align-items:stretch}
+.bio-action-grid>.bio-card{box-sizing:border-box;min-width:0;width:100%;padding:clamp(8px,1.7vw,28px);overflow-wrap:anywhere;display:flex;flex-direction:column}
+.bio-action-grid>.bio-card h3{font-size:clamp(15px,2vw,27px)}
+.bio-action-grid>.bio-card p{font-size:clamp(12px,1.1vw,16px)}
+.bio-action-grid>.bio-card .btn{font-size:clamp(10px,1vw,15px);padding:clamp(7px,1vw,12px);white-space:normal;text-align:center;margin-top:auto;overflow-wrap:anywhere}
+
+/* Preserve the full 1922 founders plaque and its handwritten details in the archive index. */
+.archive-index-card .archive-thumb-founders{height:clamp(280px,32vw,390px);object-fit:contain;object-position:center;padding:8px;box-sizing:border-box}
+.archive-index-card .archive-photo-caption{font-size:.9rem;line-height:1.45;margin:0 0 12px}
+
+/* Presidents plaque: show the complete inscription at the same generous scale as the founders plaque. */
+.archive-index-card .archive-thumb-presidents{height:clamp(280px,32vw,390px);object-fit:contain;object-position:center;padding:8px;box-sizing:border-box}
+
+/* Rabbi bio: uniform three-card layout, aligned titles, descriptions, and actions. */
+.bio-action-grid>.bio-card{height:100%;gap:0}
+.bio-action-grid>.bio-card .section-kicker{min-height:2.4em}
+.bio-action-grid>.bio-card h3{line-height:1.2;min-height:2.4em;margin:8px 0 12px}
+.bio-action-grid>.bio-card>p:not(.meta){line-height:1.5;flex:1;margin:0 0 18px}
+.bio-action-grid>.bio-card>.btn{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;margin-top:auto}
+
+/* Identical plaque background panels regardless of the artwork aspect ratio. */
+.archive-index-card:has(.archive-thumb-founders)>a:first-child,
+.archive-index-card:has(.archive-thumb-presidents)>a:first-child{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(280px,32vw,390px);box-sizing:border-box;background:var(--site-background-alt);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.archive-index-card .archive-thumb-founders,
+.archive-index-card .archive-thumb-presidents{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center;padding:8px;margin:0;background:transparent;border-radius:0;box-sizing:border-box}
+
+/* Matching extended parchment surround for the founders and presidents plaques. */
+.archive-index-card .archive-thumb-founders,.archive-index-card .archive-thumb-presidents{background:var(--site-archive-thumbnail-background);object-fit:contain;object-position:center;padding:20px;}
+
+/* Newspaper transcription: publication date opens the article; title remains in page hero. */
+.archive-article-date{font-size:.88rem;font-weight:700;letter-spacing:.015em;color:var(--muted,#59636a);margin:0 0 1rem;padding-bottom:.65rem;border-bottom:1px solid rgba(0,0,0,.12)}
+
+/* History subnavigation is independent of the scrolling section title and content. */
+body:has(.history-subnav) .history-home-hero{position:static;padding-top:24px;padding-bottom:24px}
+body:has(.history-subnav) .history-subnav{position:sticky;top:104px;z-index:19;background:var(--cream);border-bottom:1px solid var(--line);padding:10px 0}
+body:has(.history-subnav) .history-home-tabs{margin:0}
+body:has(.history-subnav) main section:not(.history-home-hero){scroll-margin-top:180px}
+@media(max-width:760px){body:has(.history-subnav) .history-subnav{top:var(--cti-header-height,104px)}}
+
+/* Slightly narrower history subnavigation, centered under the section heading. */
+body:has(.history-subnav) .history-subnav .wrap{max-width:1040px}
+body:has(.history-subnav) .history-home-tab{min-height:46px;padding:8px 6px}
+
+/* Leadership Team: same compact, sticky four-button subnavigation as Our History. */
+body:has(.leadership-subnav) .leadership-section-hero{padding:16px 0 18px}
+body:has(.leadership-subnav) .leadership-section-hero h1{font-size:clamp(38px,4.4vw,58px);margin:0 0 12px}
+body:has(.leadership-subnav) .leadership-subnav{position:sticky;top:104px;z-index:19;background:var(--cream);border-bottom:1px solid var(--line);padding:10px 0}
+body:has(.leadership-subnav) .leadership-subnav .wrap{max-width:1040px}
+.leadership-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.leadership-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.leadership-tab:hover,.leadership-tab:focus-visible{background:var(--ink);color:#fff}
+.leadership-tab.active,.leadership-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:520px){.leadership-tabs{gap:4px}.leadership-tab{font-size:12px;padding:8px 3px}}
+
+/* Founders and Past Presidents use the Leadership Team card presentation. */
+.leadership-heritage-grid{align-items:stretch}
+.leadership-heritage-grid .heritage-person{display:flex;flex-direction:column;overflow:hidden}
+.leadership-heritage-grid .heritage-person>a:has(img){display:block}
+.leadership-heritage-grid .heritage-person img.leader-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center}
+.leadership-heritage-grid .heritage-person-copy{padding-top:12px}
+.leadership-heritage-grid .heritage-person-copy h3{margin:4px 0 8px}
+.leadership-heritage-grid .heritage-person-copy p{margin:4px 0 10px}
+.leadership-heritage-grid .heritage-person.missing::before{content:"Portrait unavailable";display:grid;place-items:center;min-height:170px;aspect-ratio:4/3;background:var(--site-image-placeholder-background);color:var(--muted);font-size:14px}
+
+/* Shared dimensions for both four-tab sections: History and Leadership. */
+body:has(.history-subnav) .history-home-hero,body:has(.leadership-subnav) .leadership-section-hero{padding:16px 0 18px!important}
+body:has(.history-subnav) .history-home-hero h1,body:has(.leadership-subnav) .leadership-section-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+body:has(.history-subnav) .history-subnav .wrap,body:has(.leadership-subnav) .leadership-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin-inline:auto}
+body:has(.history-subnav) .history-home-tabs,body:has(.leadership-subnav) .leadership-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+body:has(.history-subnav) .history-home-tab,body:has(.leadership-subnav) .leadership-tab{min-height:46px;padding:8px 6px}
+
+/* Unified section shell: identical header and tab placement across History and Leadership. */
+body:has(.history-subnav),body:has(.leadership-subnav){padding-top:104px}
+body:has(.history-subnav)>header,body:has(.leadership-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+body:has(.history-subnav) .history-home-hero,body:has(.leadership-subnav) .leadership-section-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+body:has(.history-subnav) .history-home-hero .wrap,body:has(.leadership-subnav) .leadership-section-hero .wrap{max-width:1180px}
+body:has(.history-subnav) .history-subnav,body:has(.leadership-subnav) .leadership-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream)}
+body:has(.history-subnav) .history-subnav .wrap,body:has(.leadership-subnav) .leadership-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+@media(max-width:760px){body:has(.history-subnav) .history-home-hero,body:has(.leadership-subnav) .leadership-section-hero{height:auto;min-height:164px}}
+
+/* What's Happening: consistent four-tab section navigation. */
+body:has(.happening-subnav){padding-top:104px}
+body:has(.happening-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+.happening-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+.happening-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+.happening-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream);border-bottom:1px solid var(--line)}
+.happening-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+.happening-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.happening-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.happening-tab:hover,.happening-tab:focus-visible{background:var(--ink);color:#fff}
+.happening-tab.active,.happening-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:760px){.happening-hero{height:auto;min-height:164px}}
+@media(max-width:520px){.happening-tabs{gap:4px}.happening-tab{font-size:12px;padding:8px 3px}}
+
+/* Rabbi's Corner shares the four-tab layout with other CTI sections. */
+body:has(.rabbi-subnav){padding-top:104px}
+body:has(.rabbi-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+.rabbi-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+.rabbi-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+.rabbi-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream);border-bottom:1px solid var(--line)}
+.rabbi-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+.rabbi-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rabbi-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.rabbi-tab:hover,.rabbi-tab:focus-visible{background:var(--ink);color:#fff}
+.rabbi-tab.active,.rabbi-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:760px){.rabbi-hero{height:auto;min-height:164px}}
+@media(max-width:520px){.rabbi-tabs{gap:4px}.rabbi-tab{font-size:12px;padding:8px 3px}}
+
+/* Congregational Resources: same four-tab shell as other main sections. */
+body:has(.resources-subnav){padding-top:104px}
+body:has(.resources-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+.resources-section-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+.resources-section-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+.resources-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream);border-bottom:1px solid var(--line)}
+.resources-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+.resources-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.resources-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.resources-tab:hover,.resources-tab:focus-visible{background:var(--ink);color:#fff}
+.resources-tab.active,.resources-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:760px){.resources-section-hero{height:auto;min-height:164px}}
+@media(max-width:520px){.resources-tabs{gap:4px}.resources-tab{font-size:12px;padding:8px 3px}}
+
+/* Meldathos section navigation: consistent with CTI's other four-tab sections. */
+body:has(.meldados-subnav){padding-top:104px}
+body:has(.meldados-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+.meldados-section-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+.meldados-section-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+.meldados-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream);border-bottom:1px solid var(--line)}
+.meldados-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+.meldados-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.meldados-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.meldados-tab:hover,.meldados-tab:focus-visible{background:var(--ink);color:#fff}
+.meldados-tab.active,.meldados-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:760px){.meldados-section-hero{height:auto;min-height:164px}}
+@media(max-width:520px){.meldados-tabs{gap:4px}.meldados-tab{font-size:12px;padding:8px 3px}}
+
+/* About CTI: shared four-tab section navigation. */
+body:has(.about-subnav){padding-top:104px}
+body:has(.about-subnav)>header{position:fixed!important;top:0;left:0;right:0;width:100%;z-index:100;background:var(--site-header-background)}
+.about-section-hero{height:164px;box-sizing:border-box;padding:16px 0 18px!important}
+.about-section-hero h1{font-size:clamp(38px,4.4vw,58px)!important;line-height:1.12!important;margin:0 0 12px!important}
+.about-subnav{position:sticky;top:104px;z-index:90;padding:10px 0;background:var(--cream);border-bottom:1px solid var(--line)}
+.about-subnav .wrap{width:calc(100% - 32px);max-width:1040px!important;margin:0 auto}
+.about-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.about-tab{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:8px 6px;border:1px solid var(--deep);border-radius:999px;background:var(--deep);color:#fff;font-weight:650}
+.about-tab:hover,.about-tab:focus-visible{background:var(--ink);color:#fff}
+.about-tab.active,.about-tab[aria-current="page"]{background:var(--site-background);color:var(--deep)}
+@media(max-width:760px){.about-section-hero{height:auto;min-height:164px}}
+@media(max-width:520px){.about-tabs{gap:4px}.about-tab{font-size:12px;padding:8px 3px}}
+
+/* Hebrew quotations and marked Hebrew text throughout public pages. */
+:where([lang="he"],.hebrew){font-family:var(--font-hebrew);direction:rtl;unicode-bidi:isolate}
+
+/* Consistent leader-card introduction height across index pages */
+[data-leaders-category] .leader-card .heritage-person-copy{display:flex;flex-direction:column;flex:1}
+[data-leaders-category] .leader-card .leader-introduction{line-height:1.5;min-height:7.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+[data-leaders-category] .leader-card .heritage-person-copy>.textlink{margin-top:auto}
+
+/* Shared leadership card presentation: consistent 4:3 portrait frames on all indexes.
+   Historical portraits are shown in full rather than cropped through heads. */
+[data-leaders-category] .leader-card{display:flex;flex-direction:column;overflow:hidden}
+[data-leaders-category] .leader-card>a:has(.leader-photo){display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--site-image-placeholder-background)}
+[data-leaders-category] .leader-card .leader-photo{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:contain;object-position:center center;background:var(--site-image-placeholder-background)}
+[data-leaders-category] .leader-card .leader-photo-placeholder{aspect-ratio:4/3;margin-bottom:0}
+[data-leaders-category] .leader-card .heritage-person-copy{padding-top:12px}
+
+/* Anchor biography actions to the bottom of each leadership card, regardless of text length. */
+[data-leaders-category] .leader-card .heritage-person-copy{display:flex;flex-direction:column;flex:1}
+[data-leaders-category] .leader-card .heritage-person-copy>.textlink:not(.leader-meldatho-link){margin-top:auto}
+[data-leaders-category] .leader-card .heritage-person-copy>.leader-meldatho-link{margin-top:6px}
+[data-leaders-category] .leader-card .heritage-person-copy{min-height:0}
+
+/* One shared index-card treatment for current leadership, founders and past leaders. */
+[data-leaders-category] .leader-card{display:flex;flex-direction:column;overflow:hidden}
+[data-leaders-category] .leader-card .heritage-person-copy{display:flex;flex-direction:column;flex:1;padding-top:12px}
+[data-leaders-category] .leader-card .heritage-person-copy h3{margin:4px 0 8px}
+[data-leaders-category] .leader-card .heritage-person-copy p{margin:4px 0 10px}
+[data-leaders-category] .leader-card .heritage-person-copy>.textlink:not(.leader-meldatho-link){margin-top:auto}
+[data-leaders-category] .leader-card .heritage-person-copy>.leader-meldatho-link{margin-top:6px}
+
+/* Historical portraits: never force a landscape crop onto a vertical headshot.
+   Preserve each source image's natural dimensions; card text remains aligned. */
+[data-leaders-category="founder"] .leader-card>a:has(.leader-photo),
+[data-leaders-category="historical_associate"] .leader-card>a:has(.leader-photo),
+[data-leaders-category="past_rabbi"] .leader-card>a:has(.leader-photo),
+[data-leaders-category="past_president"] .leader-card>a:has(.leader-photo){aspect-ratio:auto;overflow:visible}
+[data-leaders-category="founder"] .leader-card img.leader-photo,
+[data-leaders-category="historical_associate"] .leader-card img.leader-photo,
+[data-leaders-category="past_rabbi"] .leader-card img.leader-photo,
+[data-leaders-category="past_president"] .leader-card img.leader-photo{
+  width:100%;height:auto;aspect-ratio:auto;max-height:none;object-fit:contain;object-position:center top;
+}
+
+
+/* CTI biography indexes: use the entire card width and a taller portrait area. */
+[data-leaders-category]{align-items:stretch}
+[data-leaders-category] .leader-card{width:100%;min-width:0;height:100%;padding:0;box-sizing:border-box}
+[data-leaders-category] .leader-card>a:has(.leader-photo){
+  display:block;width:100%;aspect-ratio:3/4;overflow:hidden;background:var(--site-image-placeholder-background)
+}
+[data-leaders-category] .leader-card img.leader-photo{
+  display:block;width:100%;height:100%;aspect-ratio:3/4;object-fit:contain;object-position:center center;max-height:none
+}
+[data-leaders-category] .leader-card .leader-photo-placeholder{
+  display:grid;place-items:center;width:100%;aspect-ratio:3/4;min-height:0;margin:0
+}
+[data-leaders-category] .leader-card .heritage-person-copy{
+  width:100%;box-sizing:border-box;padding:16px 18px 20px;flex:1
+}
+[data-leaders-category] .leader-card .leader-introduction{min-height:0;-webkit-line-clamp:unset;line-clamp:unset;display:block;overflow:visible}
+
+
+/* Fixed, uniform portrait height on every leadership index card. */
+[data-leaders-category] .leader-card>a:has(img.leader-photo){
+  width:100%;height:auto;aspect-ratio:3/4;overflow:hidden;flex:none
+}
+[data-leaders-category] .leader-card img.leader-photo{
+  width:100%;height:100%;aspect-ratio:auto;max-height:100%;object-fit:contain
+}
+[data-leaders-category] .leader-card .leader-photo-placeholder{
+  width:100%;height:auto;aspect-ratio:3/4;flex:none
+}
+[data-leaders-category] .leader-card .leader-introduction{
+  line-height:1.5;min-height:0;display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:5;line-clamp:5;overflow:hidden
+}
+
+
+/* Portraits and missing-photo placeholders share the exact 600:800 frame. */
+[data-leaders-category] .leader-card>a:has(.leader-photo),
+[data-leaders-category] .leader-card .leader-photo-placeholder{
+  display:grid;place-items:center;width:100%;height:auto;aspect-ratio:600/800;
+  min-height:0;max-height:none;overflow:hidden;box-sizing:border-box;flex:none;
+  background:var(--site-image-placeholder-background)
+}
+[data-leaders-category] .leader-card .leader-photo-placeholder{
+  margin:0;padding:16px;text-align:center
+}
