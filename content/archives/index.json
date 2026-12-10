@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "archive-1976-sephardic-jews",
+      "title": "After centuries of persecution, Peabody is home for Sephardic Jews",
+      "subtitle": "The Peabody Times · October 4, 1976 · Byline unknown · Page 3",
+      "citation": "Primary source: Jewish Community of Peabody (Mass.) Records I-581, Box 1, Folder 15, image 033, Wyner Family Jewish Heritage Center.",
+      "scans": [
+        "assets/archive/originals/I-581-01-15-033-web.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-1976-sephardic-jews.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-1976-sephardic-jews.html",
+      "review": "extracted from published HTML; requires source-image comparison"
+    },
+    {
+      "id": "archive-1979-joseph-gibely-address",
+      "title": "Joseph Gibely address on CTI and Sephardic history",
+      "subtitle": "",
+      "citation": "Primary source: Jewish Community of Peabody (Mass.) Records, I-581, Box 1, Folder 15, images 012–023, Wyner Family Jewish Heritage Center. The PDF preserves the twelve scans in archival sequence. Additional related photograph: CTI synagogue building, circa 1980 (estimated), I-581, Box 1, Folder 15, image 006.",
+      "scans": [
+        "assets/archive/originals/cti-1979-joseph-gibely-address.pdf",
+        "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
+        "assets/archive/originals/I-581-01-15-006-web.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-1979-joseph-gibely-address.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-1979-joseph-gibely-address.html",
+      "review": "1979 address source images retained; related circa-1980 building photograph restored to canonical record. Transcript requires comparison to original scans."
+    },
+    {
+      "id": "archive-1995-ashkenazi-sephardic-traditions",
+      "title": "Peabody home to both Ashkenazi, Sephardic traditions",
+      "subtitle": "By Judith S. Antonelli · Advocate Staff · Our Towns: Peabody",
+      "citation": "Original source: The Jewish Advocate, April 14–20, 1995, page 12. Archival scan I-581-01-15-035.",
+      "scans": [
+        "assets/archive/originals/I-581-01-15-035-web.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-1995-ashkenazi-sephardic-traditions.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-1995-ashkenazi-sephardic-traditions.html",
+      "review": "extracted from published HTML; requires source-image comparison"
+    },
+    {
+      "id": "archive-1997-75th-anniversary",
+      "title": "75th Anniversary",
+      "subtitle": "“Honoring the Past — Planning the Future”",
+      "citation": "Congregation Tifereth Israel 75th Anniversary Program, May 18, 1997. Program cover, complete program PDF, and anniversary invitation.",
+      "scans": [
+        "assets/images/anniversaries/1997-75th-anniversary-cover.jpg",
+        "assets/archive/originals/cti-1997-75th-anniversary-program-web.pdf",
+        "assets/archive/originals/cti-1997-75th-anniversary-invitation.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-1997-75th-anniversary.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-1997-75th-anniversary.html",
+      "review": "Existing program cover and invitation linked alongside the full original program PDF; original archival image I-581-01-15-007 remains available in Google Drive."
+    },
+    {
+      "id": "archive-1986-leo-gibely-study",
+      "title": "Sephardic temple honors its unofficial patriarch",
+      "subtitle": "By Cynthia Garber · News Correspondent · June 29 (year inferred as 1986)",
+      "citation": "Original photographed newspaper clipping preserved. The year 1986 is inferred from the article's reference to CTI's 64-year history, not verified from a dated issue. The cleaned display image is AI-reconstructed; the original is authoritative.",
+      "scans": [
+        "assets/images/archives/cti-1986-leo-gibely-newspaper-restored.png",
+        "assets/archive/originals/cti-1986-leo-gibely-newspaper-original.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-1986-leo-gibely-study.txt",
+      "status": "published",
+      "review": "Provisional transcription, not yet verified word-for-word against original scan. Restored display image is AI reconstructed."
+    },
+    {
+      "id": "archive-ladies-auxiliary-officers",
+      "title": "Ladies' Auxiliary officers — historical photograph",
+      "subtitle": "Undated newspaper photograph · Identification and date pending verification",
+      "citation": "Original photographed newspaper clipping preserved. Restored black-and-white image is digitally reconstructed. Colorized version is in the gallery. Names and date require verification against the original caption.",
+      "scans": [
+        "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
+        "assets/archive/originals/cti-ladies-auxiliary-officers-original.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-ladies-auxiliary-officers.txt",
+      "status": "published",
+      "review": "Caption not yet transcribed; do not infer identities or date."
+    },
+    {
+      "id": "archive-2001-constantinople-to-peabody",
+      "title": "From Constantinople to Peabody: Congregation Tifereth Israel",
+      "subtitle": "By Gary Band · Jewish Journal Staff",
+      "citation": "Source: The Jewish Journal, January 19, 2001, p. 25, continued on p. 26. Preserved archival image I-581-01-15-034.",
+      "scans": [
+        "assets/archive/originals/I-581-01-15-034-web.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-2001-constantinople-to-peabody.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-2001-constantinople-to-peabody.html",
+      "review": "extracted from published HTML; requires source-image comparison"
+    },
+    {
+      "id": "archive-2018-hershoff-letter",
+      "title": "Peabody congregation feels ignored",
+      "subtitle": "Jewish Journal · November 1, 2018 · Elliot Hershoff, President, Congregation Tifereth Israel",
+      "citation": "Jewish Journal, November 1, 2018. Letter to the Editor by Elliot Hershoff. Original article: https://jewishjournal.org/2018/11/01/letter-to-the-editor-peabody-congregation-feels-ignored/",
+      "scans": [
+        "assets/images/gallery/cti-2018-hershoff-letter-jewish-journal.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-2018-hershoff-letter.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-2018-hershoff-letter.html",
+      "review": "Existing article image registered in canonical reader; transcription extracted from legacy article, requires source comparison."
+    },
+    {
+      "id": "archive-2019-sephardic-traditions",
+      "title": "Sephardic traditions live on at Tifereth Israel in Peabody",
+      "subtitle": "Jewish Journal · August 29, 2019 · Michael Wittner",
+      "citation": "",
+      "scans": [],
+      "transcription": "content/archives/transcriptions/archive-2019-sephardic-traditions.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-2019-sephardic-traditions.html",
+      "review": "extracted from published HTML; requires source-image comparison"
+    },
+    {
+      "id": "archive-2022-jewish-journal-centennial",
+      "title": "Peabody’s Tifereth Israel to mark its 100th anniversary",
+      "subtitle": "Jewish Journal · June 9, 2022 · Steven A. Rosenberg, Journal Staff",
+      "citation": "",
+      "scans": [
+        "assets/archive/originals/cti-2022-centennial-article.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-2022-jewish-journal-centennial.txt",
+      "status": "published",
+      "legacy_page": "archives/archive-2022-jewish-journal-centennial.html",
+      "review": "extracted from published HTML; requires source-image comparison"
+    },
+    {
+      "id": "archive-elliot-hershoff-obituary",
+      "title": "Elliot Hershoff, 89, of Peabody, formerly of Roxbury",
+      "subtitle": "Jewish Journal · October 17, 2024 · Obituary clipping",
+      "citation": "Jewish Journal of Greater Boston, October 17, 2024, page 18. Original issue: https://jewishjournal.org/wp-content/uploads/2024/10/2024_10.17_JewishJournal.pdf. Original CTI bulletin-board photograph preserved.",
+      "scans": [
+        "assets/archive/originals/cti-2024-elliot-hershoff-obituary-clipping.png",
+        "assets/archive/originals/cti-elliot-hershoff-obituary-original.jpg"
+      ],
+      "transcription": "content/archives/transcriptions/archive-elliot-hershoff-obituary.txt",
+      "status": "unlisted",
+      "review": "Verified transcription from supplied clipping. Clean clipping and original CTI bulletin-board photograph both preserved; original Jewish Journal issue linked on the record."
+    }
+  ]
+}
