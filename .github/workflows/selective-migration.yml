@@ -1,0 +1,42 @@
+name: One-time selective migration
+on:
+  push:
+    paths:
+      - '.github/workflows/selective-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy approved database foundation
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/bluetallitot-hub/cti-website.git "$RUNNER_TEMP/cti-source"
+          python3 - <<'PY'
+          import json, os, pathlib, shutil, subprocess
+          src=pathlib.Path(os.environ['RUNNER_TEMP'])/'cti-source'
+          manifest=json.loads((src/'backup-audit/database-first-transfer-draft.json').read_text())
+          count=0
+          for item in manifest['files']:
+              p=pathlib.Path(item['path'])
+              assert not p.is_absolute() and '..' not in p.parts
+              assert p.parts[0] in ('assets','content','archives','press')
+              if p.name=='.gitkeep' or any(x in p.parts for x in ('new','possible-duplicates','quarantine')): continue
+              if not (src/p).is_file(): continue
+              if p.exists(): continue
+              p.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src/p,p)
+              assert subprocess.check_output(['git','hash-object',str(p)])==subprocess.check_output(['git','hash-object',str(src/p)])
+              subprocess.run(['git','add','--',str(p)],check=True)
+              count+=1
+          print('Verified files copied:',count)
+          PY
+          git config user.name "CTI migration"
+          git config user.email "notifications@ctipeabody.org"
+          if ! git diff --cached --quiet; then
+            git commit -m "Transfer database-enumerated files with exact hash verification"
+            git push origin HEAD:main
+          fi
