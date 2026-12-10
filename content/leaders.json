@@ -1,0 +1,953 @@
+{
+  "schemaVersion": 2,
+  "updated": "2026-10-29",
+  "categories": [
+    "current_leadership",
+    "founder",
+    "past_president",
+    "historical_associate",
+    "past_rabbi"
+  ],
+  "leaders": [
+    {
+      "id": "rabbi-phillip-blue",
+      "name": "Rabbi Phillip Blue",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Rabbi Blue is an educator and lifelong student of Torah who supports CTI through prayer, teaching, Jewish learning, and preservation of the congregation’s Sephardic traditions.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-001/CTI-BIO-001-THM.jpg",
+      "role": "Rabbi",
+      "serviceYears": null,
+      "customPageLink": "rabbi-bio.html",
+      "links": {
+        "current_leadership": "rabbi-bio.html"
+      },
+      "order": {
+        "current_leadership": 1
+      },
+      "ctiId": "CTI-BIO-001",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-001/CTI-BIO-001-ORG-1.jpg"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-001/CTI-BIO-001-ORG-1.jpg"
+    },
+    {
+      "id": "jerry-pressman",
+      "name": "Jerry Pressman",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Jerry Pressman serves as CTI President and helps guide the congregation as it carries its distinctive Sephardic heritage into its second century.",
+      "biography": "Jerry Pressman serves as President of Congregation Tifereth Israel for the 2026 board cycle.",
+      "photo": "assets/biographies/CTI-BIO-002/CTI-BIO-002-THM.jpg",
+      "role": "President",
+      "serviceYears": "2022–present",
+      "links": {
+        "current_leadership": "leader-profile.html?id=jerry-pressman"
+      },
+      "order": {
+        "current_leadership": 2
+      },
+      "ctiId": "CTI-BIO-002",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-002/CTI-BIO-002-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-002/CTI-BIO-002-ORG-1.png"
+    },
+    {
+      "id": "betty-polonsky",
+      "name": "Betty Polonsky",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Betty Polonsky serves as Vice President and is part of the volunteer leadership supporting CTI’s religious and communal life.",
+      "biography": "Betty Polonsky serves as Vice President of Congregation Tifereth Israel for the 2026 board cycle.",
+      "photo": "assets/biographies/CTI-BIO-003/CTI-BIO-003-THM.jpg",
+      "role": "Vice President",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=betty-polonsky"
+      },
+      "order": {
+        "current_leadership": 3
+      },
+      "ctiId": "CTI-BIO-003",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-003/CTI-BIO-003-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-003/CTI-BIO-003-ORG-1.png"
+    },
+    {
+      "id": "harvey-elefson",
+      "name": "Harvey Elefson",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Harvey Elefson serves as Treasurer, helping steward CTI’s financial and organizational life..",
+      "biography": "Harvey Elefson serves as Treasurer of Congregation Tifereth Israel for the 2026 board cycle.\n\nAs Treasurer, he is part of the elected leadership responsible for helping steward the congregation’s financial and organizational life.",
+      "photo": "assets/biographies/CTI-BIO-004/CTI-BIO-004-THM.jpg",
+      "role": "Treasurer",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=harvey-elefson"
+      },
+      "order": {
+        "current_leadership": 4
+      },
+      "ctiId": "CTI-BIO-004",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-004/CTI-BIO-004-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-004/CTI-BIO-004-ORG-1.png"
+    },
+    {
+      "id": "joanne-pressman",
+      "name": "Joanne Pressman",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "A descendant of CTI’s founding families, Joanne is a longtime cantorial soloist who learned the congregation’s Sephardic melodies from her family and has helped transmit them to later generations.",
+      "biography": "Joanne Pressman serves as Secretary of Congregation Tifereth Israel for the 2026 board cycle, but her connection to CTI reaches far beyond a single term of office.\n\nJoanne is the granddaughter of two of the congregation's original founders. Over the years she has served as a historian, cantorial soloist, and one of the congregation's most important transmitters of its Sephardic musical and liturgical traditions.\n\nHer work has helped preserve melodies, customs, and communal memory that originated with the Turkish Sephardic families who established CTI in 1922. That role has made her an important bridge between the founding generation and the congregation today.\n\nA 2019 Jewish Journal feature on CTI's Sephardic traditions photographed Joanne at or near the congregation's ark with Elliot Hershoff and Doris Hershoff.",
+      "photo": "assets/biographies/CTI-BIO-005/CTI-BIO-005-THM.jpg",
+      "role": "Secretary",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=joanne-pressman"
+      },
+      "order": {
+        "current_leadership": 5
+      },
+      "ctiId": "CTI-BIO-005",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-005/CTI-BIO-005-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-005/CTI-BIO-005-ORG-1.png"
+    },
+    {
+      "id": "fran-arsenaultshaheen",
+      "name": "Fran Arsenault-Shaheen",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Fran Arsenault-Shaheen serves on CTI’s board and as President of the Ladies Auxiliary, helping organize its activities and annual luncheon.",
+      "biography": "Fran Arsenault-Shaheen serves on CTI’s board and as President of the Ladies Auxiliary, helping organize its activities and annual luncheon.",
+      "photo": "assets/biographies/CTI-BIO-006/CTI-BIO-006-THM.jpg",
+      "role": "Board Member · Ladies Auxiliary President",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=fran-arsenault-shaheen"
+      },
+      "order": {
+        "current_leadership": 6
+      },
+      "ctiId": "CTI-BIO-006",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-006/CTI-BIO-006-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-006/CTI-BIO-006-ORG-1.png"
+    },
+    {
+      "id": "millie-becker",
+      "name": "Millie Becker",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Millie Becker serves on CTI’s board and supports the volunteer leadership that sustains the congregation and its community.",
+      "biography": "Millie Becker serves on CTI’s board and supports the volunteer leadership that sustains the congregation and its community.  She is a past president of the Ladies Auxiliary and is the current treasurer.",
+      "photo": "assets/biographies/CTI-BIO-007/CTI-BIO-007-THM.jpg",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=millie-becker"
+      },
+      "order": {
+        "current_leadership": 7
+      },
+      "ctiId": "CTI-BIO-007",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-007/CTI-BIO-007-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-007/CTI-BIO-007-ORG-1.png"
+    },
+    {
+      "id": "doris-hershoff",
+      "name": "Doris Hershoff",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Doris Hershoff is an active member of CTI and serves on the board, continuing a longstanding commitment to congregational life and community gatherings.",
+      "biography": "Doris Hershoff is an active member of CTI and serves on the board, continuing a longstanding commitment to congregational life and community gatherings.",
+      "photo": "assets/biographies/CTI-BIO-008/CTI-BIO-008-THM.jpg",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=doris-hershoff"
+      },
+      "order": {
+        "current_leadership": 8
+      },
+      "ctiId": "CTI-BIO-008",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-008/CTI-BIO-008-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-008/CTI-BIO-008-ORG-1.png"
+    },
+    {
+      "id": "marvin-menovich",
+      "name": "Marvin Menovich",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Marvin Menovich serves on CTI’s board and is part of the volunteer leadership supporting the congregation.",
+      "biography": "Marvin Menovich serves on CTI’s board and is part of the volunteer leadership supporting the congregation.",
+      "photo": "assets/biographies/CTI-BIO-009/CTI-BIO-009-THM.jpg",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=marvin-menovich"
+      },
+      "order": {
+        "current_leadership": 9
+      },
+      "ctiId": "CTI-BIO-009",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-009/CTI-BIO-009-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-009/CTI-BIO-009-ORG-1.png"
+    },
+    {
+      "id": "david-podradchik",
+      "name": "David Podradchik",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "David Podradchik serves on CTI’s board. He is also a Massachusetts pharmacist whose professional work includes ambulatory-care pharmacy.",
+      "biography": "David Podradchik serves on CTI’s board. He is also a Massachusetts pharmacist whose professional work includes ambulatory-care pharmacy.",
+      "photo": "assets/biographies/CTI-BIO-010/CTI-BIO-010-THM.jpg",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=david-podradchik"
+      },
+      "order": {
+        "current_leadership": 10
+      },
+      "ctiId": "CTI-BIO-010",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-010/CTI-BIO-010-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-010/CTI-BIO-010-ORG-1.png"
+    },
+    {
+      "id": "jay-polonsky",
+      "name": "Jay Polonsky",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Jay Polonsky serves on CTI’s board and contributes to the congregation’s volunteer leadership and communal life.",
+      "biography": "Jay Polonsky serves on CTI’s board and contributes to the congregation’s volunteer leadership and communal life.  He was the congregation treasurer for 16 years before retiring from that position in 2026 and also sounds the Shofar during High Holiday services.",
+      "photo": "assets/biographies/CTI-BIO-011/CTI-BIO-011-THM.jpg",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=jay-polonsky"
+      },
+      "order": {
+        "current_leadership": 11
+      },
+      "ctiId": "CTI-BIO-011",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-011/CTI-BIO-011-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-011/CTI-BIO-011-ORG-1.png"
+    },
+    {
+      "id": "wendy-tirck",
+      "name": "Wendy Tirck",
+      "types": [
+        "current_leadership"
+      ],
+      "introduction": "Wendy Tirck serves on CTI’s board and is part of the volunteer leadership sustaining the congregation.",
+      "biography": "Wendy Tirck serves on CTI’s board and is part of the volunteer leadership sustaining the congregation.  She also manages the Ladies Auxiliary \"Happy Day Fund\" to send cards to acknowledge memorial donations, get well wishes, or other simchas.",
+      "photo": "",
+      "role": "Board Member",
+      "serviceYears": null,
+      "links": {
+        "current_leadership": "leader-profile.html?id=wendy-tirck"
+      },
+      "order": {
+        "current_leadership": 12
+      },
+      "ctiId": "CTI-BIO-012",
+      "thumbnailStatus": "missing",
+      "photoOriginals": [],
+      "originalPhoto": "",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": true,
+        "backgroundExtensionAllowed": true
+      }
+    },
+    {
+      "id": "leon-eskenas",
+      "name": "Leon Eskenas",
+      "types": [
+        "founder",
+        "past_president"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "",
+      "role": null,
+      "serviceYears": "1922–1944",
+      "links": {
+        "founder": "meldado-person.html?id=newsletter-leon-eskenas-cheshvan",
+        "past_president": "meldado-person.html?id=newsletter-leon-eskenas-cheshvan"
+      },
+      "order": {
+        "founder": 1,
+        "past_president": 1
+      },
+      "meldathoId": "newsletter-leon-eskenas-cheshvan",
+      "ctiId": "CTI-BIO-013",
+      "thumbnailStatus": "missing",
+      "photoOriginals": [],
+      "originalPhoto": "",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": true,
+        "backgroundExtensionAllowed": true
+      }
+    },
+    {
+      "id": "nissim-eskenazi",
+      "name": "Nissim Eskenazi",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=yahrzeit-nissimeskenazi-iyar-10"
+      },
+      "order": {
+        "founder": 2
+      },
+      "meldathoId": "yahrzeit-nissimeskenazi-iyar-10",
+      "ctiId": "CTI-BIO-014",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "morris-gibely",
+      "name": "Morris Gibely",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-015/CTI-BIO-015-THM.jpg",
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=yahrzeit-morrisgibely-nissan-14"
+      },
+      "order": {
+        "founder": 3
+      },
+      "meldathoId": "yahrzeit-morrisgibely-nissan-14",
+      "ctiId": "CTI-BIO-015",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-015/CTI-BIO-015-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-015/CTI-BIO-015-ORG-1.png"
+    },
+    {
+      "id": "robert-hasday",
+      "name": "Robert Hasday",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-016/CTI-BIO-016-THM.jpg",
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=yahrzeit-roberthasday-kislev-24"
+      },
+      "order": {
+        "founder": 4
+      },
+      "meldathoId": "yahrzeit-roberthasday-kislev-24",
+      "ctiId": "CTI-BIO-016",
+      "thumbnailStatus": "published",
+      "originalPhoto": "assets/heritage/CTI-039/CTI-039-ORG-1.jpg",
+      "enhancedPhoto": "assets/heritage/CTI-039/CTI-039-ENH-1.png",
+      "aiPortrait": "assets/biographies/CTI-BIO-016/CTI-BIO-016-PORTRAIT-AI-1.png",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false
+      },
+      "photoNote": "Thumbnail and individual portrait are AI-enhanced reconstructions from an original historical photograph; retain the original source image.",
+      "relatedGalleryRecords": [
+        "CTI-039"
+      ]
+    },
+    {
+      "id": "joseph-havian",
+      "name": "Joseph Havian",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-017/CTI-BIO-017-THM.jpg",
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=yahrzeit-josephhavian-shevat-2"
+      },
+      "order": {
+        "founder": 5
+      },
+      "meldathoId": "yahrzeit-josephhavian-shevat-2",
+      "ctiId": "CTI-BIO-017",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-017/CTI-BIO-017-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-017/CTI-BIO-017-ORG-1.png"
+    },
+    {
+      "id": "david-leon",
+      "name": "David Leon",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-018/CTI-BIO-018-THM.jpg",
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=newsletter-david-leon-tishrei"
+      },
+      "order": {
+        "founder": 6
+      },
+      "meldathoId": "newsletter-david-leon-tishrei",
+      "ctiId": "CTI-BIO-018",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-018/CTI-BIO-018-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-018/CTI-BIO-018-ORG-1.png"
+    },
+    {
+      "id": "joseph-pernitchi",
+      "name": "Joseph Pernitchi",
+      "types": [
+        "founder"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-019/CTI-BIO-019-THM.jpg",
+      "role": null,
+      "serviceYears": null,
+      "links": {
+        "founder": "meldado-person.html?id=yahrzeit-josephpernitchi-shevat-3"
+      },
+      "order": {
+        "founder": 7
+      },
+      "meldathoId": "yahrzeit-josephpernitchi-shevat-3",
+      "ctiId": "CTI-BIO-019",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-019/CTI-BIO-019-ORG-1.jpg"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-019/CTI-BIO-019-ORG-1.jpg"
+    },
+    {
+      "id": "ralph-bencangey",
+      "name": "Ralph Bencangey",
+      "types": [
+        "historical_associate"
+      ],
+      "introduction": "Charter member of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-020/CTI-BIO-020-THM.jpg",
+      "role": "Historical spiritual leader",
+      "serviceYears": null,
+      "links": {},
+      "order": {},
+      "ctiId": "CTI-BIO-020",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-020/CTI-BIO-020-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-020/CTI-BIO-020-ORG-1.png"
+    },
+    {
+      "id": "david-fermon",
+      "name": "David Fermon",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": "1944–1945",
+      "links": {},
+      "order": {
+        "past_president": 2
+      },
+      "ctiId": "CTI-BIO-021",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "victor-eskenas",
+      "name": "Victor Eskenas",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": "1945–1947",
+      "links": {
+        "past_president": "meldado-person.html?id=yahrzeit-victoreskenas-sivan-16"
+      },
+      "order": {
+        "past_president": 3
+      },
+      "meldathoId": "yahrzeit-victoreskenas-sivan-16",
+      "ctiId": "CTI-BIO-022",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "irving-gibely",
+      "name": "Irving Gibely",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": "1947–1948",
+      "links": {},
+      "order": {
+        "past_president": 4
+      },
+      "ctiId": "CTI-BIO-023",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "william-benater",
+      "name": "William Benater",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": "1948–1957",
+      "links": {},
+      "order": {
+        "past_president": 5
+      },
+      "ctiId": "CTI-BIO-024",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "joseph-gibely",
+      "name": "Joseph Gibeley",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": null,
+      "role": null,
+      "serviceYears": "1957–1972",
+      "links": {
+        "past_president": "meldado-person.html?id=yahrzeit-josephgibeleyi-nissan-9"
+      },
+      "order": {
+        "past_president": 6
+      },
+      "meldathoId": "yahrzeit-josephgibeleyi-nissan-9",
+      "ctiId": "CTI-BIO-025",
+      "thumbnailStatus": "no-original"
+    },
+    {
+      "id": "joseph-gibely-ii",
+      "name": "Joseph Gibely II",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-026/CTI-BIO-026-THM.jpg",
+      "role": null,
+      "serviceYears": "1972–2004",
+      "links": {
+        "past_president": "meldado-person.html?id=newsletter-joseph-gibely-ii-cheshvan"
+      },
+      "order": {
+        "past_president": 7
+      },
+      "meldathoId": "newsletter-joseph-gibely-ii-cheshvan",
+      "ctiId": "CTI-BIO-026",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png"
+        },
+        {
+          "number": 2,
+          "path": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-2.jpg"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png"
+    },
+    {
+      "id": "elliot-hershoff",
+      "name": "Elliot Hershoff",
+      "types": [
+        "past_president"
+      ],
+      "introduction": "Former president of Congregation Tifereth Israel.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-027/CTI-BIO-027-THM.jpg",
+      "role": null,
+      "serviceYears": "2004–2022",
+      "links": {
+        "past_president": "meldado-person.html?id=newsletter-elliot-hershoff-tishrei"
+      },
+      "order": {
+        "past_president": 8
+      },
+      "meldathoId": "newsletter-elliot-hershoff-tishrei",
+      "ctiId": "CTI-BIO-027",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png"
+    },
+    {
+      "id": "rabbi-dov-pikelny",
+      "name": "Rabbi Dov B. Pikelny",
+      "types": [
+        "past_rabbi"
+      ],
+      "introduction": "Served Congregation Tifereth Israel from 1982 to 2001. The congregation honored Rabbi Pikelny and Cantor Barbara Pikelny for thirteen years of service in October 1994.",
+      "biography": "",
+      "photo": "assets/biographies/CTI-BIO-028/CTI-BIO-028-THM.jpg",
+      "role": "Former Rabbi",
+      "serviceYears": "1982–2001",
+      "links": {
+        "archive": "historical-record.html?id=CTI-009",
+        "past_rabbi": "meldado-person.html?id=yahrzeit-rabbidovbpikelny-iyar-16"
+      },
+      "order": {
+        "past_rabbi": 1
+      },
+      "archiveRecordIds": [
+        "CTI-003",
+        "CTI-009",
+        "CTI-038"
+      ],
+      "ctiId": "CTI-BIO-028",
+      "photoOriginals": [
+        {
+          "number": 1,
+          "path": "assets/biographies/CTI-BIO-028/CTI-BIO-028-ORG-1.jpg"
+        }
+      ],
+      "activeOriginal": null,
+      "thumbnailStatus": "published",
+      "thumbnailSpecification": {
+        "width": 600,
+        "height": 800,
+        "aspectRatio": "3:4",
+        "format": "jpeg",
+        "padding": false,
+        "backgroundExtensionAllowed": true
+      },
+      "originalPhoto": "assets/biographies/CTI-BIO-028/CTI-BIO-028-ORG-1.jpg",
+      "meldathoId": "yahrzeit-rabbidovbpikelny-iyar-16"
+    },
+    {
+      "id": "rabbi-howard-kosovske",
+      "name": "Rabbi Howard Kosovske",
+      "types": [
+        "past_rabbi",
+        "rabbi_emeritus"
+      ],
+      "introduction": "Rabbi Emeritus of Congregation Tifereth Israel. Served as rabbi beginning in 2008; documented in the congregation’s 90th-anniversary coverage in 2012.",
+      "biography": "A Jewish Journal article dated October 11, 2012 identifies Rabbi Howard Kosovske as serving Congregation Tifereth Israel from 2008 through the article's publication. His final year of service is not yet verified.\n\nThe archive includes a photograph of Rabbi Kosovske at a 2012 shofar presentation (CTI-024) and a separate newspaper photograph outside the synagogue (CTI-008). The latter article inconsistently spells his surname Kosovke and Kosokove; the dated Jewish Journal article uses Kosovske.",
+      "photo": "assets/biographies/CTI-BIO-029/CTI-BIO-029-THM.jpg",
+      "role": "Rabbi Emeritus",
+      "serviceYears": "2008–at least 2012",
+      "links": {
+        "archive": "historical-record.html?id=CTI-024"
+      },
+      "order": {
+        "past_rabbi": 2,
+        "rabbi_emeritus": 1
+      },
+      "archiveRecordIds": [
+        "CTI-008",
+        "CTI-024"
+      ],
+      "ctiId": "CTI-BIO-029",
+      "thumbnailStatus": "published"
+    }
+  ]
+}
