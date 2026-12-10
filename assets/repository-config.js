@@ -1,6 +1,6 @@
-/* CTI repository configuration: update only after the synagogue-owned repository exists. */
+/* CTI repository configuration: institutional repository. */
 const CTI_REPO = {
-  repository: 'bluetallitot-hub/cti-website', // current temporary home
+  repository: 'ctipeabody-org/CTI-Website', // institutional home
   branch: 'main'
 };
 CTI_REPO.web = 'https://github.com/' + CTI_REPO.repository;
