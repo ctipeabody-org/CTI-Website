@@ -1,0 +1,237 @@
+{
+  "version": 2,
+  "items": [
+    {
+      "book": 4,
+      "portion": 5,
+      "year": 2026,
+      "name": "Korach",
+      "date": "2026-06-19",
+      "description": "Korach’s challenge opens a reflection on leadership, community, and beginning a relationship together.",
+      "title": "Parashat Korach and Meeting a New Congregation",
+      "eyebrow": "D’var Torah · June 19, 2026",
+      "byline": "Parashat Korach · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [
+        "dvar-torah-2026-06-19-korach"
+      ],
+      "status": "published"
+    },
+    {
+      "book": 5,
+      "portion": 2,
+      "year": 2026,
+      "name": "Vaetchanan",
+      "date": "2026-07-17",
+      "description": "Jewish hope is not a prediction that things will improve, but a commitment to help make them better.",
+      "title": "Hope Is Not Optimism",
+      "eyebrow": "D’var Torah · July 17, 2026",
+      "byline": "Parashat Va’etchanan · Shabbat Nachamu · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [
+        "dvar-torah-2026-07-17-hope-is-not-optimism"
+      ],
+      "status": "published"
+    },
+    {
+      "holidayCode": "ELUL",
+      "year": 2026,
+      "name": "Forgotten New Year",
+      "date": "2026-08-14",
+      "description": "A lesser-known Jewish new year invites us to reconsider how we mark time and prepare for renewal.",
+      "title": "A Forgotten New Year and a Timeless Lesson",
+      "eyebrow": "D’var Torah · August 14, 2026",
+      "byline": "Rosh Chodesh Elul · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [
+        "dvar-torah-2026-08-14-forgotten-new-year"
+      ],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 1,
+      "year": 2026,
+      "name": "Bereishit",
+      "description": "The Garden of Eden becomes a story of parenting, lost innocence, and growing into independence.",
+      "title": "Naked, Cunning, and Growing Up",
+      "eyebrow": "D’var Torah · Bereishit · October 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://podcasts.apple.com/us/podcast/naked-cunning-and-growing-up/id6821008829?i=1000794065688",
+      "legacyIds": [
+        "dvar-torah-2026-10-bereishit-naked-cunning-growing-up"
+      ],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 2,
+      "year": 2026,
+      "name": "Noach",
+      "description": "An invitation to think about responsibility, community, and who we make room for.",
+      "title": "Who Belongs Inside Your Ark?",
+      "eyebrow": "D’var Torah · Noach · October 2026",
+      "byline": "Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000796854641",
+      "legacyIds": [
+        "dvar-torah-2026-10-noach-who-belongs-inside-your-ark"
+      ],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 3,
+      "year": 2026,
+      "name": "Lech Lecha",
+      "date": "2026-10-23",
+      "description": "Abram, David, and the responsibility to protect those entrusted to our care.",
+      "title": "With Great Power Comes Great Responsibility",
+      "eyebrow": "D’var Torah · Lech Lecha · October 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000797841958",
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 4,
+      "year": 2026,
+      "name": "Vayera",
+      "date": "2026-10-30",
+      "description": "Abraham teaches justice through hospitality, and Lot carries that lesson into Sodom.",
+      "title": "Justice Through Hospitality",
+      "eyebrow": "D’var Torah · Vayera · October 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 5,
+      "year": 2026,
+      "name": "Chayei Sarah",
+      "date": "2026-11-06",
+      "description": "Abraham trusts, Eliezer seeks reassurance, and Rebecca chooses to go without demanding certainty.",
+      "title": "Faith Without Conditions",
+      "eyebrow": "D’var Torah · Chayei Sarah · November 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://rss.com/podcasts/the-blue-thread/3299835/",
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 6,
+      "year": 2026,
+      "name": "Toledot",
+      "date": "2026-11-13",
+      "description": "Rivka's choices and leadership shape the future of Abraham's family.",
+      "title": "Rebecca: The CEO of Abraham's Family",
+      "eyebrow": "D’var Torah · Toledot · November 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829",
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 7,
+      "year": 2026,
+      "name": "Vayetzei",
+      "date": "2026-11-20",
+      "description": "Yaakov and Lavan part ways, naming the same covenant mound in different languages; a reflection on uncertainty, humility, and preserving family relationships.",
+      "title": "Different Languages, Same Table",
+      "eyebrow": "D’var Torah · Vayetzei · November 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829",
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 8,
+      "year": 2026,
+      "name": "Vayishlach",
+      "date": "2026-11-27",
+      "description": "Yaakov and Eisav discover that independent lives and mutual affirmation can make reconciliation possible without competing for their father's blessing.",
+      "title": "The Blessing Their Father Could Not Give",
+      "eyebrow": "D’var Torah · Vayishlach · November 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "book": 1,
+      "portion": 9,
+      "year": 2026,
+      "name": "Vayeshev",
+      "date": "2026-12-04",
+      "description": "Two garments belonging to Yosef reveal how authentic evidence can be used to create false narratives, and why truth requires respect for independent thought.",
+      "title": "Two Garments, Two False Narratives",
+      "eyebrow": "D’var Torah · Vayeshev · December 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
+      "holidayCode": "RH1",
+      "year": 2026,
+      "name": "Pakad",
+      "description": "Remembering matters most when it moves us to see others and act.",
+      "title": "Pakad: From Remembering to Showing Up",
+      "eyebrow": "High Holiday Sermon · 2026",
+      "byline": "Rosh Hashanah Day 1, 2026 · Rabbi Phillip Blue",
+      "category": "holiday",
+      "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000796231523",
+      "legacyIds": [
+        "sermon-2026-rosh-hashanah-day-1-pakad"
+      ],
+      "status": "published"
+    },
+    {
+      "holidayCode": "RH2",
+      "year": 2026,
+      "name": "Teshuvah",
+      "description": "Teshuvah asks us not only to return, but to respond and repair what we can.",
+      "title": "Teshuvah: Response, Return, Restoration",
+      "eyebrow": "High Holiday Sermon · 2026",
+      "byline": "Rosh Hashanah Day 2, 2026 · Rabbi Phillip Blue",
+      "category": "holiday",
+      "podcast": "https://podcasts.apple.com/us/podcast/teshuvah-what-if-you-dont-have-the-answer/id6821008829?i=1000796697280",
+      "legacyIds": [
+        "sermon-2026-rosh-hashanah-day-2-teshuvah"
+      ],
+      "status": "published"
+    },
+    {
+      "holidayCode": "YK",
+      "year": 2026,
+      "name": "Mechila",
+      "description": "Forgiveness begins a difficult conversation about responsibility and what comes after hurt.",
+      "title": "Mechilah: What Happens Next?",
+      "eyebrow": "High Holiday Sermon · 2026",
+      "byline": "Yom Kippur 2026 · Rabbi Phillip Blue",
+      "category": "holiday",
+      "podcast": null,
+      "legacyIds": [
+        "sermon-2026-yom-kippur-mechilah"
+      ],
+      "status": "published"
+    }
+  ]
+}
