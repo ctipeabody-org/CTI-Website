@@ -1958,9 +1958,9 @@
       "original_filename": "cti-2012-90th-anniversary-program-original.jpg",
       "git_blob_sha": "b88da156c4bf98309f9812dd89e2743fc386f94c",
       "bytes": 112618,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/heritage/CTI-024/CTI-024-ORG-2.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0002",
@@ -1968,9 +1968,12 @@
       "original_filename": "cti-2019-jewish-journal-article-original.jpg",
       "git_blob_sha": "8ec292d3f8cb895c32786df878640c56a9e462da",
       "bytes": 884413,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "2019 Jewish Journal article image",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0003",
@@ -3863,9 +3866,9 @@
       "original_filename": "cti-2012-90th-anniversary-program-cropped.jpg",
       "git_blob_sha": "466df4287af15e3d4efacbfef921325c306ad72a",
       "bytes": 126996,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0149",
@@ -3873,9 +3876,12 @@
       "original_filename": "CTI-026-2019-jewish-journal-photo.png",
       "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
       "bytes": 697535,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "2019 Jewish Journal article image",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "IMG"
     },
     {
       "id": "CTI-INV-0150",
@@ -3883,9 +3889,9 @@
       "original_filename": "CTI-logo-web.png",
       "git_blob_sha": "9ab2bb5805281073d7fa93fe18eb6b8d3bd921a0",
       "bytes": 8096,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/branding/CTI-WEB-001-logo-primary.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0151",
@@ -3893,9 +3899,9 @@
       "original_filename": "board-portrait-background-jerry-reference.png",
       "git_blob_sha": "acd4f52c98acfda32299cbbd2d03ec62a3fff5fa",
       "bytes": 1516661,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/backgrounds/CTI-WEB-004-board-portrait-background.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0152",
@@ -3903,9 +3909,9 @@
       "original_filename": "meldados-board-wood-approved.png",
       "git_blob_sha": "7f4856affd29999d41a5def41c62fc5e09ad623b",
       "bytes": 1981478,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-approved.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0153",
@@ -3913,9 +3919,9 @@
       "original_filename": "meldados-board-wood-transparent.png",
       "git_blob_sha": "a31f095563ec2e978ad3aad1932243863a760bd6",
       "bytes": 1912449,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-transparent.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0154",
@@ -3923,9 +3929,9 @@
       "original_filename": "meldados-board-wood.png",
       "git_blob_sha": "5ec26f429fdc88cb00a3aa865d0a1abfeccb4d01",
       "bytes": 1594594,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-wood.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0155",
@@ -3933,9 +3939,9 @@
       "original_filename": "fixed2.png",
       "git_blob_sha": "d2c15b7a1bf72d1cc818165f601ab940166d3c39",
       "bytes": 1922144,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/graphics/CTI-WEB-003-meldathos-board-display.png",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0156",
@@ -3943,9 +3949,12 @@
       "original_filename": "newsletter-david-leon-tishrei.jpg",
       "git_blob_sha": "c65abae8fad7f0bd65ec3f655e0a59e9e02f00c8",
       "bytes": 74666,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "newsletter-david-leon-tishrei",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0157",
@@ -3953,9 +3962,12 @@
       "original_filename": "newsletter-elliot-hershoff-tishrei.jpg",
       "git_blob_sha": "f035b5ba0060acdf2b29e61ff9677c1b9ed5ea10",
       "bytes": 100241,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "newsletter-elliot-hershoff-tishrei",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0158",
@@ -3963,9 +3975,12 @@
       "original_filename": "cti-joseph-pernitchi-meldado-portrait.jpg",
       "git_blob_sha": "a3d182a636086902332bcc53e848eccc68023a48",
       "bytes": 191768,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "yahrzeit-josephpernitchi-shevat-3",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0159",
@@ -3973,9 +3988,12 @@
       "original_filename": "newsletter-nathaniel-blue-av.jpg",
       "git_blob_sha": "6f9b63f9221fea7aceda3dad00de09584dfc468b",
       "bytes": 64914,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "newsletter-nathaniel-blue-av",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0160",
@@ -3983,9 +4001,12 @@
       "original_filename": "newsletter-shelley-schorr-tishrei.jpg",
       "git_blob_sha": "0788e9391e5b5c71e6963d154aed5cfe8e1cf4ce",
       "bytes": 90319,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "newsletter-shelley-schorr-tishrei",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0161",
@@ -3993,9 +4014,12 @@
       "original_filename": "robert-y-gibeley.jpg",
       "git_blob_sha": "2ea510094efdf0294b795c7a2c34dfe320fd0ec3",
       "bytes": 49665,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "yahrzeit-robertygibeley-adar-ii-14",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0162",
@@ -4003,9 +4027,12 @@
       "original_filename": "yahrzeit-josephhavian-shevat-2.jpg",
       "git_blob_sha": "aa7c166b7a8e3de140c09ded84cd70cd88cd2342",
       "bytes": 59543,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "yahrzeit-josephhavian-shevat-2",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0163",
@@ -4013,9 +4040,12 @@
       "original_filename": "yahrzeit-morrisgibely-nissan-14.jpg",
       "git_blob_sha": "1c67daac3c7304cc4911422dedd87e6cc45a9f8e",
       "bytes": 56618,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Meldathos portrait",
+      "asset_family": "memorial",
+      "record_id": "yahrzeit-morrisgibely-nissan-14",
+      "asset_role": "portrait"
     },
     {
       "id": "CTI-INV-0164",
@@ -4611,9 +4641,9 @@
       "original_filename": "ark-curtain.jpg",
       "git_blob_sha": "1b695e9df68bfd0cbf8c62383440a77b158d90f1",
       "bytes": 541832,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-005-ark-curtain.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0207",
@@ -4621,9 +4651,9 @@
       "original_filename": "bimah.jpg",
       "git_blob_sha": "caebf78e3ccf211c9d3f634221da6a92e5086bed",
       "bytes": 402993,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-006-bimah.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0208",
@@ -4631,9 +4661,9 @@
       "original_filename": "entrance.jpg",
       "git_blob_sha": "5d78e6d7d47d1a1a5fb6f786449168d0a4ee494f",
       "bytes": 457149,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-007-entrance.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0209",
@@ -4641,9 +4671,9 @@
       "original_filename": "rear.jpg",
       "git_blob_sha": "c885f3a45172c27f5937d5463f1a65bd4e77d3da",
       "bytes": 595510,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-008-rear.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0210",
@@ -4651,9 +4681,9 @@
       "original_filename": "side.jpg",
       "git_blob_sha": "05aa6b12bb488934ff51624bd6dc3430f9ff923c",
       "bytes": 426166,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-009-side.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0211",
@@ -4661,9 +4691,9 @@
       "original_filename": "stained-glass.jpg",
       "git_blob_sha": "b6c896f8d2197466c623fc06f122e52642d79e76",
       "bytes": 542270,
-      "status": "legacy-copy-review",
+      "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
-      "purpose": null
+      "purpose": "Legacy copy of canonical asset"
     }
   ]
 }
