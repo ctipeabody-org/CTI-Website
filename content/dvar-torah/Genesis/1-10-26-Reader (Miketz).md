@@ -10,7 +10,13 @@ I wasn't taught that this reflected a particular halachic tradition. I was taugh
 It wasn't until I began exploring the Sephardi heritage of my congregation that I discovered there was considerably more to the story.
 
 
-In the Shulchan Aruch, the foundation of Sephardi Jewish law, Maran is concerned with ensuring that the individual lights of the chanukiah are distinct and do not resemble a bonfire. The Rema, representing the Ashkenazi tradition, specifically calls for the lights to be arranged in a straight line (Orach Chaim 671:4).
+In the Shulchan Aruch, the foundation of Sephardi Jewish law, Rabbi Yosef Karo does not require the lights of the chanukiah to be arranged in a straight line. In fact, he explicitly permits a circular arrangement of wicks when they are properly separated so that the individual flames do not resemble a bonfire. Rabbi Moshe Isserles, representing the Ashkenazi tradition, calls for the lights to be arranged in an even row, although he also permits certain arrangements in which the lights are sufficiently separated (Orach Chaim 671:4).
+
+
+Historically, some Sephardi and Mizrahi communities used chanukiyot with lights arranged in a semicircle. The Jewish Museum in New York documents this arrangement in Sephardi Chanukah lamps from the seventeenth- and eighteenth-century Netherlands and Hamburg, as well as among Mizrahi communities such as Iraq. Its collection includes an 1838 Viennese lamp with semicircular oil containers that may have been made for a Sephardi or Mizrahi community (Jewish Museum, accession F 3463).
+
+
+What I had been taught as a universal requirement of Jewish law was not, in fact, universal. The chanukiah I had once considered unacceptable reflected a legitimate Jewish tradition.
 
 
 Now, it's one thing to know that a practice has a legitimate basis in Jewish tradition. It's another thing to feel comfortable doing it.
