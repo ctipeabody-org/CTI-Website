@@ -189,6 +189,21 @@
       "status": "published"
     },
     {
+      "book": 1,
+      "portion": 10,
+      "year": 2026,
+      "name": "Miketz",
+      "date": "2026-12-11",
+      "description": "Pharaoh’s two dreams offer a reflection on the unity of Torah, the diversity of Jewish traditions, and welcoming others without losing our own identity.",
+      "title": "Inclusive Without Becoming Indistinguishable",
+      "eyebrow": "D’var Torah · Miketz · December 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
       "holidayCode": "RH1",
       "year": 2026,
       "name": "Pakad",
