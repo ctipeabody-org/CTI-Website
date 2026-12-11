@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "nextRecordNumber": 42,
+  "nextRecordNumber": 44,
   "items": [
     {
       "id": "CTI-001",
@@ -4956,13 +4956,14 @@
       "archiveImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
       "indexImage": "assets/heritage/CTI-042/CTI-042-THM-1.png",
       "thumbnailImage": "assets/heritage/CTI-042/CTI-042-THM-1.png",
-      "originalImage": null,
+      "originalImage": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
       "imageVersions": [
         {
-          "type": "IMG",
+          "type": "ORG",
           "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
           "filename": "CTI-042-IMG-1.jpg",
-          "originalFilename": "cti-founders-charter-members-plaque.jpg"
+          "originalFilename": "cti-founders-charter-members-plaque.jpg",
+          "version": 1
         },
         {
           "type": "ENH",
@@ -4979,10 +4980,11 @@
       ],
       "files": [
         {
-          "type": "IMG",
+          "type": "ORG",
           "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
           "filename": "CTI-042-IMG-1.jpg",
-          "originalFilename": "cti-founders-charter-members-plaque.jpg"
+          "originalFilename": "cti-founders-charter-members-plaque.jpg",
+          "version": 1
         },
         {
           "type": "ENH",
@@ -5044,7 +5046,7 @@
       "source": "Existing CTI website plaque image files",
       "editorialStatus": "website-transcription-preserved-inscription-review-pending",
       "preservationStatus": "source-files-preserved",
-      "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Existing IMG-1 source photograph retained; original status unconfirmed.",
+      "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Existing IMG-1 source photograph retained and assigned as original per operator confirmation; legacy filename retained to match verified repository asset.",
       "transcriptSource": "archive-founders.html",
       "transcriptProvenance": "Transcribed from previous website leadership page; not verified against physical plaque inscription."
     },
@@ -5102,12 +5104,6 @@
       ],
       "relatedLeaders": [
         {
-          "id": "jerry-pressman",
-          "name": "Jerry Pressman",
-          "serviceYears": "2022–present",
-          "link": "leader-profile.html?id=jerry-pressman"
-        },
-        {
           "id": "leon-eskenas",
           "name": "Leon Eskenas",
           "serviceYears": "1922–1944",
@@ -5154,6 +5150,12 @@
           "name": "Elliot Hershoff",
           "serviceYears": "2004–2022",
           "link": "meldado-person.html?id=newsletter-elliot-hershoff-tishrei"
+        },
+        {
+          "id": "jerry-pressman",
+          "name": "Jerry Pressman",
+          "serviceYears": "2022–present",
+          "link": "leader-profile.html?id=jerry-pressman"
         }
       ],
       "source": "Existing CTI website plaque image files",
