@@ -1492,11 +1492,13 @@
       "id": "AST-0038",
       "collection": "AST",
       "title": "Cti 2012 90Th Anniversary Program Original",
-      "path": "assets/archive/originals/cti-2012-90th-anniversary-program-original.jpg",
+      "path": "assets/heritage/CTI-024/CTI-024-ORG-2.jpg",
       "original_filename": "cti-2012-90th-anniversary-program-original.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-2012-90th-anniversary-program-original.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "c26bc9c8a09500f4a7e2f894221ab5557953b14b54fb554e106591c619523b36",
@@ -1507,11 +1509,13 @@
       "id": "AST-0039",
       "collection": "AST",
       "title": "Cti 2012 90Th Anniversary Program Cropped",
-      "path": "assets/images/anniversaries/cti-2012-90th-anniversary-program-cropped.jpg",
+      "path": "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
       "original_filename": "cti-2012-90th-anniversary-program-cropped.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/anniversaries/cti-2012-90th-anniversary-program-cropped.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "d45d2ada96be26e8d80052ed46f0ae54926ceb1bba0f60d4fbaef655de45b559",
