@@ -395,18 +395,36 @@
   ],
   "CTI-042": [
     {
+      "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
       "type": "IMG",
-      "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg"
+      "number": 1
     },
     {
+      "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
       "type": "ENH",
-      "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png"
+      "number": 1
+    },
+    {
+      "path": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+      "type": "THM",
+      "number": 1
     }
   ],
   "CTI-043": [
     {
+      "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
       "type": "ENH",
-      "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png"
+      "number": 1
+    },
+    {
+      "path": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
+      "type": "ORG",
+      "number": 1
+    },
+    {
+      "path": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+      "type": "THM",
+      "number": 1
     }
   ]
 }

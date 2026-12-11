@@ -4952,10 +4952,10 @@
       "title": "Founders and Charter Members Plaque",
       "date": null,
       "description": "Photographic record of the plaque commemorating the founders and charter members of Congregation Tifereth Israel.",
-      "transcript": "Photographic record of the plaque commemorating the founders and charter members of Congregation Tifereth Israel.\n\nPlaque inscription transcription pending visual verification. The associated leadership records are maintained separately.",
+      "transcript": "Founders & Charter Members\n\nLeon Eskenas\nNissim Eskenazi\nMorris Gibely\nRobert Hasday\nJoseph Havian\nDavid Leon\nJoseph Pernitchi",
       "archiveImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
-      "indexImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
-      "thumbnailImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+      "indexImage": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+      "thumbnailImage": "assets/heritage/CTI-042/CTI-042-THM-1.png",
       "originalImage": null,
       "imageVersions": [
         {
@@ -4969,6 +4969,12 @@
           "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
           "filename": "CTI-042-ENH-1.png",
           "originalFilename": "cti-founders-plaque-ready-for-github.png"
+        },
+        {
+          "type": "THM",
+          "path": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+          "filename": "CTI-042-THM-1.png",
+          "originalFilename": "CTI-042-THM-1.png"
         }
       ],
       "files": [
@@ -4983,6 +4989,12 @@
           "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
           "filename": "CTI-042-ENH-1.png",
           "originalFilename": "cti-founders-plaque-ready-for-github.png"
+        },
+        {
+          "type": "THM",
+          "path": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+          "filename": "CTI-042-THM-1.png",
+          "originalFilename": "CTI-042-THM-1.png"
         }
       ],
       "relatedLeaders": [
@@ -5030,9 +5042,11 @@
         }
       ],
       "source": "Existing CTI website plaque image files",
-      "editorialStatus": "inscription-review-pending",
+      "editorialStatus": "website-transcription-preserved-inscription-review-pending",
       "preservationStatus": "source-files-preserved",
-      "notes": "Prepared image used provisionally for index; dedicated thumbnail and original provenance pending visual review."
+      "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Existing IMG-1 source photograph retained; original status unconfirmed.",
+      "transcriptSource": "archive-founders.html",
+      "transcriptProvenance": "Transcribed from previous website leadership page; not verified against physical plaque inscription."
     },
     {
       "id": "CTI-043",
@@ -5041,17 +5055,29 @@
       "title": "Past Presidents Plaque",
       "date": null,
       "description": "Photographic record of the plaque commemorating the presidents of Congregation Tifereth Israel.",
-      "transcript": "Photographic record of the plaque commemorating the presidents of Congregation Tifereth Israel.\n\nPlaque inscription transcription pending visual verification. The associated leadership records are maintained separately.",
+      "transcript": "Past Presidents\n\nLeon Eskenas — 1922–1944\nDavid Fermon — 1944–1945\nVictor Eskenas — 1945–1947\nIrving Gibely — 1947–1948\nWilliam Benater — 1948–1957\nJoseph Gibely — 1957–1972\nJoseph Gibely II — 1972–2004\nElliot Hershoff — 2004–2022\nGerald Pressman — 2022–present",
       "archiveImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
-      "indexImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
-      "thumbnailImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
-      "originalImage": null,
+      "indexImage": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+      "thumbnailImage": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+      "originalImage": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
       "imageVersions": [
         {
           "type": "ENH",
           "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
           "filename": "CTI-043-ENH-1.png",
           "originalFilename": "cti-presidents-plaque-ready-for-github.png"
+        },
+        {
+          "type": "ORG",
+          "path": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
+          "filename": "CTI-043-ORG-1.png",
+          "originalFilename": "cti-presidents-plaque.webp"
+        },
+        {
+          "type": "THM",
+          "path": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+          "filename": "CTI-043-THM-1.png",
+          "originalFilename": "CTI-043-THM-1.png"
         }
       ],
       "files": [
@@ -5060,6 +5086,18 @@
           "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
           "filename": "CTI-043-ENH-1.png",
           "originalFilename": "cti-presidents-plaque-ready-for-github.png"
+        },
+        {
+          "type": "ORG",
+          "path": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
+          "filename": "CTI-043-ORG-1.png",
+          "originalFilename": "cti-presidents-plaque.webp"
+        },
+        {
+          "type": "THM",
+          "path": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+          "filename": "CTI-043-THM-1.png",
+          "originalFilename": "CTI-043-THM-1.png"
         }
       ],
       "relatedLeaders": [
@@ -5119,9 +5157,11 @@
         }
       ],
       "source": "Existing CTI website plaque image files",
-      "editorialStatus": "inscription-review-pending",
+      "editorialStatus": "website-transcription-preserved-inscription-review-pending",
       "preservationStatus": "source-files-preserved",
-      "notes": "Prepared image used provisionally for index; dedicated thumbnail and original provenance pending visual review."
+      "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Original photograph supplied by user, converted from WebP to PNG.",
+      "transcriptSource": "archive-presidents.html",
+      "transcriptProvenance": "Transcribed from previous website leadership page; not verified against physical plaque inscription."
     }
   ],
   "assetPolicy": {
