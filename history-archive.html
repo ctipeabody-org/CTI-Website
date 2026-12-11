@@ -46,27 +46,27 @@ function renderDetail(x,manifest=[]){
   show();
  }
  appendText(left,'p',x.archiveAcknowledgment||x.acknowledgment||x.specialThanks);
- appendText(left,'p',x.attribution);
+ appendText(left,'p',x.attribution);appendText(left,'p',x.citation);if(typeof x.sourceUrl==='string'&&/^https:\/\//i.test(x.sourceUrl)){const p=make('p');p.append(link('View original source',x.sourceUrl));left.append(p)}
  const docs=[['View original document',x.pdf],['View original image',x.originalImage],...(Array.isArray(x.supportingDocuments)?x.supportingDocuments:[]).map(d=>[d.title||d.description||'Supporting document',d.path||d.filename])];
  for(const [label,url] of docs){if(safeAsset(url)){const p=make('p');p.append(link(label,url));left.append(p)}}
- appendText(right,'div',x.transcript||x.transcription,'archive-transcription');
+ appendText(right,'div',x.transcript||x.transcription,'archive-transcription');if(x.legacyTranscript&&x.legacyTranscript!==x.transcript&&x.transcript){const alt=make('details');alt.append(make('summary','Earlier transcription (archival reference)'));appendText(alt,'div',x.legacyTranscript,'archive-transcription');right.append(alt)}
  columns.append(left,right);detail.append(columns);
 }
 function renderIndex(rows){
  index.replaceChildren();detail.hidden=true;index.hidden=false;
  for(const x of rows){
   const card=make('article');card.className='archive-card';
-  const a=link('', 'history-archive.html?id='+encodeURIComponent(x.id));
+  const a=link('', 'history-photo-gallery.html?id='+encodeURIComponent(x.id));
   const thumb=approvedThumb(x);
   if(thumb)a.append(image(thumb,x.title));
   else {const placeholder=make('div','Thumbnail unavailable');placeholder.className='archive-empty-image';a.append(placeholder)}
-  const copy=make('div');copy.className='archive-copy';appendText(copy,'h2',x.title);appendText(copy,'p',x.subtitle||x.date);appendText(copy,'p',x.archiveAcknowledgment||x.acknowledgment,'archive-image-caption');
-  a.append(copy);card.append(a);index.append(card);
+  const copy=make('div');copy.className='archive-copy';const h=make('h2');h.append(link(x.title,'history-archive.html?id='+encodeURIComponent(x.id)));copy.append(h);appendText(copy,'p',x.subtitle||x.date);appendText(copy,'p',x.archiveAcknowledgment||x.acknowledgment,'archive-image-caption');
+  card.append(a,copy);index.append(card);
  }
 }
 Promise.all([fetch('content/collection-records.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Database unavailable');return r.json()}),fetch('content/heritage-image-manifest.json',{cache:'no-store'}).then(r=>r.ok?r.json():{})])
 .then(([data,manifest])=>{const rows=(data.items||[]).filter(x=>x.status==='active'&&x.collection==='archive');
-if(id){const x=rows.find(r=>r.id===id);if(x)renderDetail(x,manifest[x.id]||[]);else {detail.replaceChildren(back());detail.hidden=false;index.hidden=true;message.textContent='Archive record not found.'}}
+if(id){const x=(data.items||[]).find(r=>r.id===id&&r.collection==='archive'&&['active','unlisted'].includes(r.status));if(x)renderDetail(x,manifest[x.id]||[]);else {detail.replaceChildren(back());detail.hidden=false;index.hidden=true;message.textContent='Archive record not found.'}}
 else if(rows.length)renderIndex(rows);else message.textContent='No archive records are currently published.'})
 .catch(()=>{message.textContent='Archive records are temporarily unavailable.'});
 })();</script><script src="assets/history-acknowledgment.js"></script></body></html>
