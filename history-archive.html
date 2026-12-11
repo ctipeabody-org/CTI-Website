@@ -47,7 +47,7 @@ function renderDetail(x,manifest=[]){
  }
  appendText(left,'p',x.archiveAcknowledgment||x.acknowledgment||x.specialThanks);
  appendText(left,'p',x.attribution);
- const docs=[['View original document',x.pdf],['View original image',x.originalImage]];
+ const docs=[['View original document',x.pdf],['View original image',x.originalImage],...(Array.isArray(x.supportingDocuments)?x.supportingDocuments:[]).map(d=>[d.title||d.description||'Supporting document',d.path||d.filename])];
  for(const [label,url] of docs){if(safeAsset(url)){const p=make('p');p.append(link(label,url));left.append(p)}}
  appendText(right,'div',x.transcript||x.transcription,'archive-transcription');
  columns.append(left,right);detail.append(columns);
