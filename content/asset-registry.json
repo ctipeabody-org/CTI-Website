@@ -640,30 +640,38 @@
     },
     {
       "id": "FND-0001",
-      "collection": "FND",
+      "collection": "CTI-042",
       "title": "cti founders charter members plaque",
-      "path": "assets/images/founders/cti-founders-charter-members-plaque.jpg",
+      "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
       "original_filename": "cti-founders-charter-members-plaque.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
+      "legacy_paths": [
+        "assets/images/founders/cti-founders-charter-members-plaque.jpg"
+      ],
+      "roles": [
+        "source-image"
+      ],
+      "notes": "Imported from existing repository; provenance and identity require review. Plaque image not visually verified; original/derivative relationship unconfirmed.",
       "sha256": "944cbf49a3429d3393dba39ecc6786ad9031ec1aed2b861e7293c108d1a722a6",
       "bytes": 115001,
       "status": "published"
     },
     {
       "id": "FND-0002",
-      "collection": "FND",
+      "collection": "CTI-042",
       "title": "cti founders plaque ready for github",
-      "path": "assets/images/founders/cti-founders-plaque-ready-for-github.png",
+      "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
       "original_filename": "cti-founders-plaque-ready-for-github.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
+      "legacy_paths": [
+        "assets/images/founders/cti-founders-plaque-ready-for-github.png"
+      ],
+      "roles": [
+        "prepared-image"
+      ],
+      "notes": "Imported from existing repository; provenance and identity require review. Plaque image not visually verified; original/derivative relationship unconfirmed.",
       "sha256": "089bbbd5eb00ab4681551bc76a8b22f2dbf22fea2bd846d595ade615ef98aef6",
       "bytes": 1315794,
       "status": "published"
@@ -856,15 +864,19 @@
     },
     {
       "id": "PRE-0001",
-      "collection": "PRE",
+      "collection": "CTI-043",
       "title": "cti presidents plaque ready for github",
-      "path": "assets/images/presidents/cti-presidents-plaque-ready-for-github.png",
+      "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
       "original_filename": "cti-presidents-plaque-ready-for-github.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
+      "legacy_paths": [
+        "assets/images/presidents/cti-presidents-plaque-ready-for-github.png"
+      ],
+      "roles": [
+        "prepared-image"
+      ],
+      "notes": "Imported from existing repository; provenance and identity require review. Plaque image not visually verified; original/derivative relationship unconfirmed.",
       "sha256": "285a1677bcc47bad1cd2eae6f54649bce050f7b07a1dc8eeaae67bc4443651a0",
       "bytes": 1326679,
       "status": "published"
