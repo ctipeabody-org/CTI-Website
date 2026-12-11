@@ -377,21 +377,6 @@
       "status": "published"
     },
     {
-      "id": "GAL-0004",
-      "collection": "GAL",
-      "title": "cti 1972 golden anniversary ticket retouched",
-      "path": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
-      "original_filename": "cti-1972-golden-anniversary-ticket-retouched.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "ea331927af45100a61e8ecbec1d867809c7f5efb23859922a729aef1ea1301b0",
-      "bytes": 2700451,
-      "status": "published"
-    },
-    {
       "id": "GAL-0005",
       "collection": "GAL",
       "title": "cti 2012 90th anniversary officers",
@@ -648,7 +633,10 @@
       "bytes": 8096,
       "status": "published",
       "web_id": "CTI-WEB-001",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0150"
+      ]
     },
     {
       "id": "FND-0001",
@@ -693,21 +681,6 @@
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "bea2149fff573f4b26960a2dee4f6a300ae6b1f6433b2a38de363b13222e634d",
       "bytes": 2999919,
-      "status": "published"
-    },
-    {
-      "id": "GAL-0022",
-      "collection": "GAL",
-      "title": "a clean minimalist scanned photocopied invitatio",
-      "path": "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
-      "original_filename": "a_clean_minimalist_scanned_photocopied_invitatio.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "9304832e18d3f2b0e9e74df96174c6f7041229c5f161dac8a036ab55f579955d",
-      "bytes": 2287491,
       "status": "published"
     },
     {
@@ -852,173 +825,6 @@
       "status": "published"
     },
     {
-      "id": "LDR-0002",
-      "collection": "LDR",
-      "title": "Warm Portrait of a Smiling Elderly Gentleman",
-      "path": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
-      "original_filename": "Warm Portrait of a Smiling Elderly Gentleman.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "93492c1d85cdd77b3ed0be510a01ab3a4d708d484b439e6824b31906a1803e5b",
-      "bytes": 2292791,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0003",
-      "collection": "LDR",
-      "title": "Warm Vintage Portrait of an Older Gentleman",
-      "path": "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
-      "original_filename": "Warm Vintage Portrait of an Older Gentleman.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "9e1c532ce68315e6f159dfab2ae1801cf87b554f7fd38a9f3f12c60cad4d6770",
-      "bytes": 2186044,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0004",
-      "collection": "LDR",
-      "title": "betty polonsky profile",
-      "path": "assets/images/leadership/betty-polonsky-profile.png",
-      "original_filename": "betty-polonsky-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "4e5f0349ef7637072e10b0cb9c17d5ef028cd3e3cd6033fbc2251279aaab6315",
-      "bytes": 1936261,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0005",
-      "collection": "LDR",
-      "title": "cti a crisp warmly lit professional portrait photo i",
-      "path": "assets/images/leadership/cti-a-crisp-warmly-lit-professional-portrait-photo-i.png",
-      "original_filename": "cti-a-crisp-warmly-lit-professional-portrait-photo-i.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [
-        "assets/images/leadership/a_crisp_warmly_lit_professional_portrait_photo_i.png"
-      ],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "e4b0d732f7a17eeb6a46b0451b01f937d677ead58c81043238053b61f4089744",
-      "bytes": 2141460,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0006",
-      "collection": "LDR",
-      "title": "david leon gallery",
-      "path": "assets/images/leadership/david-leon-gallery.png",
-      "original_filename": "david-leon-gallery.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "32bce9786b9f79011ff562bf3ad8ae91c15b89b4e74db1eeeb955077f8bc4df7",
-      "bytes": 839447,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0007",
-      "collection": "LDR",
-      "title": "david podradchik profile",
-      "path": "assets/images/leadership/david-podradchik-profile.png",
-      "original_filename": "david-podradchik-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "e8233291b3bf6c8a3349205375f05bcb01475b854bc5c3574c4f58ee3a75d533",
-      "bytes": 1908123,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0008",
-      "collection": "LDR",
-      "title": "doris hershoff profile",
-      "path": "assets/images/leadership/doris-hershoff-profile.png",
-      "original_filename": "doris-hershoff-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "7aa2d487e2aa4eda82cb88a47bce473c8e8cdae3d62f28e6d757fef8d1960114",
-      "bytes": 2964591,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0009",
-      "collection": "LDR",
-      "title": "harvey elefson profile",
-      "path": "assets/images/leadership/harvey-elefson-profile.png",
-      "original_filename": "harvey-elefson-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "cbb01a96337f94e3b353053150ab6bf358e6ea79d1beff6b9dab7bd47e973731",
-      "bytes": 1942960,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0010",
-      "collection": "LDR",
-      "title": "jay polonsky profile",
-      "path": "assets/images/leadership/jay-polonsky-profile.png",
-      "original_filename": "jay-polonsky-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "be5494dd608c0c482bff0ceddb3c4dca6ffc7f58927f4f65b401a44a486eba64",
-      "bytes": 1903622,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0011",
-      "collection": "LDR",
-      "title": "jerry pressman profile",
-      "path": "assets/images/leadership/jerry-pressman-profile.png",
-      "original_filename": "jerry-pressman-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "7f8397f208745581366371af5bcfcde58c9ec71219769197f026c4878b41037e",
-      "bytes": 1687556,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0012",
-      "collection": "LDR",
-      "title": "joanne pressman profile",
-      "path": "assets/images/leadership/joanne-pressman-profile.png",
-      "original_filename": "joanne-pressman-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "e128c74f0f609361ea786c6437f2a9a4f3b93e48ee14abc2528f1412c1299b4e",
-      "bytes": 1958923,
-      "status": "published"
-    },
-    {
       "id": "LDR-0013",
       "collection": "LDR",
       "title": "joseph havian gallery",
@@ -1034,36 +840,6 @@
       "status": "published"
     },
     {
-      "id": "LDR-0014",
-      "collection": "LDR",
-      "title": "millie becker profile",
-      "path": "assets/images/leadership/millie-becker-profile.png",
-      "original_filename": "millie-becker-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "67a8a7a60cfce8ecb77b3dfb145665bdad70d557491f47d6194b7c00e0ac6d9c",
-      "bytes": 2154012,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0015",
-      "collection": "LDR",
-      "title": "morris gibely gallery",
-      "path": "assets/images/leadership/morris-gibely-gallery.png",
-      "original_filename": "morris-gibely-gallery.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "2fffc148d9b5e2ae306a2d4fa9f80660de1794350afdd6132d5ab93bcb849519",
-      "bytes": 656214,
-      "status": "published"
-    },
-    {
       "id": "LDR-0016",
       "collection": "LDR",
       "title": "rabbi blue family web",
@@ -1076,36 +852,6 @@
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "a898e003bbe2278ade4b47156fe64a1d51dc5533b799e5309f2ab55f4d7fbeec",
       "bytes": 15588,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0017",
-      "collection": "LDR",
-      "title": "rabbi blue profile",
-      "path": "assets/images/leadership/rabbi-blue-profile.jpg",
-      "original_filename": "rabbi-blue-profile.jpg",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "a4dad972d0c25522367b4bf6565ea86b3d4e27a363fc322c52ce4b13fb4f6e7b",
-      "bytes": 83867,
-      "status": "published"
-    },
-    {
-      "id": "LDR-0018",
-      "collection": "LDR",
-      "title": "ralph bencangey gallery",
-      "path": "assets/images/leadership/ralph-bencangey-gallery.png",
-      "original_filename": "ralph-bencangey-gallery.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Imported from existing repository; provenance and identity require review.",
-      "sha256": "695be3f69b2354da82fe7fd84728aec6a4ca12b3e08d52b6a131822c668f1b4f",
-      "bytes": 802208,
       "status": "published"
     },
     {
@@ -1507,7 +1253,10 @@
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "c26bc9c8a09500f4a7e2f894221ab5557953b14b54fb554e106591c619523b36",
       "bytes": 112618,
-      "status": "preserved"
+      "status": "preserved",
+      "retired_inventory_ids": [
+        "CTI-INV-0001"
+      ]
     },
     {
       "id": "AST-0039",
@@ -1524,7 +1273,10 @@
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "d45d2ada96be26e8d80052ed46f0ae54926ceb1bba0f60d4fbaef655de45b559",
       "bytes": 126996,
-      "status": "preserved"
+      "status": "preserved",
+      "retired_inventory_ids": [
+        "CTI-INV-0148"
+      ]
     },
     {
       "id": "AST-0040",
@@ -1590,22 +1342,10 @@
       "bytes": 1516661,
       "status": "preserved",
       "web_id": "CTI-WEB-004",
-      "asset_family": "functional"
-    },
-    {
-      "id": "AST-0044",
-      "collection": "AST",
-      "title": "Marvin Board Profile",
-      "path": "assets/images/leadership/marvin-board-profile.png",
-      "original_filename": "marvin-board-profile.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
-      "sha256": "825b627635f97bb90e1578cebe2eef1a81972666b0a3edab212ea8442938b221",
-      "bytes": 2148362,
-      "status": "preserved"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0151"
+      ]
     },
     {
       "id": "AST-0045",
@@ -1637,21 +1377,6 @@
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "b5056ebed9bb63c4166dba73023858ea5a0322884d9af5afcf3e745ed49f6f29",
       "bytes": 952451,
-      "status": "preserved"
-    },
-    {
-      "id": "AST-0047",
-      "collection": "AST",
-      "title": "Cti Ladies Auxiliary Officers Restored Bw",
-      "path": "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
-      "original_filename": "cti-ladies-auxiliary-officers-restored-bw.png",
-      "source_reference": null,
-      "source_drive_id": null,
-      "legacy_paths": [],
-      "roles": [],
-      "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
-      "sha256": "beee0516cc069b14c5b3098877ceabc3d79886f4c702fd09e89d14d97eb325ae",
-      "bytes": 3165908,
       "status": "preserved"
     },
     {
@@ -1718,7 +1443,10 @@
       "bytes": 541832,
       "status": "preserved",
       "web_id": "CTI-WEB-005",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0206"
+      ]
     },
     {
       "id": "AST-0052",
@@ -1737,7 +1465,10 @@
       "bytes": 595510,
       "status": "preserved",
       "web_id": "CTI-WEB-008",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0209"
+      ]
     },
     {
       "id": "AST-0053",
@@ -1756,7 +1487,10 @@
       "bytes": 426166,
       "status": "preserved",
       "web_id": "CTI-WEB-009",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0210"
+      ]
     },
     {
       "id": "AST-0054",
@@ -1775,7 +1509,10 @@
       "bytes": 542270,
       "status": "preserved",
       "web_id": "CTI-WEB-010",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0211"
+      ]
     },
     {
       "id": "AST-0055",
@@ -1794,7 +1531,10 @@
       "bytes": 402993,
       "status": "preserved",
       "web_id": "CTI-WEB-006",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0207"
+      ]
     },
     {
       "id": "AST-0056",
@@ -1813,7 +1553,10 @@
       "bytes": 457149,
       "status": "preserved",
       "web_id": "CTI-WEB-007",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0208"
+      ]
     },
     {
       "id": "AST-0057",
@@ -1877,7 +1620,10 @@
       "bytes": 1594594,
       "status": "preserved",
       "web_id": "CTI-WEB-002",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0154"
+      ]
     },
     {
       "id": "AST-0061",
@@ -1896,7 +1642,10 @@
       "bytes": 1981478,
       "status": "preserved",
       "web_id": "CTI-WEB-002",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0152"
+      ]
     },
     {
       "id": "AST-0062",
@@ -1915,7 +1664,10 @@
       "bytes": 1912449,
       "status": "preserved",
       "web_id": "CTI-WEB-002",
-      "asset_family": "functional"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0153"
+      ]
     },
     {
       "id": "AST-0063",
@@ -1950,17 +1702,10 @@
       "bytes": 1922144,
       "status": "preserved",
       "web_id": "CTI-WEB-003",
-      "asset_family": "functional"
-    },
-    {
-      "id": "CTI-INV-0001",
-      "path": "assets/archive/originals/cti-2012-90th-anniversary-program-original.jpg",
-      "original_filename": "cti-2012-90th-anniversary-program-original.jpg",
-      "git_blob_sha": "b88da156c4bf98309f9812dd89e2743fc386f94c",
-      "bytes": 112618,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/heritage/CTI-024/CTI-024-ORG-2.jpg",
-      "purpose": "Legacy copy of canonical asset"
+      "asset_family": "functional",
+      "retired_inventory_ids": [
+        "CTI-INV-0155"
+      ]
     },
     {
       "id": "CTI-INV-0002",
@@ -1986,7 +1731,13 @@
       "purpose": "original for CTI-BIO-001",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-001",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/rabbi-blue-profile.jpg"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0017"
+      ]
     },
     {
       "id": "CTI-INV-0004",
@@ -2012,7 +1763,13 @@
       "purpose": "original for CTI-BIO-002",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-002",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/jerry-pressman-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0011"
+      ]
     },
     {
       "id": "CTI-INV-0006",
@@ -2038,7 +1795,13 @@
       "purpose": "original for CTI-BIO-003",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-003",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/betty-polonsky-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0004"
+      ]
     },
     {
       "id": "CTI-INV-0008",
@@ -2064,7 +1827,13 @@
       "purpose": "original for CTI-BIO-004",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-004",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/harvey-elefson-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0009"
+      ]
     },
     {
       "id": "CTI-INV-0010",
@@ -2090,7 +1859,13 @@
       "purpose": "original for CTI-BIO-005",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-005",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/joanne-pressman-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0012"
+      ]
     },
     {
       "id": "CTI-INV-0012",
@@ -2116,7 +1891,13 @@
       "purpose": "original for CTI-BIO-006",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-006",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/cti-a-crisp-warmly-lit-professional-portrait-photo-i.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0005"
+      ]
     },
     {
       "id": "CTI-INV-0014",
@@ -2142,7 +1923,13 @@
       "purpose": "original for CTI-BIO-007",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-007",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/millie-becker-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0014"
+      ]
     },
     {
       "id": "CTI-INV-0016",
@@ -2168,7 +1955,13 @@
       "purpose": "original for CTI-BIO-008",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-008",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/doris-hershoff-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0008"
+      ]
     },
     {
       "id": "CTI-INV-0018",
@@ -2194,7 +1987,13 @@
       "purpose": "original for CTI-BIO-009",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-009",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/marvin-board-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "AST-0044"
+      ]
     },
     {
       "id": "CTI-INV-0020",
@@ -2220,7 +2019,13 @@
       "purpose": "original for CTI-BIO-010",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-010",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/david-podradchik-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0007"
+      ]
     },
     {
       "id": "CTI-INV-0022",
@@ -2246,7 +2051,13 @@
       "purpose": "original for CTI-BIO-011",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-011",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/jay-polonsky-profile.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0010"
+      ]
     },
     {
       "id": "CTI-INV-0024",
@@ -2272,7 +2083,13 @@
       "purpose": "original for CTI-BIO-015",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-015",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/morris-gibely-gallery.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0015"
+      ]
     },
     {
       "id": "CTI-INV-0026",
@@ -2350,7 +2167,13 @@
       "purpose": "original for CTI-BIO-018",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-018",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/david-leon-gallery.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0006"
+      ]
     },
     {
       "id": "CTI-INV-0032",
@@ -2402,7 +2225,13 @@
       "purpose": "original for CTI-BIO-020",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-020",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/ralph-bencangey-gallery.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0018"
+      ]
     },
     {
       "id": "CTI-INV-0036",
@@ -2428,7 +2257,13 @@
       "purpose": "original for CTI-BIO-026",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-026",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0003"
+      ]
     },
     {
       "id": "CTI-INV-0038",
@@ -2467,7 +2302,13 @@
       "purpose": "original for CTI-BIO-027",
       "asset_family": "biographical",
       "record_id": "CTI-BIO-027",
-      "asset_role": "ORG"
+      "asset_role": "ORG",
+      "legacy_paths": [
+        "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png"
+      ],
+      "retired_inventory_ids": [
+        "LDR-0002"
+      ]
     },
     {
       "id": "CTI-INV-0041",
@@ -2825,10 +2666,12 @@
       "record_id": "CTI-026",
       "asset_role": "THM",
       "legacy_paths": [
-        "assets/collections/CTI-026-THM-1.png"
+        "assets/collections/CTI-026-THM-1.png",
+        "assets/images/archive/CTI-026-2019-jewish-journal-photo.png"
       ],
       "retired_inventory_ids": [
-        "CTI-LEG-026-THM"
+        "CTI-LEG-026-THM",
+        "CTI-INV-0149"
       ]
     },
     {
@@ -3303,7 +3146,13 @@
       "purpose": "enhanced image for CTI-013",
       "asset_family": "historical",
       "record_id": "CTI-013",
-      "asset_role": "ENH"
+      "asset_role": "ENH",
+      "legacy_paths": [
+        "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png"
+      ],
+      "retired_inventory_ids": [
+        "AST-0047"
+      ]
     },
     {
       "id": "CTI-INV-0099",
@@ -3335,7 +3184,13 @@
       "purpose": "supporting image for CTI-014",
       "asset_family": "historical",
       "record_id": "CTI-014",
-      "asset_role": "IMG"
+      "asset_role": "IMG",
+      "legacy_paths": [
+        "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png"
+      ],
+      "retired_inventory_ids": [
+        "GAL-0004"
+      ]
     },
     {
       "id": "CTI-INV-0101",
@@ -3556,7 +3411,13 @@
       "purpose": "enhanced image for CTI-022",
       "asset_family": "historical",
       "record_id": "CTI-022",
-      "asset_role": "ENH"
+      "asset_role": "ENH",
+      "legacy_paths": [
+        "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png"
+      ],
+      "retired_inventory_ids": [
+        "GAL-0022"
+      ]
     },
     {
       "id": "CTI-INV-0118",
@@ -3947,89 +3808,6 @@
       "asset_family": "historical",
       "record_id": "CTI-039",
       "asset_role": "ORG"
-    },
-    {
-      "id": "CTI-INV-0148",
-      "path": "assets/images/anniversaries/cti-2012-90th-anniversary-program-cropped.jpg",
-      "original_filename": "cti-2012-90th-anniversary-program-cropped.jpg",
-      "git_blob_sha": "466df4287af15e3d4efacbfef921325c306ad72a",
-      "bytes": 126996,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0149",
-      "path": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
-      "original_filename": "CTI-026-2019-jewish-journal-photo.png",
-      "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
-      "bytes": 697535,
-      "status": "classified-dependency-review",
-      "canonical_candidate": null,
-      "purpose": "2019 Jewish Journal article image",
-      "asset_family": "historical",
-      "record_id": "CTI-026",
-      "asset_role": "IMG"
-    },
-    {
-      "id": "CTI-INV-0150",
-      "path": "assets/images/branding/CTI-logo-web.png",
-      "original_filename": "CTI-logo-web.png",
-      "git_blob_sha": "9ab2bb5805281073d7fa93fe18eb6b8d3bd921a0",
-      "bytes": 8096,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/branding/CTI-WEB-001-logo-primary.png",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0151",
-      "path": "assets/images/leadership/board-portrait-background-jerry-reference.png",
-      "original_filename": "board-portrait-background-jerry-reference.png",
-      "git_blob_sha": "acd4f52c98acfda32299cbbd2d03ec62a3fff5fa",
-      "bytes": 1516661,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/backgrounds/CTI-WEB-004-board-portrait-background.png",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0152",
-      "path": "assets/images/meldados-board-wood-approved.png",
-      "original_filename": "meldados-board-wood-approved.png",
-      "git_blob_sha": "7f4856affd29999d41a5def41c62fc5e09ad623b",
-      "bytes": 1981478,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-approved.png",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0153",
-      "path": "assets/images/meldados-board-wood-transparent.png",
-      "original_filename": "meldados-board-wood-transparent.png",
-      "git_blob_sha": "a31f095563ec2e978ad3aad1932243863a760bd6",
-      "bytes": 1912449,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-transparent.png",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0154",
-      "path": "assets/images/meldados-board-wood.png",
-      "original_filename": "meldados-board-wood.png",
-      "git_blob_sha": "5ec26f429fdc88cb00a3aa865d0a1abfeccb4d01",
-      "bytes": 1594594,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-wood.png",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0155",
-      "path": "assets/images/meldados/fixed2.png",
-      "original_filename": "fixed2.png",
-      "git_blob_sha": "d2c15b7a1bf72d1cc818165f601ab940166d3c39",
-      "bytes": 1922144,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/graphics/CTI-WEB-003-meldathos-board-display.png",
-      "purpose": "Legacy copy of canonical asset"
     },
     {
       "id": "CTI-INV-0156",
@@ -4722,66 +4500,6 @@
       "year": 2026,
       "volume": 56,
       "issue": 6
-    },
-    {
-      "id": "CTI-INV-0206",
-      "path": "assets/sanctuary-tour/images/ark-curtain.jpg",
-      "original_filename": "ark-curtain.jpg",
-      "git_blob_sha": "1b695e9df68bfd0cbf8c62383440a77b158d90f1",
-      "bytes": 541832,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-005-ark-curtain.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0207",
-      "path": "assets/sanctuary-tour/images/bimah.jpg",
-      "original_filename": "bimah.jpg",
-      "git_blob_sha": "caebf78e3ccf211c9d3f634221da6a92e5086bed",
-      "bytes": 402993,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-006-bimah.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0208",
-      "path": "assets/sanctuary-tour/images/entrance.jpg",
-      "original_filename": "entrance.jpg",
-      "git_blob_sha": "5d78e6d7d47d1a1a5fb6f786449168d0a4ee494f",
-      "bytes": 457149,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-007-entrance.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0209",
-      "path": "assets/sanctuary-tour/images/rear.jpg",
-      "original_filename": "rear.jpg",
-      "git_blob_sha": "c885f3a45172c27f5937d5463f1a65bd4e77d3da",
-      "bytes": 595510,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-008-rear.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0210",
-      "path": "assets/sanctuary-tour/images/side.jpg",
-      "original_filename": "side.jpg",
-      "git_blob_sha": "05aa6b12bb488934ff51624bd6dc3430f9ff923c",
-      "bytes": 426166,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-009-side.jpg",
-      "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-INV-0211",
-      "path": "assets/sanctuary-tour/images/stained-glass.jpg",
-      "original_filename": "stained-glass.jpg",
-      "git_blob_sha": "b6c896f8d2197466c623fc06f122e52642d79e76",
-      "bytes": 542270,
-      "status": "verified-duplicate-dependency-review",
-      "canonical_candidate": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
-      "purpose": "Legacy copy of canonical asset"
     }
   ]
 }
