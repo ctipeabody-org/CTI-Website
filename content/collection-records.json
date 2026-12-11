@@ -4944,6 +4944,184 @@
       "editorialStatus": "awaiting-upload",
       "preservationStatus": "awaiting-canonical-drive-and-github-upload",
       "notes": "Original captions preserved; Mark Messenger / Mark Messner spelling discrepancy unresolved. Advertised program not independently verified. Asset paths are planned, not uploaded."
+    },
+    {
+      "id": "CTI-042",
+      "collection": "archive",
+      "status": "active",
+      "title": "Founders and Charter Members Plaque",
+      "date": null,
+      "description": "Photographic record of the plaque commemorating the founders and charter members of Congregation Tifereth Israel.",
+      "transcript": "Photographic record of the plaque commemorating the founders and charter members of Congregation Tifereth Israel.\n\nPlaque inscription transcription pending visual verification. The associated leadership records are maintained separately.",
+      "archiveImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+      "indexImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+      "thumbnailImage": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+      "originalImage": null,
+      "imageVersions": [
+        {
+          "type": "IMG",
+          "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
+          "filename": "CTI-042-IMG-1.jpg",
+          "originalFilename": "cti-founders-charter-members-plaque.jpg"
+        },
+        {
+          "type": "ENH",
+          "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+          "filename": "CTI-042-ENH-1.png",
+          "originalFilename": "cti-founders-plaque-ready-for-github.png"
+        }
+      ],
+      "files": [
+        {
+          "type": "IMG",
+          "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
+          "filename": "CTI-042-IMG-1.jpg",
+          "originalFilename": "cti-founders-charter-members-plaque.jpg"
+        },
+        {
+          "type": "ENH",
+          "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+          "filename": "CTI-042-ENH-1.png",
+          "originalFilename": "cti-founders-plaque-ready-for-github.png"
+        }
+      ],
+      "relatedLeaders": [
+        {
+          "id": "leon-eskenas",
+          "name": "Leon Eskenas",
+          "serviceYears": "1922–1944",
+          "link": "meldado-person.html?id=newsletter-leon-eskenas-cheshvan"
+        },
+        {
+          "id": "nissim-eskenazi",
+          "name": "Nissim Eskenazi",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=yahrzeit-nissimeskenazi-iyar-10"
+        },
+        {
+          "id": "morris-gibely",
+          "name": "Morris Gibely",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=yahrzeit-morrisgibely-nissan-14"
+        },
+        {
+          "id": "robert-hasday",
+          "name": "Robert Hasday",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=yahrzeit-roberthasday-kislev-24"
+        },
+        {
+          "id": "joseph-havian",
+          "name": "Joseph Havian",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=yahrzeit-josephhavian-shevat-2"
+        },
+        {
+          "id": "david-leon",
+          "name": "David Leon",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=newsletter-david-leon-tishrei"
+        },
+        {
+          "id": "joseph-pernitchi",
+          "name": "Joseph Pernitchi",
+          "serviceYears": null,
+          "link": "meldado-person.html?id=yahrzeit-josephpernitchi-shevat-3"
+        }
+      ],
+      "source": "Existing CTI website plaque image files",
+      "editorialStatus": "inscription-review-pending",
+      "preservationStatus": "source-files-preserved",
+      "notes": "Prepared image used provisionally for index; dedicated thumbnail and original provenance pending visual review."
+    },
+    {
+      "id": "CTI-043",
+      "collection": "archive",
+      "status": "active",
+      "title": "Past Presidents Plaque",
+      "date": null,
+      "description": "Photographic record of the plaque commemorating the presidents of Congregation Tifereth Israel.",
+      "transcript": "Photographic record of the plaque commemorating the presidents of Congregation Tifereth Israel.\n\nPlaque inscription transcription pending visual verification. The associated leadership records are maintained separately.",
+      "archiveImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+      "indexImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+      "thumbnailImage": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+      "originalImage": null,
+      "imageVersions": [
+        {
+          "type": "ENH",
+          "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+          "filename": "CTI-043-ENH-1.png",
+          "originalFilename": "cti-presidents-plaque-ready-for-github.png"
+        }
+      ],
+      "files": [
+        {
+          "type": "ENH",
+          "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+          "filename": "CTI-043-ENH-1.png",
+          "originalFilename": "cti-presidents-plaque-ready-for-github.png"
+        }
+      ],
+      "relatedLeaders": [
+        {
+          "id": "jerry-pressman",
+          "name": "Jerry Pressman",
+          "serviceYears": "2022–present",
+          "link": "leader-profile.html?id=jerry-pressman"
+        },
+        {
+          "id": "leon-eskenas",
+          "name": "Leon Eskenas",
+          "serviceYears": "1922–1944",
+          "link": "meldado-person.html?id=newsletter-leon-eskenas-cheshvan"
+        },
+        {
+          "id": "david-fermon",
+          "name": "David Fermon",
+          "serviceYears": "1944–1945",
+          "link": "leader-profile.html?id=david-fermon"
+        },
+        {
+          "id": "victor-eskenas",
+          "name": "Victor Eskenas",
+          "serviceYears": "1945–1947",
+          "link": "meldado-person.html?id=yahrzeit-victoreskenas-sivan-16"
+        },
+        {
+          "id": "irving-gibely",
+          "name": "Irving Gibely",
+          "serviceYears": "1947–1948",
+          "link": "leader-profile.html?id=irving-gibely"
+        },
+        {
+          "id": "william-benater",
+          "name": "William Benater",
+          "serviceYears": "1948–1957",
+          "link": "leader-profile.html?id=william-benater"
+        },
+        {
+          "id": "joseph-gibely",
+          "name": "Joseph Gibeley",
+          "serviceYears": "1957–1972",
+          "link": "meldado-person.html?id=yahrzeit-josephgibeleyi-nissan-9"
+        },
+        {
+          "id": "joseph-gibely-ii",
+          "name": "Joseph Gibely II",
+          "serviceYears": "1972–2004",
+          "link": "meldado-person.html?id=newsletter-joseph-gibely-ii-cheshvan"
+        },
+        {
+          "id": "elliot-hershoff",
+          "name": "Elliot Hershoff",
+          "serviceYears": "2004–2022",
+          "link": "meldado-person.html?id=newsletter-elliot-hershoff-tishrei"
+        }
+      ],
+      "source": "Existing CTI website plaque image files",
+      "editorialStatus": "inscription-review-pending",
+      "preservationStatus": "source-files-preserved",
+      "notes": "Prepared image used provisionally for index; dedicated thumbnail and original provenance pending visual review."
     }
   ],
   "assetPolicy": {

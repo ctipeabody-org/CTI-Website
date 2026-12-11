@@ -392,5 +392,21 @@
       "type": "PORTRAIT-AI",
       "number": 1
     }
+  ],
+  "CTI-042": [
+    {
+      "type": "IMG",
+      "path": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg"
+    },
+    {
+      "type": "ENH",
+      "path": "assets/heritage/CTI-042/CTI-042-ENH-1.png"
+    }
+  ],
+  "CTI-043": [
+    {
+      "type": "ENH",
+      "path": "assets/heritage/CTI-043/CTI-043-ENH-1.png"
+    }
   ]
 }
