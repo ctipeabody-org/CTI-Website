@@ -14,8 +14,8 @@
       "citation": "",
       "attribution": "",
       "transcript": "",
-      "indexImage": "assets/archive/originals/cti-vintage-synagogue-bat-mitzvah-clipping.png",
-      "archiveImage": "assets/archive/originals/cti-vintage-synagogue-bat-mitzvah-clipping.png",
+      "indexImage": "assets/heritage/CTI-001/CTI-001-THM-1.png",
+      "archiveImage": "assets/heritage/CTI-001/CTI-001-ENH-1.png",
       "pdf": null,
       "sourcePage": null,
       "originalFilenames": [
@@ -51,12 +51,12 @@
           "url": "https://drive.google.com/file/d/1gIUDaTsRWPAdhwxSNdkT27EY1c290CGl/view?usp=drivesdk"
         }
       ],
-      "originalImage": null,
+      "originalImage": "assets/heritage/CTI-001/CTI-001-ORG-1.jpg",
       "originalImageCaption": "LADINO AND HEBREW melodies are sung by the temple’s soloist, Joanne Pressman, on right. She stands at the bimah with her mother Sophie Pernitchi at a joint bat mitzvah. Joanne Pressman represents the fourth generation of Pernitchis to be members of the synagogue. Her grandparents were among the founders.",
       "originalCaptionCorrections": [],
-      "restoredImage": null,
+      "restoredImage": "assets/heritage/CTI-001/CTI-001-ENH-1.png",
       "thumbnailImage": "assets/heritage/CTI-001/CTI-001-THM-1.png",
-      "preservationStatus": "authentic-original-in-drive-awaiting-site-publication",
+      "preservationStatus": "original-present-in-repository",
       "imageVersions": [
         {
           "type": "SOURCE-CANDIDATE",
@@ -126,7 +126,8 @@
       "editorialStatusLabel": "Approved — Photo Collection Complete",
       "editorialCompletedDate": "2026-10-27",
       "publicationNotes": [
-        "Verify original image pointer uses approved Drive original, not rejected candidate."
+        "Verify original image pointer uses approved Drive original, not rejected candidate.",
+        "Canonical original, enhanced photograph and gallery thumbnail selected; legacy candidate retained for provenance review."
       ],
       "driveImageInventory": [
         {
