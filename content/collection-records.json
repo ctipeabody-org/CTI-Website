@@ -720,7 +720,7 @@
         "background": "appropriate neutral or complementary",
         "retouched": true
       },
-      "existingImageCandidate": "assets/images/gallery/cti-2006-kitchen-dedication-photo.png",
+      "existingImageCandidate": "assets/heritage/CTI-007/CTI-007-ENH-1.png",
       "thumbnailStatus": "repository-thumbnail-present-drive-copy-not-confirmed",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "associatedSourceDocument": {
@@ -733,11 +733,11 @@
           "assets/archive/originals/cti-2006-kitchen-dedication-invitation-original.jpg"
         ],
         "presentationFiles": [
-          "assets/images/gallery/cti-2006-kitchen-dedication-photo.png",
+          "assets/heritage/CTI-007/CTI-007-ENH-1.png",
           "assets/collections/CTI-007-THM-1.png"
         ],
         "fileReferences": [
-          "assets/images/gallery/cti-2006-kitchen-dedication-photo.png",
+          "assets/heritage/CTI-007/CTI-007-ENH-1.png",
           "assets/collections/CTI-007-THM-1.png",
           "assets/archive/originals/cti-2006-kitchen-dedication-invitation-original.jpg"
         ],
@@ -753,7 +753,7 @@
         "title": "CTI kitchen dedication, 2006",
         "caption": "2006 — CTI kitchen dedication. An invitation in the historical collection identifies a June 11, 2006 celebration honoring Sheryl Becker.",
         "description": "Photograph associated with the CTI kitchen dedication; a historical invitation dates the celebration to June 11, 2006.",
-        "enhancedImage": "assets/images/gallery/cti-2006-kitchen-dedication-photo.png",
+        "enhancedImage": "assets/heritage/CTI-007/CTI-007-ENH-1.png",
         "thumbnail": "assets/collections/CTI-007-THM-1.png",
         "originalImage": "https://drive.google.com/file/d/1e-zYDEnEwcQWEDa0CZWoEZscn-0_V6cw/view",
         "provenanceNote": "Original user-provided scan and AI reconstructed enhanced version preserved separately. Do not present enhanced image as documentary original.",
@@ -896,7 +896,7 @@
           "type": "THM",
           "version": 1,
           "path": "assets/heritage/CTI-009/CTI-009-THM-1.png",
-          "derivedFrom": "assets/images/gallery/cti-1994-pikelny-recognition.jpg",
+          "derivedFrom": "assets/heritage/CTI-009/CTI-009-COL-1.png",
           "method": "near-white-border-trim and 4:3 center crop; no text added"
         }
       ],
@@ -908,17 +908,17 @@
         "background": "none",
         "retouched": false
       },
-      "existingImageCandidate": "assets/images/gallery/cti-1994-pikelny-recognition.jpg",
+      "existingImageCandidate": "assets/heritage/CTI-009/CTI-009-COL-1.png",
       "thumbnailStatus": "filename-matched-thumbnail-present-in-google-drive-dimensions-not-independently-verified",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "assetInventory": {
         "sourceFiles": [],
         "presentationFiles": [
-          "assets/images/gallery/cti-1994-pikelny-recognition.jpg",
+          "assets/heritage/CTI-009/CTI-009-COL-1.png",
           "assets/collections/CTI-009-THM-1.png"
         ],
         "fileReferences": [
-          "assets/images/gallery/cti-1994-pikelny-recognition.jpg",
+          "assets/heritage/CTI-009/CTI-009-COL-1.png",
           "assets/collections/CTI-009-THM-1.png"
         ],
         "sourceVerification": "no confirmed original-source file linked",
@@ -933,7 +933,7 @@
           "id": "CTI-009-PHOTO-1",
           "caption": "PIKELNYS HONORED for dedication to Congregation Tifereth Israel of Peabody. From left are: Jerry Pressman, Rose Harsfield, and President Joseph Gibley. Seated are Rabbi Dov and Barbara Pikelny.",
           "photographer": "Ray Wallman",
-          "enhancedImage": "assets/images/gallery/cti-1994-pikelny-recognition.jpg",
+          "enhancedImage": "assets/heritage/CTI-009/CTI-009-COL-1.png",
           "originalImage": null,
           "originalPendingUpload": "CTI-009-ORG-1-cropped.jpg",
           "originalDriveFile": {
@@ -1500,7 +1500,7 @@
           "type": "THM",
           "version": 1,
           "path": "assets/heritage/CTI-013/CTI-013-THM-1.png",
-          "derivedFrom": "assets/images/gallery/cti-ladies-auxiliary-officers-colorized.png"
+          "derivedFrom": "assets/heritage/CTI-013/CTI-013-COL-1.png"
         }
       ],
       "thumbnailSpecification": {
@@ -1511,23 +1511,23 @@
         "background": "none",
         "retouched": false
       },
-      "existingImageCandidate": "assets/images/gallery/cti-ladies-auxiliary-officers-colorized.png",
+      "existingImageCandidate": "assets/heritage/CTI-013/CTI-013-COL-1.png",
       "thumbnailStatus": "filename-matched-thumbnail-present-in-google-drive-dimensions-not-independently-verified",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "associatedHistoricalRecord": null,
       "assetInventory": {
         "sourceFiles": [
-          "assets/archive/originals/cti-ladies-auxiliary-officers-original.jpg"
+          "assets/heritage/CTI-013/CTI-013-ORG-1.jpg"
         ],
         "presentationFiles": [
           "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
-          "assets/images/gallery/cti-ladies-auxiliary-officers-colorized.png",
+          "assets/heritage/CTI-013/CTI-013-COL-1.png",
           "assets/collections/CTI-013-THM-1.png"
         ],
         "fileReferences": [
-          "assets/archive/originals/cti-ladies-auxiliary-officers-original.jpg",
+          "assets/heritage/CTI-013/CTI-013-ORG-1.jpg",
           "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
-          "assets/images/gallery/cti-ladies-auxiliary-officers-colorized.png",
+          "assets/heritage/CTI-013/CTI-013-COL-1.png",
           "assets/collections/CTI-013-THM-1.png"
         ],
         "sourceVerification": "files confirmed in GitHub; fidelity not yet visually verified",
@@ -1544,7 +1544,7 @@
       "alternateImageVersions": [
         {
           "type": "original",
-          "path": "assets/archive/originals/cti-ladies-auxiliary-officers-original.jpg"
+          "path": "assets/heritage/CTI-013/CTI-013-ORG-1.jpg"
         },
         {
           "type": "black-and-white restoration",
@@ -1552,7 +1552,7 @@
         },
         {
           "type": "colorized interpretation",
-          "path": "assets/images/gallery/cti-ladies-auxiliary-officers-colorized.png"
+          "path": "assets/heritage/CTI-013/CTI-013-COL-1.png"
         }
       ],
       "binderContext": "Filed together with the Leo Gibely article (CTI-018); organizational connection not established by the article.",
@@ -2888,7 +2888,7 @@
         "background": "appropriate neutral or complementary",
         "retouched": true
       },
-      "existingImageCandidate": "assets/images/gallery/peabody-hebrew-school-menorah-1958.png",
+      "existingImageCandidate": "assets/heritage/CTI-021/CTI-021-DOC-1.png",
       "thumbnailStatus": "filename-matched-thumbnail-present-in-google-drive-dimensions-not-independently-verified",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "assetInventory": {
@@ -2898,14 +2898,14 @@
         "presentationFiles": [
           "assets/images/gallery/cti-1995-jewish-advocate-headline.jpg",
           "assets/collections/CTI-021-THM-1.png",
-          "assets/images/gallery/peabody-hebrew-school-menorah-1958.png",
+          "assets/heritage/CTI-021/CTI-021-DOC-1.png",
           "assets/collections/CTI-008-THM-1.png"
         ],
         "fileReferences": [
           "assets/archive/originals/I-581-01-15-035-web.jpg",
           "assets/images/gallery/cti-1995-jewish-advocate-headline.jpg",
           "assets/collections/CTI-021-THM-1.png",
-          "assets/images/gallery/peabody-hebrew-school-menorah-1958.png",
+          "assets/heritage/CTI-021/CTI-021-DOC-1.png",
           "assets/collections/CTI-008-THM-1.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
@@ -2964,7 +2964,7 @@
           "caption": "Menorah lighting at the Peabody Hebrew School, 1958. Regional Jewish history, not identified as CTI.",
           "date": "1958",
           "source": "Peabody Hebrew School historical photograph (CTI affiliation unverified)",
-          "sourcePath": "assets/images/gallery/peabody-hebrew-school-menorah-1958.png",
+          "sourcePath": "assets/heritage/CTI-021/CTI-021-DOC-1.png",
           "visibility": "expanded",
           "linkLabel": "View 1958 Peabody Hebrew School Photograph",
           "provenanceNote": "Original user-supplied 1958 photograph saved in Drive staging; regional Peabody Hebrew School history, not documented as a photograph in the 1995 article or as a CTI event.",
@@ -2974,7 +2974,7 @@
         }
       ],
       "imageProductionPlan": {
-        "source": "assets/images/gallery/peabody-hebrew-school-menorah-1958.png",
+        "source": "assets/heritage/CTI-021/CTI-021-DOC-1.png",
         "sepiaFileName": "CTI-021-SEP-1.png",
         "thumbnailFileName": "CTI-021-THM-1.png",
         "thumbnailWidth": 800,
@@ -3108,19 +3108,19 @@
         "background": "extended from existing invitation background",
         "retouched": false
       },
-      "existingImageCandidate": "assets/images/anniversaries/1997-75th-anniversary-cover.jpg",
+      "existingImageCandidate": "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
       "thumbnailStatus": "final-600x800-portrait-saved-to-google-drive; github-publication-pending",
       "originalStatus": "authentic-original-confirmed; standardized-filename-copy-pending",
       "assetInventory": {
         "sourceFiles": [
-          "assets/images/anniversaries/1997-75th-anniversary-cover.jpg"
+          "assets/heritage/CTI-022/CTI-022-ORG-1.jpg"
         ],
         "presentationFiles": [
           "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
           "assets/collections/CTI-022-THM-1.png"
         ],
         "fileReferences": [
-          "assets/images/anniversaries/1997-75th-anniversary-cover.jpg",
+          "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
           "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
           "assets/collections/CTI-022-THM-1.png"
         ],
@@ -3158,7 +3158,7 @@
         "richTextField": "transcriptHtml",
         "plainTextField": "transcript",
         "sourcePage": "archives/archive-1997-75th-anniversary.html",
-        "sourceImage": "assets/images/anniversaries/1997-75th-anniversary-cover.jpg",
+        "sourceImage": "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
         "verification": "source-transcription-not-yet-proofread",
         "htmlDeletionSafe": true
       },
