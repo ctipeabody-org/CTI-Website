@@ -1978,9 +1978,12 @@
       "original_filename": "CTI-BIO-001-ORG-1.jpg",
       "git_blob_sha": "c3db8e24bad1f9bdac76b6933ac8d7d2d33e6f17",
       "bytes": 83867,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-001",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-001",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0004",
@@ -1988,9 +1991,12 @@
       "original_filename": "CTI-BIO-001-THM.jpg",
       "git_blob_sha": "71940899d03e2e5bbf0bc7c6bcf30663bf69e262",
       "bytes": 121055,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-001",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-001",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0005",
@@ -1998,9 +2004,12 @@
       "original_filename": "CTI-BIO-002-ORG-1.png",
       "git_blob_sha": "edf1cc4d492ad37da1950982f4991a549184d656",
       "bytes": 1687556,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-002",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-002",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0006",
@@ -2008,9 +2017,12 @@
       "original_filename": "CTI-BIO-002-THM.jpg",
       "git_blob_sha": "745304d0a98361b12091959f608b14fa9b455165",
       "bytes": 92083,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-002",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-002",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0007",
@@ -2018,9 +2030,12 @@
       "original_filename": "CTI-BIO-003-ORG-1.png",
       "git_blob_sha": "9d4e1f8c786b1f2d751c1de1406cbfd3b07dfc58",
       "bytes": 1936261,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-003",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-003",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0008",
@@ -2028,9 +2043,12 @@
       "original_filename": "CTI-BIO-003-THM.jpg",
       "git_blob_sha": "3535b5fecc30350e7583538e041e17930bc41868",
       "bytes": 116005,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-003",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-003",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0009",
@@ -2038,9 +2056,12 @@
       "original_filename": "CTI-BIO-004-ORG-1.png",
       "git_blob_sha": "29151b5b11949056ef79c59c8f5e16904e1aee09",
       "bytes": 1942960,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-004",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-004",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0010",
@@ -2048,9 +2069,12 @@
       "original_filename": "CTI-BIO-004-THM.jpg",
       "git_blob_sha": "46d98d76fbaec4aa3191c9cc444ed74cb992fd4b",
       "bytes": 101091,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-004",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-004",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0011",
@@ -2058,9 +2082,12 @@
       "original_filename": "CTI-BIO-005-ORG-1.png",
       "git_blob_sha": "0ec64a48633447fb05c0ede6abd648606fd24bb8",
       "bytes": 1958923,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-005",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-005",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0012",
@@ -2068,9 +2095,12 @@
       "original_filename": "CTI-BIO-005-THM.jpg",
       "git_blob_sha": "8a333326e4448426057640a74a829822ff285472",
       "bytes": 119057,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-005",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-005",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0013",
@@ -2078,9 +2108,12 @@
       "original_filename": "CTI-BIO-006-ORG-1.png",
       "git_blob_sha": "3aeb7555f202c30d344d4ee61a3cfac3ac438cc9",
       "bytes": 2141460,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-006",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-006",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0014",
@@ -2088,9 +2121,12 @@
       "original_filename": "CTI-BIO-006-THM.jpg",
       "git_blob_sha": "04d3b96d7258abec3909ad07023befeab1425160",
       "bytes": 114164,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-006",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-006",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0015",
@@ -2098,9 +2134,12 @@
       "original_filename": "CTI-BIO-007-ORG-1.png",
       "git_blob_sha": "01562d6a53ba3f98604aad97237caa319cf1ff77",
       "bytes": 2154012,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-007",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-007",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0016",
@@ -2108,9 +2147,12 @@
       "original_filename": "CTI-BIO-007-THM.jpg",
       "git_blob_sha": "1d2e0c290788c509d1fbb2b284db241e4dbc2d70",
       "bytes": 144940,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-007",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-007",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0017",
@@ -2118,9 +2160,12 @@
       "original_filename": "CTI-BIO-008-ORG-1.png",
       "git_blob_sha": "59419e44774f66f3ef39df0db7052bb8001930b1",
       "bytes": 2964591,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-008",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-008",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0018",
@@ -2128,9 +2173,12 @@
       "original_filename": "CTI-BIO-008-THM.jpg",
       "git_blob_sha": "29185fe93a695c92ebc78c51bc8a1b9cf2338ee2",
       "bytes": 112855,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-008",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-008",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0019",
@@ -2138,9 +2186,12 @@
       "original_filename": "CTI-BIO-009-ORG-1.png",
       "git_blob_sha": "8ed7304611d47352c54635e7b0eac8d4441b3378",
       "bytes": 2148362,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-009",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-009",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0020",
@@ -2148,9 +2199,12 @@
       "original_filename": "CTI-BIO-009-THM.jpg",
       "git_blob_sha": "64c1695e6939b9b924dd3f562f2f4ea79c46bb06",
       "bytes": 110999,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-009",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-009",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0021",
@@ -2158,9 +2212,12 @@
       "original_filename": "CTI-BIO-010-ORG-1.png",
       "git_blob_sha": "d6d5910e63c812ad4c435abf0aaf6def02ec6295",
       "bytes": 1908123,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-010",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-010",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0022",
@@ -2168,9 +2225,12 @@
       "original_filename": "CTI-BIO-010-THM.jpg",
       "git_blob_sha": "733fee074f04e9872c5512b8b771892458de49a4",
       "bytes": 118253,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-010",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-010",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0023",
@@ -2178,9 +2238,12 @@
       "original_filename": "CTI-BIO-011-ORG-1.png",
       "git_blob_sha": "bc206d744a2777855cfd38810e184f3dfa3dec69",
       "bytes": 1903622,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-011",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-011",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0024",
@@ -2188,9 +2251,12 @@
       "original_filename": "CTI-BIO-011-THM.jpg",
       "git_blob_sha": "2e1424c79eecfb52f9c11361867d3872911b54f1",
       "bytes": 107160,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-011",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-011",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0025",
@@ -2198,9 +2264,12 @@
       "original_filename": "CTI-BIO-015-ORG-1.png",
       "git_blob_sha": "88bb3805223ec07562dba7c6ad0eb31893aa0d67",
       "bytes": 656214,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-015",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-015",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0026",
@@ -2208,9 +2277,12 @@
       "original_filename": "CTI-BIO-015-THM.jpg",
       "git_blob_sha": "d55aa23eb2e268d5d169a556b3c9bbe3e7f87d16",
       "bytes": 76287,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-015",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-015",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0027",
@@ -2228,9 +2300,12 @@
       "original_filename": "CTI-BIO-016-THM.jpg",
       "git_blob_sha": "3364b14d54d570550a736209ab7bd9f8ccd2cafe",
       "bytes": 130089,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-016",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-016",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0029",
@@ -2238,9 +2313,12 @@
       "original_filename": "CTI-BIO-017-ORG-1.png",
       "git_blob_sha": "e148f8a15d439b05a8b4ce7058d034f087766e91",
       "bytes": 1605463,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-017",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-017",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0030",
@@ -2248,9 +2326,12 @@
       "original_filename": "CTI-BIO-017-THM.jpg",
       "git_blob_sha": "8e85ad5bb7d1cd49b4139cdea7520f6b63775ee5",
       "bytes": 79016,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-017",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-017",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0031",
@@ -2258,9 +2339,12 @@
       "original_filename": "CTI-BIO-018-ORG-1.png",
       "git_blob_sha": "cf00992b9ec6ede6b3fe8b09b23326c96aec0e61",
       "bytes": 839447,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-018",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-018",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0032",
@@ -2268,9 +2352,12 @@
       "original_filename": "CTI-BIO-018-THM.jpg",
       "git_blob_sha": "2c38f0a90841081eae723c9c03aca8741894c580",
       "bytes": 104382,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-018",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-018",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0033",
@@ -2278,9 +2365,12 @@
       "original_filename": "CTI-BIO-019-ORG-1.jpg",
       "git_blob_sha": "3f1bfd19142461d8816edecaf0ea9b78592a3696",
       "bytes": 231937,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-019",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-019",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0034",
@@ -2288,9 +2378,12 @@
       "original_filename": "CTI-BIO-019-THM.jpg",
       "git_blob_sha": "d1aa26d1d296eb4279682b1dfcae2258734213db",
       "bytes": 97479,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-019",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-019",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0035",
@@ -2298,9 +2391,12 @@
       "original_filename": "CTI-BIO-020-ORG-1.png",
       "git_blob_sha": "05632fef64aabd6a2a823baaea18be516a5dd85a",
       "bytes": 802208,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-020",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-020",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0036",
@@ -2308,9 +2404,12 @@
       "original_filename": "CTI-BIO-020-THM.jpg",
       "git_blob_sha": "0cea72638151d51c3d7a563deae699dd6b353ba7",
       "bytes": 101940,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-020",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-020",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0037",
@@ -2318,9 +2417,12 @@
       "original_filename": "CTI-BIO-026-ORG-1.png",
       "git_blob_sha": "586e4a787c2deb791ffd054e8bd8108330062c6c",
       "bytes": 2186044,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-026",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-026",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0038",
@@ -2328,9 +2430,12 @@
       "original_filename": "CTI-BIO-026-ORG-2.jpg",
       "git_blob_sha": "5881319e2f3ae1637ca5932702769e640bd9998b",
       "bytes": 354317,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-026",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-026",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0039",
@@ -2338,9 +2443,12 @@
       "original_filename": "CTI-BIO-026-THM.jpg",
       "git_blob_sha": "5118b6c94312ebeb5d51d8870d6e08d3abbe1bff",
       "bytes": 105033,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-026",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-026",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0040",
@@ -2348,9 +2456,12 @@
       "original_filename": "CTI-BIO-027-ORG-1.png",
       "git_blob_sha": "1cb9efd01471f0d360e34550336e5b2dfbb5cf1b",
       "bytes": 2292791,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-BIO-027",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-027",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0041",
@@ -2358,9 +2469,12 @@
       "original_filename": "CTI-BIO-027-THM.jpg",
       "git_blob_sha": "ac1fcc9565eba9f294c6e23794d4d076a9d4b47a",
       "bytes": 107338,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-027",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-027",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0042",
@@ -2368,9 +2482,12 @@
       "original_filename": "CTI-BIO-028-THM.jpg",
       "git_blob_sha": "bc8a574f0eba9c7fb438e66b1148a4b944f89c8f",
       "bytes": 127710,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-028",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-028",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0043",
@@ -2378,9 +2495,12 @@
       "original_filename": "CTI-BIO-029-THM.jpg",
       "git_blob_sha": "76ea161ff294bcdbe8d0ca5ffa4f3b85b1f0a780",
       "bytes": 136049,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-BIO-029",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-029",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0044",
@@ -2588,9 +2708,12 @@
       "original_filename": "CTI-001-ENH-1.png",
       "git_blob_sha": "9f95ef17a4a40cfcc81371f9e72c9901830b1b2e",
       "bytes": 1401080,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-001",
+      "asset_family": "historical",
+      "record_id": "CTI-001",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0065",
@@ -2598,9 +2721,12 @@
       "original_filename": "CTI-001-ORG-1.jpg",
       "git_blob_sha": "98d315c298ada670e4ee200f5d028823c7d37f1c",
       "bytes": 986944,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-001",
+      "asset_family": "historical",
+      "record_id": "CTI-001",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0066",
@@ -2608,9 +2734,12 @@
       "original_filename": "CTI-001-SEP-1.png",
       "git_blob_sha": "017dad74aa4bd52ce4af3e4a044e6a6f2f4fcd47",
       "bytes": 3530205,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-001",
+      "asset_family": "historical",
+      "record_id": "CTI-001",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0067",
@@ -2618,9 +2747,12 @@
       "original_filename": "CTI-001-THM-1.png",
       "git_blob_sha": "49ea8de73074d7b267fb4334a9cc6ff8e475319d",
       "bytes": 1669837,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-001",
+      "asset_family": "historical",
+      "record_id": "CTI-001",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0068",
@@ -2628,9 +2760,12 @@
       "original_filename": "CTI-002-ENH-1.png",
       "git_blob_sha": "be0419a878e3cc8c7a17af950ee30620a49582dc",
       "bytes": 739417,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-002",
+      "asset_family": "historical",
+      "record_id": "CTI-002",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0069",
@@ -2638,9 +2773,12 @@
       "original_filename": "CTI-002-ORG-1.png",
       "git_blob_sha": "32f4c300fa32e8b94c9f8a45f4015c8e48a1e927",
       "bytes": 864341,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-002",
+      "asset_family": "historical",
+      "record_id": "CTI-002",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0070",
@@ -2648,9 +2786,12 @@
       "original_filename": "CTI-002-THM-1.png",
       "git_blob_sha": "a1e47db60b6f3953a72a1b3b767c2efa02fe93fb",
       "bytes": 746353,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-002",
+      "asset_family": "historical",
+      "record_id": "CTI-002",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0071",
@@ -2658,9 +2799,12 @@
       "original_filename": "CTI-003-ENH-1.png",
       "git_blob_sha": "bb633e89fa286c841e9cbba3771523b16328acac",
       "bytes": 670466,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-003",
+      "asset_family": "historical",
+      "record_id": "CTI-003",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0072",
@@ -2668,9 +2812,12 @@
       "original_filename": "CTI-003-ORG-1.png",
       "git_blob_sha": "e4a8d09168a9090cec6ab63c7e4769ae028c0b4b",
       "bytes": 666360,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-003",
+      "asset_family": "historical",
+      "record_id": "CTI-003",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0073",
@@ -2678,9 +2825,12 @@
       "original_filename": "CTI-003-THM-1.png",
       "git_blob_sha": "81b92de73acb46cf32b4d4191157e08f7b83cc2c",
       "bytes": 675175,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-003",
+      "asset_family": "historical",
+      "record_id": "CTI-003",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0074",
@@ -2688,9 +2838,12 @@
       "original_filename": "CTI-004-ENH-1.png",
       "git_blob_sha": "e4d8439262235e579c0033a4e053c88957d4c174",
       "bytes": 2710179,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-004",
+      "asset_family": "historical",
+      "record_id": "CTI-004",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0075",
@@ -2698,9 +2851,12 @@
       "original_filename": "CTI-004-ORG-1.jpg",
       "git_blob_sha": "d105fa16388d9f5d6318fb8a2ac2e5647e7b0019",
       "bytes": 1069972,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-004",
+      "asset_family": "historical",
+      "record_id": "CTI-004",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0076",
@@ -2708,9 +2864,12 @@
       "original_filename": "CTI-004-SEP-1.png",
       "git_blob_sha": "209fa186a4a06e07687596d07c2d250c2b3a9580",
       "bytes": 3536943,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-004",
+      "asset_family": "historical",
+      "record_id": "CTI-004",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0077",
@@ -2718,9 +2877,12 @@
       "original_filename": "CTI-004-THM-1.png",
       "git_blob_sha": "7d58fc8012c634214dc0b1dd3e8ed9efa2fcbd09",
       "bytes": 1668245,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-004",
+      "asset_family": "historical",
+      "record_id": "CTI-004",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0078",
@@ -2728,9 +2890,12 @@
       "original_filename": "CTI-005-ENH-1.png",
       "git_blob_sha": "85a938bae4ba423268b7ccfb7fd2a5e58b58bbfb",
       "bytes": 3735262,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-005",
+      "asset_family": "historical",
+      "record_id": "CTI-005",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0079",
@@ -2738,9 +2903,12 @@
       "original_filename": "CTI-005-ORG-1.png",
       "git_blob_sha": "8eab589bcb970f6897b029e0716a39790ab5a666",
       "bytes": 218291,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-005",
+      "asset_family": "historical",
+      "record_id": "CTI-005",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0080",
@@ -2748,9 +2916,12 @@
       "original_filename": "CTI-005-ORG-2.jpg",
       "git_blob_sha": "c29bdc951b54907d9ddbfb928618c4a74d5a9ca5",
       "bytes": 2010807,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-005",
+      "asset_family": "historical",
+      "record_id": "CTI-005",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0081",
@@ -2758,9 +2929,12 @@
       "original_filename": "CTI-005-THM-1.png",
       "git_blob_sha": "ee6726952c620a86f7a3ba073825e024de639e9f",
       "bytes": 800993,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-005",
+      "asset_family": "historical",
+      "record_id": "CTI-005",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0082",
@@ -2768,9 +2942,12 @@
       "original_filename": "CTI-006-ORG-1.jpg",
       "git_blob_sha": "1c07ecfe52b2dc42b605739c8375581a586f99ca",
       "bytes": 823238,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-006",
+      "asset_family": "historical",
+      "record_id": "CTI-006",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0083",
@@ -2778,9 +2955,12 @@
       "original_filename": "CTI-007-DOC-1.jpg",
       "git_blob_sha": "bd60f2392bd948024a31aacac6c646cd78389e24",
       "bytes": 581338,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "document for CTI-007",
+      "asset_family": "historical",
+      "record_id": "CTI-007",
+      "asset_role": "DOC"
     },
     {
       "id": "CTI-INV-0084",
@@ -2788,9 +2968,12 @@
       "original_filename": "CTI-007-ENH-1.png",
       "git_blob_sha": "34c532a81b362143ae51bf82bc6dbad957ab8362",
       "bytes": 2362635,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-007",
+      "asset_family": "historical",
+      "record_id": "CTI-007",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0085",
@@ -2798,9 +2981,12 @@
       "original_filename": "CTI-007-ORG-2.jpg",
       "git_blob_sha": "507b97d96da83f593daad7e65974d449ccbd8d0d",
       "bytes": 205102,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-007",
+      "asset_family": "historical",
+      "record_id": "CTI-007",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0086",
@@ -2808,9 +2994,12 @@
       "original_filename": "CTI-007-THM-1.png",
       "git_blob_sha": "65a6be70d4d09336bd050c6517c706e06d7d0eea",
       "bytes": 733142,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-007",
+      "asset_family": "historical",
+      "record_id": "CTI-007",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0087",
@@ -2818,9 +3007,12 @@
       "original_filename": "CTI-009-COL-1.png",
       "git_blob_sha": "d0c9791d307ba33303859ce75cc41e394a27558f",
       "bytes": 2616279,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "colorized image for CTI-009",
+      "asset_family": "historical",
+      "record_id": "CTI-009",
+      "asset_role": "COL"
     },
     {
       "id": "CTI-INV-0088",
@@ -2828,9 +3020,12 @@
       "original_filename": "CTI-009-ORG-1.jpg",
       "git_blob_sha": "3e4d8c8a2af13ae600a725ace65355ca70ae45e0",
       "bytes": 1149866,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-009",
+      "asset_family": "historical",
+      "record_id": "CTI-009",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0089",
@@ -2838,9 +3033,12 @@
       "original_filename": "CTI-009-SEP-1.png",
       "git_blob_sha": "081546612ea9b7ea94fd82fa127a615a151b9186",
       "bytes": 3509971,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-009",
+      "asset_family": "historical",
+      "record_id": "CTI-009",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0090",
@@ -2848,9 +3046,12 @@
       "original_filename": "CTI-009-THM-1.png",
       "git_blob_sha": "6cacdbdd23677e3379bf498166683a510fe00aa5",
       "bytes": 1523164,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-009",
+      "asset_family": "historical",
+      "record_id": "CTI-009",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0091",
@@ -2858,9 +3059,12 @@
       "original_filename": "CTI-010-THM-1.png",
       "git_blob_sha": "783d45c66f1bc310d0b7e19d1a68025317152439",
       "bytes": 2683134,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-010",
+      "asset_family": "historical",
+      "record_id": "CTI-010",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0092",
@@ -2868,9 +3072,12 @@
       "original_filename": "CTI-011-ENH-1.png",
       "git_blob_sha": "1d251d41f9c4bde505f87094ce5a0a2426fd56f0",
       "bytes": 2839326,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-011",
+      "asset_family": "historical",
+      "record_id": "CTI-011",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0093",
@@ -2878,9 +3085,12 @@
       "original_filename": "CTI-011-ORG-1.png",
       "git_blob_sha": "669c78ebc27352107c03f9700bb36877d9724136",
       "bytes": 3428414,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-011",
+      "asset_family": "historical",
+      "record_id": "CTI-011",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0094",
@@ -2888,9 +3098,12 @@
       "original_filename": "CTI-011-THM-1.png",
       "git_blob_sha": "96e84bd3382ef0fbe0388c66859033520f500ec8",
       "bytes": 685556,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-011",
+      "asset_family": "historical",
+      "record_id": "CTI-011",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0095",
@@ -2898,9 +3111,12 @@
       "original_filename": "CTI-012-ENH-1.png",
       "git_blob_sha": "5159a99188b5d2b033debe0d4d543c0b5e68e459",
       "bytes": 2823126,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-012",
+      "asset_family": "historical",
+      "record_id": "CTI-012",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0096",
@@ -2908,9 +3124,12 @@
       "original_filename": "CTI-012-ORG-1.jpg",
       "git_blob_sha": "c3ffb9d322afa7ad47b4f9073ccaddb4ccb3a82c",
       "bytes": 817778,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-012",
+      "asset_family": "historical",
+      "record_id": "CTI-012",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0097",
@@ -2918,9 +3137,12 @@
       "original_filename": "CTI-012-THM-1.jpg",
       "git_blob_sha": "0b47faffa716f6efb3da9884f752f6ee02ab885b",
       "bytes": 103240,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-012",
+      "asset_family": "historical",
+      "record_id": "CTI-012",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0098",
@@ -2928,9 +3150,12 @@
       "original_filename": "CTI-013-ENH-1.png",
       "git_blob_sha": "49bb249cb481edf3496c3b020e0e9b1e61e30be9",
       "bytes": 3165908,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-013",
+      "asset_family": "historical",
+      "record_id": "CTI-013",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0099",
@@ -2938,9 +3163,12 @@
       "original_filename": "CTI-013-THM-1.png",
       "git_blob_sha": "db6c8e7390b393957cbe8a7034b39425c9dcd0df",
       "bytes": 893369,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-013",
+      "asset_family": "historical",
+      "record_id": "CTI-013",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0100",
@@ -2948,9 +3176,12 @@
       "original_filename": "CTI-014-IMG-1.png",
       "git_blob_sha": "045bb24acabcc520c2a4b8338117bdfadb2dd22e",
       "bytes": 2700451,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "supporting image for CTI-014",
+      "asset_family": "historical",
+      "record_id": "CTI-014",
+      "asset_role": "IMG"
     },
     {
       "id": "CTI-INV-0101",
@@ -2958,9 +3189,12 @@
       "original_filename": "CTI-014-THM-1.png",
       "git_blob_sha": "10a4f6a1f1a86af130ee32a1353dee0b9bdd7979",
       "bytes": 761272,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-014",
+      "asset_family": "historical",
+      "record_id": "CTI-014",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0102",
@@ -2968,9 +3202,12 @@
       "original_filename": "CTI-015-COL-1.png",
       "git_blob_sha": "c06f450d43d4b325b4311a952640afb2e04a262b",
       "bytes": 2397023,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "colorized image for CTI-015",
+      "asset_family": "historical",
+      "record_id": "CTI-015",
+      "asset_role": "COL"
     },
     {
       "id": "CTI-INV-0103",
@@ -2978,9 +3215,12 @@
       "original_filename": "CTI-015-ORG-1.jpg",
       "git_blob_sha": "d4407a8cfa25d92c67b9f00e25c3dd8a700a9455",
       "bytes": 2387618,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-015",
+      "asset_family": "historical",
+      "record_id": "CTI-015",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0104",
@@ -2988,9 +3228,12 @@
       "original_filename": "CTI-015-SEP-1.png",
       "git_blob_sha": "2202013bdfe039b15a5771548edb2b79c593d291",
       "bytes": 3213799,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-015",
+      "asset_family": "historical",
+      "record_id": "CTI-015",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0105",
@@ -2998,9 +3241,12 @@
       "original_filename": "CTI-015-THM-1.png",
       "git_blob_sha": "4fc20b6818822f9beeba314b6c64fc57ec4c2ede",
       "bytes": 2449677,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-015",
+      "asset_family": "historical",
+      "record_id": "CTI-015",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0106",
@@ -3008,9 +3254,12 @@
       "original_filename": "CTI-016-IMG-1.jpg",
       "git_blob_sha": "16c9ba57d78f0c715ee7e4f062fdee0346f4945c",
       "bytes": 318658,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "supporting image for CTI-016",
+      "asset_family": "historical",
+      "record_id": "CTI-016",
+      "asset_role": "IMG"
     },
     {
       "id": "CTI-INV-0107",
@@ -3018,9 +3267,12 @@
       "original_filename": "CTI-016-THM-1.png",
       "git_blob_sha": "ef2b1b9388d4ca99eb27960f0ae5f80cb34a122f",
       "bytes": 554077,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-016",
+      "asset_family": "historical",
+      "record_id": "CTI-016",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0108",
@@ -3028,9 +3280,12 @@
       "original_filename": "CTI-017-COL-1.png",
       "git_blob_sha": "ffb475d2b6d5a8d6f16fb8c8d3ed503b74b439bc",
       "bytes": 2507182,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "colorized image for CTI-017",
+      "asset_family": "historical",
+      "record_id": "CTI-017",
+      "asset_role": "COL"
     },
     {
       "id": "CTI-INV-0109",
@@ -3038,9 +3293,12 @@
       "original_filename": "CTI-017-ENH-1.png",
       "git_blob_sha": "3610cef5a6842634a1b1fff3d2f34152849c4d14",
       "bytes": 3515846,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-017",
+      "asset_family": "historical",
+      "record_id": "CTI-017",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0110",
@@ -3048,9 +3306,12 @@
       "original_filename": "CTI-017-ORG-1.jpg",
       "git_blob_sha": "f11650437c232ca31eddc8c4f5388def6eaaade7",
       "bytes": 2427004,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-017",
+      "asset_family": "historical",
+      "record_id": "CTI-017",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0111",
@@ -3058,9 +3319,12 @@
       "original_filename": "CTI-017-THM-1.png",
       "git_blob_sha": "09b92e2d1b43f6c967c48217bcd865865df44fa2",
       "bytes": 1490038,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-017",
+      "asset_family": "historical",
+      "record_id": "CTI-017",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0112",
@@ -3068,9 +3332,12 @@
       "original_filename": "CTI-018-THM-1.png",
       "git_blob_sha": "dd9969288baca1a54d7d31b60ce055de72fb0de6",
       "bytes": 808664,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-018",
+      "asset_family": "historical",
+      "record_id": "CTI-018",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0113",
@@ -3078,9 +3345,12 @@
       "original_filename": "CTI-018-THM-2.png",
       "git_blob_sha": "a1e47db60b6f3953a72a1b3b767c2efa02fe93fb",
       "bytes": 746353,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-018",
+      "asset_family": "historical",
+      "record_id": "CTI-018",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0114",
@@ -3088,9 +3358,12 @@
       "original_filename": "CTI-021-ORG-1.jpg",
       "git_blob_sha": "120e099dbbd2947f041bc53725c7684c5b07f9cb",
       "bytes": 3278550,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-021",
+      "asset_family": "historical",
+      "record_id": "CTI-021",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0115",
@@ -3098,9 +3371,12 @@
       "original_filename": "CTI-021-SEP-1.png",
       "git_blob_sha": "badd5b5731c4bc4dada888719f201e8c2c386322",
       "bytes": 2546063,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-021",
+      "asset_family": "historical",
+      "record_id": "CTI-021",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0116",
@@ -3108,9 +3384,12 @@
       "original_filename": "CTI-021-THM-1.png",
       "git_blob_sha": "5f7f07faa931f00f9e8512d138bf6a97d06a49b8",
       "bytes": 772344,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-021",
+      "asset_family": "historical",
+      "record_id": "CTI-021",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0117",
@@ -3118,9 +3397,12 @@
       "original_filename": "CTI-022-ENH-1.png",
       "git_blob_sha": "d2016474ee9165a656903619bdc54e574e3df021",
       "bytes": 2287491,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-022",
+      "asset_family": "historical",
+      "record_id": "CTI-022",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0118",
@@ -3128,9 +3410,12 @@
       "original_filename": "CTI-022-THM-1.png",
       "git_blob_sha": "1c57a1ecf949195e208f5ab9a10152f53acd68fd",
       "bytes": 2198185,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-022",
+      "asset_family": "historical",
+      "record_id": "CTI-022",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0119",
@@ -3138,9 +3423,12 @@
       "original_filename": "CTI-023-ENH-1.png",
       "git_blob_sha": "8445a59a89fd36d1c7d47c3e1925ca73a51f49c5",
       "bytes": 1436296,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-023",
+      "asset_family": "historical",
+      "record_id": "CTI-023",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0120",
@@ -3148,9 +3436,12 @@
       "original_filename": "CTI-023-ORG-1.png",
       "git_blob_sha": "b9d16bb16a5a0f5801f59cad6f963a65a24f668c",
       "bytes": 932054,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-023",
+      "asset_family": "historical",
+      "record_id": "CTI-023",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0121",
@@ -3158,9 +3449,12 @@
       "original_filename": "CTI-023-THM-1.png",
       "git_blob_sha": "834ebfcbabfa4d874def38bd88611a2b64831a60",
       "bytes": 2961498,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-023",
+      "asset_family": "historical",
+      "record_id": "CTI-023",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0122",
@@ -3168,9 +3462,12 @@
       "original_filename": "CTI-024-ENH-1.png",
       "git_blob_sha": "4b1c95dbd83376a8efb2864dfd361c7dd748ee20",
       "bytes": 2816402,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-024",
+      "asset_family": "historical",
+      "record_id": "CTI-024",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0123",
@@ -3178,9 +3475,12 @@
       "original_filename": "CTI-024-ORG-1.jpg",
       "git_blob_sha": "f5cd967953e49096ceed55fd1474cdc60c87d89b",
       "bytes": 796221,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-024",
+      "asset_family": "historical",
+      "record_id": "CTI-024",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0124",
@@ -3188,9 +3488,12 @@
       "original_filename": "CTI-024-THM-1.png",
       "git_blob_sha": "0993645f1b99eedd5de83d1473aff2eb5ea97c31",
       "bytes": 748237,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-024",
+      "asset_family": "historical",
+      "record_id": "CTI-024",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0125",
@@ -3198,9 +3501,12 @@
       "original_filename": "CTI-025-ENH-1.png",
       "git_blob_sha": "b82ecf3eec596bd3a4791052f84f39c25a3b6436",
       "bytes": 3056095,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-025",
+      "asset_family": "historical",
+      "record_id": "CTI-025",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0126",
@@ -3208,9 +3514,12 @@
       "original_filename": "CTI-025-ORG-1.png",
       "git_blob_sha": "ec2bbea28af0f5648323ef679baca1a49ec5c29f",
       "bytes": 733420,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-025",
+      "asset_family": "historical",
+      "record_id": "CTI-025",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0127",
@@ -3218,9 +3527,12 @@
       "original_filename": "CTI-025-THM-1.png",
       "git_blob_sha": "796312e06473c7d4c0c1355fbc797453757f0479",
       "bytes": 2397959,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-025",
+      "asset_family": "historical",
+      "record_id": "CTI-025",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0128",
@@ -3228,9 +3540,12 @@
       "original_filename": "CTI-026-ENH-1.png",
       "git_blob_sha": "df22b768493dd06f979f1b3fbaac3fe0bd299d6b",
       "bytes": 773127,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-026",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0129",
@@ -3238,9 +3553,12 @@
       "original_filename": "CTI-026-ORG-1.png",
       "git_blob_sha": "32113442e5049af8c065fe55db210cc099c1c0e3",
       "bytes": 4200302,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-026",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0130",
@@ -3248,9 +3566,12 @@
       "original_filename": "CTI-026-THM-1.png",
       "git_blob_sha": "ee4df1f407a2970c9ce543393ea4e0bacb7488ac",
       "bytes": 708463,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-026",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0131",
@@ -3258,9 +3579,12 @@
       "original_filename": "CTI-027-ENH-1.png",
       "git_blob_sha": "58c1a934b2329da6a5f1d3d50b093fb732660a7b",
       "bytes": 2568348,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-027",
+      "asset_family": "historical",
+      "record_id": "CTI-027",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0132",
@@ -3268,9 +3592,12 @@
       "original_filename": "CTI-027-ORG-1.png",
       "git_blob_sha": "6697fafd7c219a6c3483623a6ac597cf7f334233",
       "bytes": 4454484,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-027",
+      "asset_family": "historical",
+      "record_id": "CTI-027",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0133",
@@ -3278,9 +3605,12 @@
       "original_filename": "CTI-027-ORG-2.png",
       "git_blob_sha": "88b1984bad928d7d39983be0d926da97e85c8ae2",
       "bytes": 6144106,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-027",
+      "asset_family": "historical",
+      "record_id": "CTI-027",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0134",
@@ -3288,9 +3618,12 @@
       "original_filename": "CTI-027-THM-1.png",
       "git_blob_sha": "308231f74c1fafb221668a0c284ee61a945d0522",
       "bytes": 819463,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-027",
+      "asset_family": "historical",
+      "record_id": "CTI-027",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0135",
@@ -3298,9 +3631,12 @@
       "original_filename": "CTI-037-ENH-1.png",
       "git_blob_sha": "008242950a7f10b00012db59517ab8534f3302de",
       "bytes": 4117903,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0136",
@@ -3308,9 +3644,12 @@
       "original_filename": "CTI-037-ORG-1.jpg",
       "git_blob_sha": "b38baf7ebb7f01b9d1e2b0f728a068c2f4499b9d",
       "bytes": 773676,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0137",
@@ -3318,9 +3657,12 @@
       "original_filename": "CTI-037-ORG-2.jpg",
       "git_blob_sha": "5aececad99749a66e16025335adf4202b9512bb9",
       "bytes": 1869230,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0138",
@@ -3328,9 +3670,12 @@
       "original_filename": "CTI-037-ORG-3.jpg",
       "git_blob_sha": "e73f744c16730e502f59718b0107b73d923439fe",
       "bytes": 489501,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0139",
@@ -3338,9 +3683,12 @@
       "original_filename": "CTI-037-ORG-4.jpg",
       "git_blob_sha": "05596c0c7e59b9cb68aefcb791d10f89ab57a81e",
       "bytes": 702125,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0140",
@@ -3348,9 +3696,12 @@
       "original_filename": "CTI-037-ORG-5.jpg",
       "git_blob_sha": "75934e6a5ab12bbbb3f29830912851dadc7f1865",
       "bytes": 315056,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-037",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0141",
@@ -3368,9 +3719,12 @@
       "original_filename": "CTI-038-COL-1.png",
       "git_blob_sha": "de6d1a37b1e1ee5159297b16b14183551745fd33",
       "bytes": 2386728,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "colorized image for CTI-038",
+      "asset_family": "historical",
+      "record_id": "CTI-038",
+      "asset_role": "COL"
     },
     {
       "id": "CTI-INV-0143",
@@ -3378,9 +3732,12 @@
       "original_filename": "CTI-038-ORG-1.jpg",
       "git_blob_sha": "404f3985414dc169845fcad04bdc8d92414d1ec8",
       "bytes": 859611,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-038",
+      "asset_family": "historical",
+      "record_id": "CTI-038",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0144",
@@ -3388,9 +3745,12 @@
       "original_filename": "CTI-038-SEP-1.png",
       "git_blob_sha": "0f0d0ee05199c648236008bb97dad68a993a8b5a",
       "bytes": 2998939,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "sepia image for CTI-038",
+      "asset_family": "historical",
+      "record_id": "CTI-038",
+      "asset_role": "SEP"
     },
     {
       "id": "CTI-INV-0145",
@@ -3398,9 +3758,12 @@
       "original_filename": "CTI-038-THM-1.png",
       "git_blob_sha": "0ae682910aff8a8ee57ae5b5d52a8ac22aeb0c90",
       "bytes": 1422084,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "thumbnail for CTI-038",
+      "asset_family": "historical",
+      "record_id": "CTI-038",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0146",
@@ -3408,9 +3771,12 @@
       "original_filename": "CTI-039-ENH-1.png",
       "git_blob_sha": "5413b32794fba14422cbeae7dc05f8d45b82f2bd",
       "bytes": 1835990,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "enhanced image for CTI-039",
+      "asset_family": "historical",
+      "record_id": "CTI-039",
+      "asset_role": "ENH"
     },
     {
       "id": "CTI-INV-0147",
@@ -3418,9 +3784,12 @@
       "original_filename": "CTI-039-ORG-1.jpg",
       "git_blob_sha": "964baf5f1474ab7c9c13aa6b716909751cc3c38a",
       "bytes": 425379,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "original for CTI-039",
+      "asset_family": "historical",
+      "record_id": "CTI-039",
+      "asset_role": "ORG"
     },
     {
       "id": "CTI-INV-0148",
