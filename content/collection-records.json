@@ -99,11 +99,11 @@
         ],
         "presentationFiles": [
           "assets/archive/originals/cti-vintage-synagogue-bat-mitzvah-clipping.png",
-          "assets/collections/CTI-001-THM-1.png"
+          "assets/heritage/CTI-001/CTI-001-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/cti-vintage-synagogue-bat-mitzvah-clipping.png",
-          "assets/collections/CTI-001-THM-1.png"
+          "assets/heritage/CTI-001/CTI-001-THM-2.png"
         ],
         "sourceVerification": "Previously designated original rejected by user; authentic clipping requires replacement",
         "captionVerification": "printed caption not transcribed"
@@ -424,11 +424,11 @@
         "sourceFiles": [],
         "presentationFiles": [
           "assets/images/gallery/cti-1976-service-honorees-restored.png",
-          "assets/collections/CTI-004-THM-1.png"
+          "assets/heritage/CTI-004/CTI-004-THM-2.png"
         ],
         "fileReferences": [
           "assets/images/gallery/cti-1976-service-honorees-restored.png",
-          "assets/collections/CTI-004-THM-1.png"
+          "assets/heritage/CTI-004/CTI-004-THM-2.png"
         ],
         "sourceVerification": "no confirmed original-source file linked",
         "captionVerification": "editorial caption finalized; original printed caption not independently verified"
@@ -690,7 +690,7 @@
         {
           "type": "THM",
           "version": 1,
-          "path": "assets/collections/CTI-007-THM-1.png",
+          "path": "assets/heritage/CTI-007/CTI-007-THM-2.png",
           "note": "Existing thumbnail; verify image provenance before publication"
         },
         {
@@ -734,11 +734,11 @@
         ],
         "presentationFiles": [
           "assets/heritage/CTI-007/CTI-007-ENH-1.png",
-          "assets/collections/CTI-007-THM-1.png"
+          "assets/heritage/CTI-007/CTI-007-THM-2.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-007/CTI-007-ENH-1.png",
-          "assets/collections/CTI-007-THM-1.png",
+          "assets/heritage/CTI-007/CTI-007-THM-2.png",
           "assets/archive/originals/cti-2006-kitchen-dedication-invitation-original.jpg"
         ],
         "sourceVerification": "no confirmed original-source file linked",
@@ -754,7 +754,7 @@
         "caption": "2006 — CTI kitchen dedication. An invitation in the historical collection identifies a June 11, 2006 celebration honoring Sheryl Becker.",
         "description": "Photograph associated with the CTI kitchen dedication; a historical invitation dates the celebration to June 11, 2006.",
         "enhancedImage": "assets/heritage/CTI-007/CTI-007-ENH-1.png",
-        "thumbnail": "assets/collections/CTI-007-THM-1.png",
+        "thumbnail": "assets/heritage/CTI-007/CTI-007-THM-2.png",
         "originalImage": "https://drive.google.com/file/d/1e-zYDEnEwcQWEDa0CZWoEZscn-0_V6cw/view",
         "provenanceNote": "Original user-provided scan and AI reconstructed enhanced version preserved separately. Do not present enhanced image as documentary original.",
         "originalDriveFileId": "1e-zYDEnEwcQWEDa0CZWoEZscn-0_V6cw",
@@ -915,11 +915,11 @@
         "sourceFiles": [],
         "presentationFiles": [
           "assets/heritage/CTI-009/CTI-009-COL-1.png",
-          "assets/collections/CTI-009-THM-1.png"
+          "assets/heritage/CTI-009/CTI-009-THM-2.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-009/CTI-009-COL-1.png",
-          "assets/collections/CTI-009-THM-1.png"
+          "assets/heritage/CTI-009/CTI-009-THM-2.png"
         ],
         "sourceVerification": "no confirmed original-source file linked",
         "captionVerification": "printed caption not transcribed"
@@ -1184,13 +1184,13 @@
         ],
         "presentationFiles": [
           "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
-          "assets/collections/CTI-010-THM-1.png",
+          "assets/heritage/CTI-010/CTI-010-THM-2.png",
           "CTI-010-ENH-1.png",
           "assets/heritage/CTI-010/CTI-010-THM-1.png"
         ],
         "fileReferences": [
           "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
-          "assets/collections/CTI-010-THM-1.png"
+          "assets/heritage/CTI-010/CTI-010-THM-2.png"
         ],
         "sourceVerification": "user-provided original uploaded to Drive staging",
         "captionVerification": "existing CTI event identification retained; individual names not verified"
@@ -1366,11 +1366,11 @@
         ],
         "presentationFiles": [
           "assets/archive/originals/cti-early-religious-leaders-original.jpg",
-          "assets/collections/CTI-011-THM-1.png"
+          "assets/heritage/CTI-011/CTI-011-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/cti-early-religious-leaders-original.jpg",
-          "assets/collections/CTI-011-THM-1.png"
+          "assets/heritage/CTI-011/CTI-011-THM-2.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
         "captionVerification": "printed caption not transcribed"
@@ -1522,13 +1522,13 @@
         "presentationFiles": [
           "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
           "assets/heritage/CTI-013/CTI-013-COL-1.png",
-          "assets/collections/CTI-013-THM-1.png"
+          "assets/heritage/CTI-013/CTI-013-THM-1.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-013/CTI-013-ORG-1.jpg",
           "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
           "assets/heritage/CTI-013/CTI-013-COL-1.png",
-          "assets/collections/CTI-013-THM-1.png"
+          "assets/heritage/CTI-013/CTI-013-THM-1.png"
         ],
         "sourceVerification": "files confirmed in GitHub; fidelity not yet visually verified",
         "captionVerification": "names, offices, venue and photo credit legible in supplied original clipping"
@@ -1667,7 +1667,7 @@
         {
           "type": "THM",
           "version": 1,
-          "path": "assets/collections/CTI-014-THM-1.png",
+          "path": "assets/heritage/CTI-014/CTI-014-THM-2.png",
           "derivedFrom": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
           "method": "full-image contain with softened background"
         },
@@ -1747,7 +1747,7 @@
         {
           "role": "thumbnail",
           "kind": "800x600-landscape",
-          "path": "assets/collections/CTI-014-THM-1.png",
+          "path": "assets/heritage/CTI-014/CTI-014-THM-2.png",
           "derivedFrom": "anniversary-ticket",
           "verified": "Drive file staged; 800x600 per generation metadata; visual dimensions not independently inspected",
           "filename": "CTI-014-THM-v2.png",
@@ -1896,12 +1896,12 @@
         ],
         "presentationFiles": [
           "assets/images/gallery/cti-1976-joseph-gibely-photo-enhanced.png",
-          "assets/collections/CTI-015-THM-1.png"
+          "assets/heritage/CTI-015/CTI-015-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/I-581-01-15-033-web.jpg",
           "assets/images/gallery/cti-1976-joseph-gibely-photo-enhanced.png",
-          "assets/collections/CTI-015-THM-1.png"
+          "assets/heritage/CTI-015/CTI-015-THM-2.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
         "captionVerification": "printed photograph caption transcribed from user-supplied image",
@@ -2115,12 +2115,12 @@
         ],
         "presentationFiles": [
           "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
-          "assets/collections/CTI-016-THM-1.png"
+          "assets/heritage/CTI-016/CTI-016-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
           "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
-          "assets/collections/CTI-016-THM-1.png"
+          "assets/heritage/CTI-016/CTI-016-THM-2.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
         "captionVerification": "printed caption not transcribed",
@@ -2366,12 +2366,12 @@
         ],
         "presentationFiles": [
           "assets/images/gallery/Congregation Renovation in Peabody.png",
-          "assets/collections/CTI-017-THM-1.png"
+          "assets/heritage/CTI-017/CTI-017-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/I-581-01-15-025-web.jpg",
           "assets/images/gallery/Congregation Renovation in Peabody.png",
-          "assets/collections/CTI-017-THM-1.png"
+          "assets/heritage/CTI-017/CTI-017-THM-2.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
         "captionVerification": "printed photograph caption verified against user-provided scan",
@@ -2897,16 +2897,16 @@
         ],
         "presentationFiles": [
           "assets/images/gallery/cti-1995-jewish-advocate-headline.jpg",
-          "assets/collections/CTI-021-THM-1.png",
+          "assets/heritage/CTI-021/CTI-021-THM-2.png",
           "assets/heritage/CTI-021/CTI-021-DOC-1.png",
-          "assets/collections/CTI-008-THM-1.png"
+          "assets/heritage/CTI-008/CTI-008-THM-1.png"
         ],
         "fileReferences": [
           "assets/archive/originals/I-581-01-15-035-web.jpg",
           "assets/images/gallery/cti-1995-jewish-advocate-headline.jpg",
-          "assets/collections/CTI-021-THM-1.png",
+          "assets/heritage/CTI-021/CTI-021-THM-2.png",
           "assets/heritage/CTI-021/CTI-021-DOC-1.png",
-          "assets/collections/CTI-008-THM-1.png"
+          "assets/heritage/CTI-008/CTI-008-THM-1.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
         "captionVerification": "printed caption not transcribed",
@@ -3117,12 +3117,12 @@
         ],
         "presentationFiles": [
           "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
-          "assets/collections/CTI-022-THM-1.png"
+          "assets/heritage/CTI-022/CTI-022-THM-2.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
           "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
-          "assets/collections/CTI-022-THM-1.png"
+          "assets/heritage/CTI-022/CTI-022-THM-2.png"
         ],
         "sourceVerification": "Authentic cover identified by user; original, enhanced and corrected portrait thumbnail saved to Google Drive staging",
         "captionVerification": "printed caption not transcribed",
@@ -3248,12 +3248,12 @@
         ],
         "presentationFiles": [
           "assets/archive/originals/CTI-1914-Gibely-Family-Original-Enhanced.png",
-          "assets/collections/CTI-023-THM-1.png"
+          "assets/heritage/CTI-023/CTI-023-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/I-581-01-15-034-web.jpg",
           "assets/archive/originals/CTI-1914-Gibely-Family-Original-Enhanced.png",
-          "assets/collections/CTI-023-THM-1.png"
+          "assets/heritage/CTI-023/CTI-023-THM-2.png"
         ],
         "sourceVerification": "User supplied full article scan; retained as original in Google Drive; legacy GitHub source retained separately",
         "captionVerification": "caption-transcribed; scan proofreading pending",
@@ -3441,17 +3441,17 @@
         ],
         "presentationFiles": [
           "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
-          "assets/collections/CTI-024-THM-1.png",
+          "assets/heritage/CTI-024/CTI-024-THM-2.png",
           "assets/images/gallery/cti-2012-shofar-gift-group-portrait.png",
-          "assets/collections/CTI-012-THM-1.png",
+          "assets/heritage/CTI-012/CTI-012-THM-1.png",
           "CTI-024-ENH-1.png",
           "CTI-024-THM-1.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
-          "assets/collections/CTI-024-THM-1.png",
+          "assets/heritage/CTI-024/CTI-024-THM-2.png",
           "assets/images/gallery/cti-2012-shofar-gift-group-portrait.png",
-          "assets/collections/CTI-012-THM-1.png"
+          "assets/heritage/CTI-012/CTI-012-THM-1.png"
         ],
         "sourceVerification": "2012 newspaper source photograph saved to Drive; separate centennial clipping requires reassignment",
         "captionVerification": "printed caption not transcribed"
@@ -3495,7 +3495,7 @@
           "caption": "Elliot Hershoff, Rabbi Howard Kosovske, and Joanne Pressman accept an Israeli shofar on behalf of Congregation Tifereth Israel from Joanne (Gibely) Smadar, who was living in Israel.",
           "attribution": "Photo courtesy of Joanne Pressman",
           "originalRepositoryPath": "assets/images/gallery/cti-2012-shofar-gift-group-portrait.png",
-          "formerThumbnailRepositoryPath": "assets/collections/CTI-012-THM-1.png",
+          "formerThumbnailRepositoryPath": "assets/heritage/CTI-012/CTI-012-THM-1.png",
           "enhancedDriveId": "1cIAfwXiuWtCpYt5nP3PS_qDVWgyLe8iB",
           "thumbnailDriveId": "1mOqeCP02e3OWJx5chQztTDtWYaqTeu1N"
         }
@@ -3643,11 +3643,11 @@
         ],
         "presentationFiles": [
           "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
-          "assets/collections/CTI-025-THM-1.png"
+          "assets/heritage/CTI-025/CTI-025-THM-2.png"
         ],
         "fileReferences": [
           "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
-          "assets/collections/CTI-025-THM-1.png",
+          "assets/heritage/CTI-025/CTI-025-THM-2.png",
           "assets/images/gallery/cti-2018-hershoff-letter-jewish-journal.jpg"
         ],
         "sourceVerification": "Original article screenshot supplied and saved to Drive; old GitHub paths retained until migration",
@@ -3682,7 +3682,7 @@
         "title": "Elliot Hershoff — portrait associated with his 2018 letter",
         "caption": "Portrait of Elliot Hershoff associated with his 2018 letter to the Jewish Journal.",
         "enhancedImage": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
-        "thumbnail": "assets/collections/CTI-025-THM-1.png",
+        "thumbnail": "assets/heritage/CTI-025/CTI-025-THM-2.png",
         "originalImage": null,
         "provenanceNote": "Portrait used for presentation; photographic original and identification verification remain outstanding. Do not identify the newspaper clipping as the original portrait."
       },
@@ -3800,11 +3800,11 @@
         ],
         "presentationFiles": [
           "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
-          "assets/collections/CTI-026-THM-1.png"
+          "assets/heritage/CTI-026/CTI-026-THM-2.png"
         ],
         "fileReferences": [
           "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
-          "assets/collections/CTI-026-THM-1.png",
+          "assets/heritage/CTI-026/CTI-026-THM-2.png",
           "assets/archive/originals/cti-2019-jewish-journal-article-original.jpg"
         ],
         "sourceVerification": "Full-page newspaper scan supplied and staged in Drive; distinct from photographic original; existing GitHub source retained",
@@ -3849,7 +3849,7 @@
         "title": "Elliot and Doris Hershoff with Joanne Pressman, 2019",
         "caption": "President and spiritual leader Elliot Hershoff, his wife Doris Hershoff, and cantorial soloist Joanne Pressman at the Tifereth Israel ark.",
         "enhancedImage": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
-        "thumbnail": "assets/collections/CTI-026-THM-1.png",
+        "thumbnail": "assets/heritage/CTI-026/CTI-026-THM-2.png",
         "originalImage": null,
         "provenanceNote": "Photo associated with 2019 Jewish Journal article; newspaper scan is distinct from the original photo."
       },
@@ -3960,11 +3960,11 @@
         ],
         "presentationFiles": [
           "assets/images/anniversaries/cti-2022-building-ai-retouched.jpg",
-          "assets/collections/CTI-027-THM-1.png"
+          "assets/heritage/CTI-027/CTI-027-THM-2.png"
         ],
         "fileReferences": [
           "assets/images/anniversaries/cti-2022-building-ai-retouched.jpg",
-          "assets/collections/CTI-027-THM-1.png",
+          "assets/heritage/CTI-027/CTI-027-THM-2.png",
           "assets/archive/originals/cti-2022-weekly-news-centennial-article.jpg"
         ],
         "sourceVerification": "no confirmed original-source file linked",
@@ -4007,7 +4007,7 @@
         "caption": "CTI officers and honorees at the 100th anniversary celebration, June 12, 2022. Left to right: Treasurer Jay Polonsky; Vice President Betty Polonsky; Secretary Joanne Pressman; President Jerry Pressman; honorees Doris Hershoff and retired president Elliot Hershoff.",
         "description": "Six CTI officers and honorees at the centennial celebration on June 12, 2022.",
         "enhancedImage": "assets/images/anniversaries/cti-2022-building-ai-retouched.jpg",
-        "thumbnail": "assets/collections/CTI-027-THM-1.png",
+        "thumbnail": "assets/heritage/CTI-027/CTI-027-THM-2.png",
         "originalImage": null,
         "attribution": "Jakob Menendez",
         "provenanceNote": "Unedited original event photo staged as CTI-027-ORG-2.png; enhanced group photo as CTI-027-ENH-1.png. Newspaper article scan separately staged as CTI-027-ORG-1.png."

@@ -2510,107 +2510,131 @@
     },
     {
       "id": "CTI-INV-0044",
-      "path": "assets/collections/CTI-001-THM-1.png",
+      "path": "assets/heritage/CTI-001/CTI-001-THM-2.png",
       "original_filename": "CTI-001-THM-1.png",
       "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
       "bytes": 886948,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-001",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-001-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0045",
-      "path": "assets/collections/CTI-004-THM-1.png",
+      "path": "assets/heritage/CTI-004/CTI-004-THM-2.png",
       "original_filename": "CTI-004-THM-1.png",
       "git_blob_sha": "55f8f958a2ba12e2d69e130199f20cb83c030110",
       "bytes": 881159,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-004",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-004-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0046",
-      "path": "assets/collections/CTI-007-THM-1.png",
+      "path": "assets/heritage/CTI-007/CTI-007-THM-2.png",
       "original_filename": "CTI-007-THM-1.png",
       "git_blob_sha": "f3f799a33208f2ce4503f601b679f04f722c1df2",
       "bytes": 546850,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-007",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-007-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0047",
-      "path": "assets/collections/CTI-008-THM-1.png",
+      "path": "assets/heritage/CTI-008/CTI-008-THM-1.png",
       "original_filename": "CTI-008-THM-1.png",
       "git_blob_sha": "850b28ea7381bdec933fb9e311e6d43b5cb53c9c",
       "bytes": 346545,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-008",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-008-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0048",
-      "path": "assets/collections/CTI-009-THM-1.png",
+      "path": "assets/heritage/CTI-009/CTI-009-THM-2.png",
       "original_filename": "CTI-009-THM-1.png",
       "git_blob_sha": "6a0c60e92d8b94ac429882250aea313f38b86c42",
       "bytes": 777044,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-009",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-009-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0049",
-      "path": "assets/collections/CTI-010-THM-1.png",
+      "path": "assets/heritage/CTI-010/CTI-010-THM-2.png",
       "original_filename": "CTI-010-THM-1.png",
       "git_blob_sha": "3509cce5aaec8541fd5d6d31eef3e735fa92924f",
       "bytes": 745229,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-010",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-010-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0050",
-      "path": "assets/collections/CTI-011-THM-1.png",
+      "path": "assets/heritage/CTI-011/CTI-011-THM-2.png",
       "original_filename": "CTI-011-THM-1.png",
       "git_blob_sha": "b501458bd63e37e05687b103df0d295a976c8a4b",
       "bytes": 285874,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-011",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-011-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0051",
-      "path": "assets/collections/CTI-012-THM-1.png",
+      "path": "assets/heritage/CTI-012/CTI-012-THM-1.png",
       "original_filename": "CTI-012-THM-1.png",
       "git_blob_sha": "ed83506c5442611dc300fa114698683f019c6d39",
       "bytes": 677498,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-012",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-012-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0052",
@@ -2618,8 +2642,8 @@
       "original_filename": "CTI-013-THM-1.png",
       "git_blob_sha": "db6c8e7390b393957cbe8a7034b39425c9dcd0df",
       "bytes": 893369,
-      "status": "classified-dependency-review",
-      "canonical_candidate": null,
+      "status": "verified-duplicate-dependency-review",
+      "canonical_candidate": "assets/heritage/CTI-013/CTI-013-THM-1.png",
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-013",
@@ -2627,146 +2651,179 @@
     },
     {
       "id": "CTI-INV-0053",
-      "path": "assets/collections/CTI-014-THM-1.png",
+      "path": "assets/heritage/CTI-014/CTI-014-THM-2.png",
       "original_filename": "CTI-014-THM-1.png",
       "git_blob_sha": "f3365168cca167e6d6da398601386fd6712510f9",
       "bytes": 656035,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-014",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-014-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0054",
-      "path": "assets/collections/CTI-015-THM-1.png",
+      "path": "assets/heritage/CTI-015/CTI-015-THM-2.png",
       "original_filename": "CTI-015-THM-1.png",
       "git_blob_sha": "636ff2e099bda9aec72efcea91fe448ea6b759a4",
       "bytes": 721327,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-015",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-015-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0055",
-      "path": "assets/collections/CTI-016-THM-1.png",
+      "path": "assets/heritage/CTI-016/CTI-016-THM-2.png",
       "original_filename": "CTI-016-THM-1.png",
       "git_blob_sha": "d96e124285fcd3d58f494bb18ee76dffaf194435",
       "bytes": 538496,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-016",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-016-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0056",
-      "path": "assets/collections/CTI-017-THM-1.png",
+      "path": "assets/heritage/CTI-017/CTI-017-THM-2.png",
       "original_filename": "CTI-017-THM-1.png",
       "git_blob_sha": "5a9c534e3357b87646c8e5f76da2fc79c71c1669",
       "bytes": 800831,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-017",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-017-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0057",
-      "path": "assets/collections/CTI-021-THM-1.png",
+      "path": "assets/heritage/CTI-021/CTI-021-THM-2.png",
       "original_filename": "CTI-021-THM-1.png",
       "git_blob_sha": "240de6d08bcb0867492d07ced0f0277d9a6c14fc",
       "bytes": 425611,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-021",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-021-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0058",
-      "path": "assets/collections/CTI-022-THM-1.png",
+      "path": "assets/heritage/CTI-022/CTI-022-THM-2.png",
       "original_filename": "CTI-022-THM-1.png",
       "git_blob_sha": "ec1b6c50764cb41528cfb59a6d8dbbf5d418238f",
       "bytes": 524450,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-022",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-022-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0059",
-      "path": "assets/collections/CTI-023-THM-1.png",
+      "path": "assets/heritage/CTI-023/CTI-023-THM-2.png",
       "original_filename": "CTI-023-THM-1.png",
       "git_blob_sha": "e1a1b5d120b5ec53766984db01040fdcdaf83ae7",
       "bytes": 411399,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-023",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-023-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0060",
-      "path": "assets/collections/CTI-024-THM-1.png",
+      "path": "assets/heritage/CTI-024/CTI-024-THM-2.png",
       "original_filename": "CTI-024-THM-1.png",
       "git_blob_sha": "8ad059827a6f2a9a638bdb803e0fd927af6bbc8e",
       "bytes": 209896,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-024",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-024-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0061",
-      "path": "assets/collections/CTI-025-THM-1.png",
+      "path": "assets/heritage/CTI-025/CTI-025-THM-2.png",
       "original_filename": "CTI-025-THM-1.png",
       "git_blob_sha": "2c326e02d8aa677dd24a24e7901466587842c886",
       "bytes": 553225,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-025",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-025-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0062",
-      "path": "assets/collections/CTI-026-THM-1.png",
+      "path": "assets/heritage/CTI-026/CTI-026-THM-2.png",
       "original_filename": "CTI-026-THM-1.png",
       "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
       "bytes": 697535,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-026",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-026-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0063",
-      "path": "assets/collections/CTI-027-THM-1.png",
+      "path": "assets/heritage/CTI-027/CTI-027-THM-2.png",
       "original_filename": "CTI-027-THM-1.png",
       "git_blob_sha": "10dd9692f0ec49454a5ad86670a818d336b3e03b",
       "bytes": 686593,
-      "status": "classified-dependency-review",
+      "status": "canonical-dependency-review",
       "canonical_candidate": null,
       "purpose": "Collection thumbnail",
       "asset_family": "historical",
       "record_id": "CTI-027",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "legacy_paths": [
+        "assets/collections/CTI-027-THM-1.png"
+      ]
     },
     {
       "id": "CTI-INV-0064",
@@ -4694,6 +4751,158 @@
       "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
       "purpose": "Legacy copy of canonical asset"
+    },
+    {
+      "id": "CTI-LEG-001-THM",
+      "path": "assets/collections/CTI-001-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-001/CTI-001-THM-2.png",
+      "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-004-THM",
+      "path": "assets/collections/CTI-004-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-004/CTI-004-THM-2.png",
+      "git_blob_sha": "55f8f958a2ba12e2d69e130199f20cb83c030110",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-007-THM",
+      "path": "assets/collections/CTI-007-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-007/CTI-007-THM-2.png",
+      "git_blob_sha": "f3f799a33208f2ce4503f601b679f04f722c1df2",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-008-THM",
+      "path": "assets/collections/CTI-008-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-008/CTI-008-THM-1.png",
+      "git_blob_sha": "850b28ea7381bdec933fb9e311e6d43b5cb53c9c",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-009-THM",
+      "path": "assets/collections/CTI-009-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-009/CTI-009-THM-2.png",
+      "git_blob_sha": "6a0c60e92d8b94ac429882250aea313f38b86c42",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-010-THM",
+      "path": "assets/collections/CTI-010-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-010/CTI-010-THM-2.png",
+      "git_blob_sha": "3509cce5aaec8541fd5d6d31eef3e735fa92924f",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-011-THM",
+      "path": "assets/collections/CTI-011-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-011/CTI-011-THM-2.png",
+      "git_blob_sha": "b501458bd63e37e05687b103df0d295a976c8a4b",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-012-THM",
+      "path": "assets/collections/CTI-012-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-012/CTI-012-THM-1.png",
+      "git_blob_sha": "ed83506c5442611dc300fa114698683f019c6d39",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-014-THM",
+      "path": "assets/collections/CTI-014-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-014/CTI-014-THM-2.png",
+      "git_blob_sha": "f3365168cca167e6d6da398601386fd6712510f9",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-015-THM",
+      "path": "assets/collections/CTI-015-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-015/CTI-015-THM-2.png",
+      "git_blob_sha": "636ff2e099bda9aec72efcea91fe448ea6b759a4",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-016-THM",
+      "path": "assets/collections/CTI-016-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-016/CTI-016-THM-2.png",
+      "git_blob_sha": "d96e124285fcd3d58f494bb18ee76dffaf194435",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-017-THM",
+      "path": "assets/collections/CTI-017-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-017/CTI-017-THM-2.png",
+      "git_blob_sha": "5a9c534e3357b87646c8e5f76da2fc79c71c1669",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-021-THM",
+      "path": "assets/collections/CTI-021-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-021/CTI-021-THM-2.png",
+      "git_blob_sha": "240de6d08bcb0867492d07ced0f0277d9a6c14fc",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-022-THM",
+      "path": "assets/collections/CTI-022-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-022/CTI-022-THM-2.png",
+      "git_blob_sha": "ec1b6c50764cb41528cfb59a6d8dbbf5d418238f",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-023-THM",
+      "path": "assets/collections/CTI-023-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-023/CTI-023-THM-2.png",
+      "git_blob_sha": "e1a1b5d120b5ec53766984db01040fdcdaf83ae7",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-024-THM",
+      "path": "assets/collections/CTI-024-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-024/CTI-024-THM-2.png",
+      "git_blob_sha": "8ad059827a6f2a9a638bdb803e0fd927af6bbc8e",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-025-THM",
+      "path": "assets/collections/CTI-025-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-025/CTI-025-THM-2.png",
+      "git_blob_sha": "2c326e02d8aa677dd24a24e7901466587842c886",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-026-THM",
+      "path": "assets/collections/CTI-026-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-026/CTI-026-THM-2.png",
+      "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
+    },
+    {
+      "id": "CTI-LEG-027-THM",
+      "path": "assets/collections/CTI-027-THM-1.png",
+      "canonical_candidate": "assets/heritage/CTI-027/CTI-027-THM-2.png",
+      "git_blob_sha": "10dd9692f0ec49454a5ad86670a818d336b3e03b",
+      "status": "verified-duplicate-dependency-review",
+      "purpose": "Temporary copy pending reference audit"
     }
   ]
 }
