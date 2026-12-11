@@ -4512,6 +4512,57 @@
       "year": 2026,
       "volume": 56,
       "issue": 6
+    },
+    {
+      "id": "CTI-042-THM-1",
+      "collection": "CTI-042",
+      "title": "Founders and Charter Members Plaque — thumbnail",
+      "path": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+      "original_filename": "CTI-042-THM-1.png",
+      "source_reference": "Thumbnail derived from prepared plaque image",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "thumbnail"
+      ],
+      "notes": "800 × 600 archive thumbnail.",
+      "bytes": 317454,
+      "git_blob_sha": "d2678f822476edf78adb049466902d4217b857d1",
+      "status": "published"
+    },
+    {
+      "id": "CTI-043-ORG-1",
+      "collection": "CTI-043",
+      "title": "Past Presidents Plaque — original photograph",
+      "path": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
+      "original_filename": "cti-presidents-plaque.webp",
+      "source_reference": "User-supplied original photograph; PNG conversion",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-image"
+      ],
+      "notes": "Converted from WebP without additional lossy compression.",
+      "bytes": 817295,
+      "git_blob_sha": "69036ad42b8c817dd7a8aef8d543b51f8b886388",
+      "status": "published"
+    },
+    {
+      "id": "CTI-043-THM-1",
+      "collection": "CTI-043",
+      "title": "Past Presidents Plaque — thumbnail",
+      "path": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+      "original_filename": "CTI-043-THM-1.png",
+      "source_reference": "Thumbnail derived from prepared plaque image",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "thumbnail"
+      ],
+      "notes": "800 × 600 archive thumbnail.",
+      "bytes": 364694,
+      "git_blob_sha": "8bcc453dda9dba385e1671417f32f182682dd9f1",
+      "status": "published"
     }
   ]
 }
