@@ -3494,10 +3494,10 @@
           "url": "https://drive.google.com/file/d/1mOqeCP02e3OWJx5chQztTDtWYaqTeu1N/view?usp=drivesdk"
         }
       ],
-      "originalImage": "CTI-024-ORG-1.jpg",
+      "originalImage": "assets/heritage/CTI-024/CTI-024-ORG-1.jpg",
       "originalImageCaption": "Consolidated source image assembled from photographs of the October 11, 2012 newspaper article and its continuation; not an untouched single-page scan.",
       "originalCaptionCorrections": [],
-      "restoredImage": "CTI-024-ENH-1.png",
+      "restoredImage": "assets/heritage/CTI-024/CTI-024-ENH-1.png",
       "thumbnailImage": "assets/heritage/CTI-024/CTI-024-THM-1.png",
       "preservationStatus": "newspaper-source-photographs-preserved-in-drive",
       "imageVersions": [
@@ -4675,7 +4675,7 @@
       ],
       "publication": "Peabody Weekly News",
       "restoredImage": "CTI-008-ENH-1.png",
-      "thumbnailImage": "CTI-008-THM-1.png",
+      "thumbnailImage": "assets/heritage/CTI-008/CTI-008-THM-1.png",
       "thumbnailSpecification": {
         "width": 800,
         "height": 600,
