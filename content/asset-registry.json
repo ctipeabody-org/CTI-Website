@@ -2290,9 +2290,12 @@
       "original_filename": "CTI-BIO-016-PORTRAIT-AI-1.png",
       "git_blob_sha": "9a3198a9139b51ccfd78c8b20920895a99903708",
       "bytes": 1612998,
-      "status": "classification-required",
+      "status": "naming-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "AI-generated portrait",
+      "asset_family": "biographical",
+      "record_id": "CTI-BIO-016",
+      "asset_role": "AI"
     },
     {
       "id": "CTI-INV-0028",
@@ -2508,9 +2511,12 @@
       "original_filename": "CTI-001-THM-1.png",
       "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
       "bytes": 886948,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-001",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0045",
@@ -2518,9 +2524,12 @@
       "original_filename": "CTI-004-THM-1.png",
       "git_blob_sha": "55f8f958a2ba12e2d69e130199f20cb83c030110",
       "bytes": 881159,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-004",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0046",
@@ -2528,9 +2537,12 @@
       "original_filename": "CTI-007-THM-1.png",
       "git_blob_sha": "f3f799a33208f2ce4503f601b679f04f722c1df2",
       "bytes": 546850,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-007",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0047",
@@ -2538,9 +2550,12 @@
       "original_filename": "CTI-008-THM-1.png",
       "git_blob_sha": "850b28ea7381bdec933fb9e311e6d43b5cb53c9c",
       "bytes": 346545,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-008",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0048",
@@ -2548,9 +2563,12 @@
       "original_filename": "CTI-009-THM-1.png",
       "git_blob_sha": "6a0c60e92d8b94ac429882250aea313f38b86c42",
       "bytes": 777044,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-009",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0049",
@@ -2558,9 +2576,12 @@
       "original_filename": "CTI-010-THM-1.png",
       "git_blob_sha": "3509cce5aaec8541fd5d6d31eef3e735fa92924f",
       "bytes": 745229,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-010",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0050",
@@ -2568,9 +2589,12 @@
       "original_filename": "CTI-011-THM-1.png",
       "git_blob_sha": "b501458bd63e37e05687b103df0d295a976c8a4b",
       "bytes": 285874,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-011",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0051",
@@ -2578,9 +2602,12 @@
       "original_filename": "CTI-012-THM-1.png",
       "git_blob_sha": "ed83506c5442611dc300fa114698683f019c6d39",
       "bytes": 677498,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-012",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0052",
@@ -2588,9 +2615,12 @@
       "original_filename": "CTI-013-THM-1.png",
       "git_blob_sha": "db6c8e7390b393957cbe8a7034b39425c9dcd0df",
       "bytes": 893369,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-013",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0053",
@@ -2598,9 +2628,12 @@
       "original_filename": "CTI-014-THM-1.png",
       "git_blob_sha": "f3365168cca167e6d6da398601386fd6712510f9",
       "bytes": 656035,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-014",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0054",
@@ -2608,9 +2641,12 @@
       "original_filename": "CTI-015-THM-1.png",
       "git_blob_sha": "636ff2e099bda9aec72efcea91fe448ea6b759a4",
       "bytes": 721327,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-015",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0055",
@@ -2618,9 +2654,12 @@
       "original_filename": "CTI-016-THM-1.png",
       "git_blob_sha": "d96e124285fcd3d58f494bb18ee76dffaf194435",
       "bytes": 538496,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-016",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0056",
@@ -2628,9 +2667,12 @@
       "original_filename": "CTI-017-THM-1.png",
       "git_blob_sha": "5a9c534e3357b87646c8e5f76da2fc79c71c1669",
       "bytes": 800831,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-017",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0057",
@@ -2638,9 +2680,12 @@
       "original_filename": "CTI-021-THM-1.png",
       "git_blob_sha": "240de6d08bcb0867492d07ced0f0277d9a6c14fc",
       "bytes": 425611,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-021",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0058",
@@ -2648,9 +2693,12 @@
       "original_filename": "CTI-022-THM-1.png",
       "git_blob_sha": "ec1b6c50764cb41528cfb59a6d8dbbf5d418238f",
       "bytes": 524450,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-022",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0059",
@@ -2658,9 +2706,12 @@
       "original_filename": "CTI-023-THM-1.png",
       "git_blob_sha": "e1a1b5d120b5ec53766984db01040fdcdaf83ae7",
       "bytes": 411399,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-023",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0060",
@@ -2668,9 +2719,12 @@
       "original_filename": "CTI-024-THM-1.png",
       "git_blob_sha": "8ad059827a6f2a9a638bdb803e0fd927af6bbc8e",
       "bytes": 209896,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-024",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0061",
@@ -2678,9 +2732,12 @@
       "original_filename": "CTI-025-THM-1.png",
       "git_blob_sha": "2c326e02d8aa677dd24a24e7901466587842c886",
       "bytes": 553225,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-025",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0062",
@@ -2688,9 +2745,12 @@
       "original_filename": "CTI-026-THM-1.png",
       "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
       "bytes": 697535,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-026",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0063",
@@ -2698,9 +2758,12 @@
       "original_filename": "CTI-027-THM-1.png",
       "git_blob_sha": "10dd9692f0ec49454a5ad86670a818d336b3e03b",
       "bytes": 686593,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-027",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0064",
@@ -3709,9 +3772,12 @@
       "original_filename": "CTI-037-THUMB-1.png",
       "git_blob_sha": "c00dacd18a08e39d40b41bba63d604c6c55d8aba",
       "bytes": 700227,
-      "status": "classification-required",
+      "status": "naming-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Collection thumbnail",
+      "asset_family": "historical",
+      "record_id": "CTI-037",
+      "asset_role": "THM"
     },
     {
       "id": "CTI-INV-0142",
@@ -3957,9 +4023,13 @@
       "original_filename": "2020-vol50-issue1.pdf",
       "git_blob_sha": "70eba58771670e5688501250541ee909c7625765",
       "bytes": 183642,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0165",
@@ -3967,9 +4037,13 @@
       "original_filename": "2020-vol50-issue2.pdf",
       "git_blob_sha": "347a6e70e1fd13bd57d707284a5605cac4bf8e8e",
       "bytes": 183070,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0166",
@@ -3977,9 +4051,13 @@
       "original_filename": "2020-vol50-issue3.pdf",
       "git_blob_sha": "52ac8fd14a05359d207bfe9623b5dacfba23ef32",
       "bytes": 182048,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0167",
@@ -3987,9 +4065,13 @@
       "original_filename": "2020-vol50-issue4.pdf",
       "git_blob_sha": "a5b3a960bc52af141c73fe919cb2a19f246d5cd1",
       "bytes": 190942,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0168",
@@ -3997,9 +4079,13 @@
       "original_filename": "2020-vol50-issue5.pdf",
       "git_blob_sha": "e841a1454254eb338b91be7034bb767bd3ef928c",
       "bytes": 200366,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0169",
@@ -4007,9 +4093,13 @@
       "original_filename": "2020-vol50-issue6.pdf",
       "git_blob_sha": "8e21a947d4f92c40c4dfe1322f289df55daa838d",
       "bytes": 190417,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2020,
+      "volume": 50,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0170",
@@ -4017,9 +4107,13 @@
       "original_filename": "2021-vol51-issue1.pdf",
       "git_blob_sha": "b0c20e9c93394af5be4c5a329033f99a4c890201",
       "bytes": 175777,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0171",
@@ -4027,9 +4121,13 @@
       "original_filename": "2021-vol51-issue2.pdf",
       "git_blob_sha": "a0eea27caf78878717f1735a2203e7d8d22c0c4d",
       "bytes": 174142,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0172",
@@ -4037,9 +4135,13 @@
       "original_filename": "2021-vol51-issue3.pdf",
       "git_blob_sha": "c3f7e2fee74085c9644bf6ae24cb9fdf846bab6a",
       "bytes": 173760,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0173",
@@ -4047,9 +4149,13 @@
       "original_filename": "2021-vol51-issue4.pdf",
       "git_blob_sha": "edf2436efa2025bc7b81b2ec9f0e4f32f551d0d5",
       "bytes": 192297,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0174",
@@ -4057,9 +4163,13 @@
       "original_filename": "2021-vol51-issue5.pdf",
       "git_blob_sha": "5a445242e59c27e07f6f684cbd9a09359fa99849",
       "bytes": 201984,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0175",
@@ -4067,9 +4177,13 @@
       "original_filename": "2021-vol51-issue6.pdf",
       "git_blob_sha": "0504065666ce972c64ddc3ea06d150058a41ceec",
       "bytes": 703366,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2021,
+      "volume": 51,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0176",
@@ -4077,9 +4191,13 @@
       "original_filename": "2022-vol52-issue1.pdf",
       "git_blob_sha": "c1f2a8662de8f70c442ed51eda12beea74d705fe",
       "bytes": 701993,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0177",
@@ -4087,9 +4205,13 @@
       "original_filename": "2022-vol52-issue2.pdf",
       "git_blob_sha": "e8241b7c42d414823e83296047db322aa693ab67",
       "bytes": 545579,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0178",
@@ -4097,9 +4219,13 @@
       "original_filename": "2022-vol52-issue3.pdf",
       "git_blob_sha": "5af9f202dfc75523d8e00984bce92842017ef850",
       "bytes": 626293,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0179",
@@ -4107,9 +4233,13 @@
       "original_filename": "2022-vol52-issue4.pdf",
       "git_blob_sha": "ac020f1d7eee02a0e43eccbcb3bdb7fc4a0c6ed4",
       "bytes": 720876,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0180",
@@ -4117,9 +4247,13 @@
       "original_filename": "2022-vol52-issue5.pdf",
       "git_blob_sha": "0a93421f921be9e505c9af2dabd3a749cc0eae78",
       "bytes": 662283,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0181",
@@ -4127,9 +4261,13 @@
       "original_filename": "2022-vol52-issue6.pdf",
       "git_blob_sha": "9681f81dcf5ace5b110b035252dc9bfe0274e3e9",
       "bytes": 711178,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2022,
+      "volume": 52,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0182",
@@ -4137,9 +4275,13 @@
       "original_filename": "2023-vol53-issue1.pdf",
       "git_blob_sha": "a3c4358a3124ce0e43570311b8b78e24bc831edf",
       "bytes": 677461,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0183",
@@ -4147,9 +4289,13 @@
       "original_filename": "2023-vol53-issue2.pdf",
       "git_blob_sha": "3f219150045bbdd67dd12aed63ed64b21b6d9242",
       "bytes": 688221,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0184",
@@ -4157,9 +4303,13 @@
       "original_filename": "2023-vol53-issue3.pdf",
       "git_blob_sha": "c098befd1b159f1360b0bf6403f0f1a4b2cbfc46",
       "bytes": 567096,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0185",
@@ -4167,9 +4317,13 @@
       "original_filename": "2023-vol53-issue4.pdf",
       "git_blob_sha": "9c66b4d4389d8501d715a3806ca1b47bdc3a8ade",
       "bytes": 651132,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0186",
@@ -4177,9 +4331,13 @@
       "original_filename": "2023-vol53-issue5.pdf",
       "git_blob_sha": "326fdeea9f1a4c029e64e0bab8374f46ed6036a1",
       "bytes": 761444,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0187",
@@ -4187,9 +4345,13 @@
       "original_filename": "2023-vol53-issue6.pdf",
       "git_blob_sha": "705570bb756bd0d1899aec8fda2bc82eb0d4b48d",
       "bytes": 560214,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2023,
+      "volume": 53,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0188",
@@ -4197,9 +4359,13 @@
       "original_filename": "2024-vol54-issue1.pdf",
       "git_blob_sha": "d99b55e86dc04f2bf506da087c65ec41352a2e62",
       "bytes": 614897,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0189",
@@ -4207,9 +4373,13 @@
       "original_filename": "2024-vol54-issue2.pdf",
       "git_blob_sha": "ef4a49941f5828115a94d13759f3a25feb1ca2e4",
       "bytes": 745380,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0190",
@@ -4217,9 +4387,13 @@
       "original_filename": "2024-vol54-issue3.pdf",
       "git_blob_sha": "26e73814bb378222d96ae3c1342f9c6cf529ca59",
       "bytes": 586843,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0191",
@@ -4227,9 +4401,13 @@
       "original_filename": "2024-vol54-issue4.pdf",
       "git_blob_sha": "b71f60e88dc9b079daaca6e0a76110ce0144ed6f",
       "bytes": 648876,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0192",
@@ -4237,9 +4415,13 @@
       "original_filename": "2024-vol54-issue5.pdf",
       "git_blob_sha": "185aa638bc2238b9fb51b96d8f86267528308269",
       "bytes": 723482,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0193",
@@ -4247,9 +4429,13 @@
       "original_filename": "2024-vol54-issue6.pdf",
       "git_blob_sha": "1419ae00a4d88f62808541f908dd4ca9823331f5",
       "bytes": 563704,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2024,
+      "volume": 54,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0194",
@@ -4257,9 +4443,13 @@
       "original_filename": "2025-vol55-issue1.pdf",
       "git_blob_sha": "f540669febf143cfec9f8a91ec184eb3504d1bc5",
       "bytes": 608879,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0195",
@@ -4267,9 +4457,13 @@
       "original_filename": "2025-vol55-issue2.pdf",
       "git_blob_sha": "ce667886aa7ef6eba4a664cf2a15aa9b4ad76304",
       "bytes": 215427,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0196",
@@ -4277,9 +4471,13 @@
       "original_filename": "2025-vol55-issue3.pdf",
       "git_blob_sha": "41b7687e6cf9bd2688149f9742ca821a9901697c",
       "bytes": 550439,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0197",
@@ -4287,9 +4485,13 @@
       "original_filename": "2025-vol55-issue4.pdf",
       "git_blob_sha": "b37a1ecf2943fa99f765ce6891cff7790f54be1c",
       "bytes": 641750,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0198",
@@ -4297,9 +4499,13 @@
       "original_filename": "2025-vol55-issue5.pdf",
       "git_blob_sha": "9510199b41403296743c161c8e657c8e0633f62c",
       "bytes": 730835,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0199",
@@ -4307,9 +4513,13 @@
       "original_filename": "2025-vol55-issue6.pdf",
       "git_blob_sha": "c4f1fc5331227d9f8893206182d7f9ebb7230d1b",
       "bytes": 580935,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2025,
+      "volume": 55,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0200",
@@ -4317,9 +4527,13 @@
       "original_filename": "2026-vol56-issue1.pdf",
       "git_blob_sha": "5435323eb2673b83143cceda299ce3ac8fbc7c4a",
       "bytes": 614295,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 1
     },
     {
       "id": "CTI-INV-0201",
@@ -4327,9 +4541,13 @@
       "original_filename": "2026-vol56-issue2.pdf",
       "git_blob_sha": "da15402b23f39d93c8cac6bda7b29954718dc05d",
       "bytes": 868836,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 2
     },
     {
       "id": "CTI-INV-0202",
@@ -4337,9 +4555,13 @@
       "original_filename": "2026-vol56-issue3.pdf",
       "git_blob_sha": "dc38b296338b075bd75adb8284f9685a256b6319",
       "bytes": 573265,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 3
     },
     {
       "id": "CTI-INV-0203",
@@ -4347,9 +4569,13 @@
       "original_filename": "2026-vol56-issue4.pdf",
       "git_blob_sha": "1653b42cbd6f2a98a991b0e746ee8ce57db45bd4",
       "bytes": 639002,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 4
     },
     {
       "id": "CTI-INV-0204",
@@ -4357,9 +4583,13 @@
       "original_filename": "2026-vol56-issue5.pdf",
       "git_blob_sha": "17ddcd1733dd5ede3b745c7480f481f096013a76",
       "bytes": 659242,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 5
     },
     {
       "id": "CTI-INV-0205",
@@ -4367,9 +4597,13 @@
       "original_filename": "2026-vol56-issue6.pdf",
       "git_blob_sha": "c4ef04ba8e21a4340ed1963bce23f3b674647b2c",
       "bytes": 578127,
-      "status": "classification-required",
+      "status": "classified-dependency-review",
       "canonical_candidate": null,
-      "purpose": null
+      "purpose": "Newsletter issue PDF",
+      "asset_family": "newsletter",
+      "year": 2026,
+      "volume": 56,
+      "issue": 6
     },
     {
       "id": "CTI-INV-0206",
