@@ -1476,7 +1476,7 @@
       "originalImage": "assets/heritage/CTI-013/CTI-013-ORG-1.jpg",
       "originalImageCaption": null,
       "originalCaptionCorrections": [],
-      "restoredImage": "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
+      "restoredImage": "assets/heritage/CTI-013/CTI-013-ENH-1.png",
       "thumbnailImage": "assets/heritage/CTI-013/CTI-013-THM-1.png",
       "preservationStatus": "complete-pending-upload",
       "imageVersions": [
@@ -1488,7 +1488,7 @@
         {
           "type": "ENH",
           "version": 1,
-          "path": "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png"
+          "path": "assets/heritage/CTI-013/CTI-013-ENH-1.png"
         },
         {
           "type": "COL",
@@ -1519,13 +1519,13 @@
           "assets/heritage/CTI-013/CTI-013-ORG-1.jpg"
         ],
         "presentationFiles": [
-          "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
+          "assets/heritage/CTI-013/CTI-013-ENH-1.png",
           "assets/heritage/CTI-013/CTI-013-COL-1.png",
           "assets/heritage/CTI-013/CTI-013-THM-1.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-013/CTI-013-ORG-1.jpg",
-          "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png",
+          "assets/heritage/CTI-013/CTI-013-ENH-1.png",
           "assets/heritage/CTI-013/CTI-013-COL-1.png",
           "assets/heritage/CTI-013/CTI-013-THM-1.png"
         ],
@@ -1547,7 +1547,7 @@
         },
         {
           "type": "black-and-white restoration",
-          "path": "assets/images/archives/cti-ladies-auxiliary-officers-restored-bw.png"
+          "path": "assets/heritage/CTI-013/CTI-013-ENH-1.png"
         },
         {
           "type": "colorized interpretation",
@@ -1629,8 +1629,8 @@
       "citation": "Salem News, October 3, 1972, “Synagogue celebrates its 50th anniversary” (article attribution as recorded; byline not verified).",
       "attribution": "Salem News (newspaper article); Congregation Tifereth Israel (anniversary ticket).",
       "transcript": "October 3, 1972\n\nPEABODY — In 1911, a small band of Jews came to this area from Turkey.\n\nThese people, who traced their lineage back to pre-Christian Spain, formed the original congregation of Tifereth Israel, on Pierpont St., which celebrates its 50th anniversary this past weekend.\n\nSpecial synagogue services included memorial prayers for Mrs. Vickie Freedman, recently deceased president of the synagogue Women's Auxiliary. Also held was installation of officers. Installed were: President, Joseph Gibely II; vice president, Isaac Hasday; secretary, Victor Havian, and treasurer, Jack Yonis.\n\nA dinner-dance was held Sunday to culminate the weekend festivities.\n\nCongregants of the Tifereth Israel Synagogue are descended from Spanish (Sephardic) Jews who lived in that country prior to the fall of Jerusalem in 70 B.C. There they flourished and numbered among them physicians, bankers, skilled artisans and the greatest of Jewish scholars. The Spanish Inquisition (about the time of the discovery of America) saw the Jews dispersed throughout western Europe and Palestine.\n\nThe ancestors of the Peabody Congregation traveled to Turkey, where they took their places among the workers of that community.\n\nThe lure of America gripped the Sephardic Jew of Turkey and in 1911 the first of their number, Leon Eskenas and Myer Benater arrived in this area where they were soon joined by their wives Rebecca Eskenas and Regine Benater.\n\nShortly thereafter, the Gibely, Eskenazi, Yonis, Hasday, Leon, Havian, Pernitchi, Savy, Fermon and Erera families arrived and from this small group the sephardic synagogue, Congregation Tifereth Israel of Peabody and Salem emerged. (This synagogue is the only sephardic congregation north of Rhode Island.)\n\nThe Sephardic Jews have retained many of the customs acquired during the years their ancestors spent in Spain and the congregants speak a fluent “Ladino” (Spanish) despite the fact that not one of their number has set foot on the Spanish mainland in almost 5 centuries.\n\nTifereth Israel has never numbered more than 35 adult male members, although this number has remained constant and active in the 50 years since the congregation's inception. With the exception of the Leon, Erera and Menater families, whose descendants have moved out of the Salem-Peabody area, the children and grand-children of the congregation founders still remain active members of the synagogue.\n\nOf the original group who arrived here in 1911, only Rebecca Eskenas is alive today. She is living in retirement in Florida.\n\nTranscription status: Verified against original newspaper clipping · Approved for publication",
-      "indexImage": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
-      "archiveImage": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
+      "indexImage": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
+      "archiveImage": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
       "pdf": null,
       "sourcePage": "press-1972-golden-anniversary.html",
       "originalFilenames": [
@@ -1667,7 +1667,7 @@
           "type": "THM",
           "version": 1,
           "path": "assets/heritage/CTI-014/CTI-014-THM-2.png",
-          "derivedFrom": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
+          "derivedFrom": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
           "method": "full-image contain with softened background"
         },
         {
@@ -1687,7 +1687,7 @@
         "orientation": "landscape",
         "background": "ticket-fills-frame"
       },
-      "existingImageCandidate": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
+      "existingImageCandidate": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
       "thumbnailStatus": "revised-landscape-800x600-staged-in-drive",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "assetInventory": {
@@ -1740,7 +1740,7 @@
         {
           "role": "supporting-artifact",
           "kind": "anniversary-ticket",
-          "path": "assets/images/anniversaries/cti-1972-golden-anniversary-ticket-retouched.png",
+          "path": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
           "verified": "referenced-in-repository-database; file-content-not-independently-inspected"
         },
         {
@@ -2034,8 +2034,8 @@
       "citation": "Joseph Gibely, address, March 1, 1979; Jewish Community of Peabody Records I-581, Box 1, Folder 15, images 012–023",
       "attribution": "Joseph Gibely address, March 1, 1979; photograph from Jewish Community of Peabody Records I-581, Box 1, Folder 15 (Jewish Heritage Center).",
       "transcript": "Edited for reading from Joseph Gibely’s March 1, 1979 typescript. Capitalization, punctuation, obvious scan errors, and paragraph structure have been normalized, with minimal reconstruction where the scan reading was unclear. The wording and substance have otherwise been kept as close to the original as possible. For the original document, view the complete 12-page archival PDF.\n\n' march 1, 1979 wax ' ag peed. Cnseeae *\" president gass, officers and members of the, north shore, Jewish\n\nHistorical society, invited guests -- And friends -~ shalom!\n\nAnd I might add, salud, mazal bueno que topas, no solamente este dia,\n\nPero cada dia, stempre. (english translation) greetings: may good\n\nFortune follow you, not only this day, but every day — always.\n\nLadies and gentlemen, I'm Joe Gibely, president of the congregation\n\nTifereth Israel (Sephardic), our house of worship is located in peabody\n\nAnd our congregants are from the entire north shore. Congregation\n\nTifereth Israel was founded feb, 15, 1922 and 7 years ago we celebrated\n\nOur golden anniversary.\n\nSome of the most asked questions about our small but extremely close\n\nGroup are: who are the Sephardic Jews? Where did they come from?\n\nHow did they get here? Before answering these questions, I think it's\n\nImportant that we know the meaning of the terms \"Inquisition\" and\n\n\"Marranos\" -- Terms that we Sephardic Jews are closely associated with.\n\nInquisition\n\nIn 1464, at the concordat of medina del campo, Spain, it was decided\n\nTo establish an inquiry into the conduct of the new christians. In\n\n1478 after some conversos (converts or Jews turned christians or Marranos)\n\nWere found celebrating a Passover ceremony, three persons were empowered\n\nBy the church with complete jurisdiction over heretics. This constituted\n\nThe formal establishment of the Inquisition. Matters began to move .\n\nForward in 1480. :\n\nThe city of Seville was one of the main centers of conversos under\n\nThe leadership of Diego de Susan, a wealthy merchant, “the new christians\n\n| decided to resist the Inquisition. But the beautiful daughter of diego disclosed the secret to her christian lover, who thereupon revealed it . To the inquisitors, with a positive weapon in their hands the inquisitors a now moved against the conversos of Seville, wealthy and honorable citizens were arrested, tried and condemned to death, early in 1481 the first auto da fe took place in Seville, six men and women were burned alive, on the second occasion diego himself was executed. A permanent pyre was now constructed just outside the city walls for the executions by burning. Many Marranos fled to neighboring territories, but were remanded by the nobility at the urging of the authorities. Their property was confiscated, most of the proceeds going to the crown. The public burning of secret Jews continued with regularity and soon became popular spectacles. At each of these public judgements the sentences of the accused were pronounced and punishment - Which included flogging, imprisonment, banishment, or death by burning -- Was carried out. The promise of free pardon for full confession encouraged widespread denunciation. Jews, particularly former synagogue officials, were enlisted at pain of excommunication to expose all they knew. At least 2000 of these “spectacles” took place in the peninsula and its dependencies and in all some 400,000 persons were tried by the Inquisition in Spain and Portugal during the three and a half centuries of its existence: of these about 30,000 were put to death, it was not until the eighteenth century that the activity of the Inquisition began to diminish, and by that time it had done its work so effectively that victims were difficult to find. The institution of Inquisition was finally abolished in 1834, ————— Marranos ordinary laymen associate the word \"Inquisition\" to events occuring in Spain and Portugal in the late 1400's, but in reality there were other\n\nSuch tragedies where the Jews either had to embrace another religion or\n\nBe driven out, or even killed. At the close of the 13th century,\n\nAngevin rulers in naples forcibly converted Jews who under the name of\n\n3 “neofiti\" had retained a crypto-Jewish existence for over three centuries.\n\nTheir secret fidelity to Judaism was one reason for the establishment of\n\nAn Inquisition in naples in the sixteenth century, there were similar\n\nCases in the Moslem world: for instance the daggatun of the sahara. It\n\nis known that in Spain there were cases of crypto-Judaism in roman times.\n\nOutwardly, these Marranos, as they were known in Spanish were christians;\n\nInwardly they were Jews, their disbelief in the dogmas of the church was\n\nNotorious. They kept traditional Jewish ceremonies; some would eat only\n\nKosher meat; usually they married exclusively among themselves; they\n\nConsorted with ex-coreligionists and sometimes furtively attended synagogue.\n\nWorst of all in the eyes of the church, they transmitted their disbelief to\n\nTheir children.\n\nWith the removal of religious disabilities upon conversion, all walks of\n\nLife became officially open to the Marranos, in Spain, they were in every\n\nProfession; law, government, the army, the universities, the church\n\nItself, in time they all but dominated Spanish life, within a few\n\nGenerations almost every aristocratic family had some Jewish blood in it.\n\nThe revival of vernacular literature at the court of Juan II in aragon\n\nWas in large part due to the genius of persons of Jewish blood, fernando\n\nDe rojas considered one of the great classical writers of the Spanish\n\nTongue was of Jewish descent. Such persons were usually called \"new\n\nChristians\" to distinguish them from those who were born christians.\n\nPopularly they were known as \"Marranos\" -- An old Spanish term dating to\n\n‘we early middle ages and meaning \"swine\", the term expresses all the\n\nContempt which the ordinary spaniard felt for the insincere neophytes\n\nBy whom he had rapidly become surrounded.\n\n‘thus, despite the elements, of syncretism that crept into their observance,\n\nThe Marranos held on fiercely to the faith of their fathers -- Or that\n\nPart of it which they were able to remember and reconstruct. Without\n\n4+ sooks, wrtuour schools, without leadership, and above all in constant\n\nDanger of being discovered, they held on--a t what cost it is impossible\n\nTo compute but to what end it would be blasphemy to question, ————\n\nWs, the Sephardic Jews of the congriation tifereth Israel, also known\n\nAs spaniols, are Jews of Spanish descent, a term applied especially to\n\nThe descendants of the exiles and refugees from Spain and Portugal. T\n\nCannot, with accuracy, tell you in what year our ancestors were forced to\n\nFlee Spain, because large scale migration of Spanish Jews commenced with\n\n‘the massacres and persecutions of 1391, which was followed by forcible\n\nMass conversions in 1412 to 1415, them. Of course, we had the total\n\nExpulsion of Spanish jewry in 1492, followed by parallel action in Portugal\n\nIn 1497, at this point in history there was an overflow of Jewish migration\n\nInto all parts of the ottoman empire (including north africa and asia minor)\n\nAnd also to italy. Other groups established communities in germany,\n\nDenmark, holland, england, austria and hungary. Outstanding centers of\n\nSephardic influence were Constantinople, now called Istanbul, Salonica,\n\n(Greece), Jerusalem and saped in Palestine, now Israel: Cairo, in Egypt,\n\nAnd Venice, Amsterdam, Bordeaux and London, in western europe. It 1s\n\nProbably safe to say our ancestors fled Spain in the late 1400's and\n\nSettled in Constantinople (nee Istanbul) where they remained for\n\nApproximately 500 years.\n\nStarting in 1911 and in quick order thereafter Leon Eskenas, Myer Benater,\n\nTheir wives Rebecca and Regina, and the following families----gibely,\n\nEskenazi, yonis, hasday, leon, havian, pernitchi, savy, fermon and erera\n\nMigrated to the United States and settled in the salem-peabody area. From\n\nThis small beginning emerged the present community known as the\n\nCongregation Tifereth Israel.\n\nI think one of the most amazing things that we Sephardic Jews possess 1s\n\nSour lapino, in all parts of the world we have retained tenaciously\n\nOur own Spanish (or Portuguese) idiom, Ladino, as the language of\n\nSpeech and as a literary medium, secondary to Hebrew, unlike yiddish,\n\nLadino is a close replica of the native language, in this case castilian.\n\nThroughout their wanderings, the Spanish Jews and their descendants never\n\nLost their consciousness of aristocracy. The sufferings of the exile and\n\n‘the tragic experiences of the Marranos did not break their spirit.\n\nOur parents, when they lived in Turkey, spoke five or six languages\n\nFluently because of the cosmopolitan makeup of the community. In constan-\n\nTinople you would have a Greek section, a Syrian section, an Armenian\n\nSection and so on. In addition to turkish (the country of origin) the\n\nDominant language spoken in the home and in the synagogue was Ladino\n\n(which can best be described as a mixed-up Spanish with a mixture of\n\nTurkish, Greek, and english plus a lot of improvisations) to wit: first\n\nSome turkish--in our Ladino we refer to the word \"store\" (shop or selling\n\nEstablishment)---as \"bacal\" when in reality, those of you who understand\n\nSpanish know that \"tienda\" or \"botega can be properly used. Lamb chops\n\nAre called \"breezolas\" instead of \"\\chuletas de cordero\".\n\nA popular exclamation among moslems is \"mashallah\" (whatever god (allah)\n\n18 used by us to indicate approval.\n\nAn example of Greek in our Ladino 18 the word for stringbeans-~\"pasulas”\n\nWhen 17 should be \"habichuelas verde\"; stuffed grape leaves is \"yaprakas\"\n\nWhen it should be \"hojas de uva henchiras\", there are of course different\n\nDialects where you can use more than one word to express another. A\n\nCouple of examples that come towhe are: for \"dollars\" we can use \"pesos\"\n\nOr \"dolares\": for \"doctor\" we can use \"medico\" or \"dgktor\" . Red can be\n\n6 either \"rojo\" or \"colorado\". As for improvisations dig the following: our parents when they came to this country from Turkey heard the word pix\", \"pix\", of course to be used in the same sense as the word repatr. 50 the spaniols added an a to fix so that it became \"fixa\", now to say “pix the car\" we came up with \"fika el caro or automovil. The proper\n\n\\jonp for repair or fix is \"arreglar\", another one we Sephardim made up is for the word \"watch\" ---for bxample: watch out! We conveniently added “bam to. Tt so that tt became \"watchea\". The real Spanish for “watch”\n\nOr look after or take care of 1s cuidar. For the word \"ash tray\" we say “chenee de cigaros\" which literally means \"dish of or \"for cigarettes\", when the castilian or old Spanish word for ash tray is cenicero. ——— When the Mohammedans, who were more liberal than the christian princes, ruled Spain they frequently appointed Jews as ministers, ambassadors,\n\n& tax collectors, or court physicians. Hasdei Ibn Shaprut born 915-died 990 was vizter under caliph abd-al-rahman ii of cordova, sitting in our audience here tonight is a Sephardic Jew by the same name of hasday. His full name is Isaac Hasday and he 1s the vice-president of our congregation. In christian Spain, the apostate caulus de santa maria (originally \"Solomon Halevi\", (born 1951 died 1435) became privy councillor to king henry iit of castile, a long time member of our congregation, now deceased, had practically the same name \"Solomon Levy\". In Greece many\n\n* Sephardic Jews became ministers: one of them was called m, bessantchi.\n\nBessantcht was my mother's maiden name. In the late 1800's behor ashkenazi effendi was a deputy in Turkey. One of our members 1s joshua\n\nAa bskenaze. Another deputy elected in 1908 was Emanuel Carasso. I have a\n\nBrother-in-law by the same surname carasso, I can't say for sure, but it's possible we are direct descendants of these famous and highly respected Jews of yesteryear, —————\n\nSephardic Judaism, which was and still is, in many congregations throughout the United States, orthodox must be described by me, in regards to our congregation, tifereth Israel, a mixture of orthodox and reform, the most solemn portions of our prayers are retained with very little exclusions. This is true of all the major holidays. Even our meldathos (Yahrzeits) have no short-cuts, it's a full 25 to 30 minute service. The major changes that have occurred over the years includes {the custom of offerings at the altar during the High Holidays which are now recited in english and Spanish and most of the prayers for all holidays and yahrzeyts are recited both in Hebrew and english which enables every member of our congregation to fully understand every part of the service. Ws donan aspect of ur srey ea 2e during the High Holidays involves the auctioning of wrravoths) prior to the cerewonies related 10 the removal of the Torah scrolls from the ark, I, as the sexton, averiow tue following urravoris: \\y , .\n\nx. nquaito pun por ta penrnanen (Et of an sa oor eovnees)\n\n(what 1s offered) to open the doors of the ark. 2, \"quant dun por el Sefer reeshon? (what 18 offered) 10 carry the first Sefer Torah. 3. \"quanto dun por el Sefer shenee?\" (what 18 offered) to carry the second Sefer Torah.\n\n4.  \"quanto dun por meter los rimonim?\"\n\n(what 18 offered) to place the ornamental silver bells on the Sefer Torah.\n\n5. \"quanto dun por la. Hakamah?\"\n\n(what is offered) to lift the opened Torah scroll and turn it around so\n\n6. \"quanto dun para azer la gelilah?\"\n\nOt (what is offered) to remove the bells, band” and cloak of the Sefer Torah. 7. “quanto dun por meldar la. Haftarah?\" (what is offered) to read the Haftarah, (a prayer for a departed relative, ) —_—————\n\nAs you know, it is considered a great honor to be called to the Sefer during the High Holidays, and in most synagogues and temples only a select few are so honored, but in our Congregation Tifereth Israel, all adult males are honored by being called to the Sefer. There are two unique things that happen when a designated congregant 1s called, the moment his name ts called all his younger relatives rise and rematn standing while he recites his blessings before and after the Torah 1s read, this shows respect for someone older than you. Also as he makes his way to the reader's desk other worshippers call our to han bekfo \"bekhavod\", or, \"in honor\", ——————__\n\nOn the anniversary of the death of an immediate relative the\n\nSurviving relatives observe the \"meldatho\", or reading,or the yaiir7eit, family and friends are invited to attend. After the services the hostess and other women pass around plates of food for the guests, these would include such things as raisins, hard-boiled eggs, imported kaseri cheese, black olives, rolls and whiskey, ———\n\nThere are two things that have occurred in my lifetime that has\n\nMade me happy, I'm happy because whether you are a Jew in europe,\n\nAfrica, America, anywhere, the pronunciation of Hebrew has been\n\nUnified. Were, and all future generations, will be chanting\n\nhone\n\nanooct ar 2° mins atso ractanes THE 25,000 ratasins, (stack seus\n\nOf enttopta,) probably the oldest Jewish community in existence, who's way\n\nOf life still retain the pastoral qualtty of biblical, days, I'm happy\n\nAlso because of the creation of the state of Israel in 1943, t don't\n\n[illegible] {wove to tell you why-—r°w sure you all feel he ske yovtn\n\n‘the first Jewish artist was Myer Myers, a silversmith, who was born\n\nin New York in 1723. (Sephardic) heamples of his work may be seen museums, synagogues, churches, and private collections. All his objects, exquisite chanukah lamps, spice boxes, and ceremonial objects carry his trademark mua,\n\n~ ‘the first Jewish school, called yeshivah minhat areb was established in 1728 in New York, (Sephardic)\n\n\\ the first Jewish soldier 10 serve in the armed forces of the north American lands was the \"Marrano\" hernando alonso who fought under cortez in the early 1500's. He died in 1528.\n\n~ the first Jewish intercolonial furrier was hyman levy - 1760 (Sephardic).\n\nOne of his employees was john jacob astor, ancestor of the fawous astors of today. “the oldest synagogue building in America still in existence is the ‘tour synagogue, which was built in 1769 in Newport, r.t, (Sephardic). Nie first Jewish club in the United States organized in 1761 was founded in Newport, r.I, this soctal club was organized by the Sephardic merchants.\n\nRie frrst Jewish merchant prince of the United States 1767 was Aaron Lopez (a Sephardic Jew) who owned in whole or in part thirty trans- Atlantic ships and over one hundred coastwise vessels.\n\nThe first American born Jewish clergyman was the reverend Gershom Mendez Seixas, this Sephardic man was born in New York in 1745 and became a rabbi in 1768, of the congregation shearith Israel.\n\n1° ~ que first Jew in America to give his life for his country was s Francis Salvador who was killed in 1776, (keowee river, south : carolina) two years prior to his death salvador was elected to the . General. Assembly of South Carolina, the first Jew in American history. And probably the first Jew in the modern world to serve as an elective\n\n“officer. He was a Sephardic Jew.\n\n‘“~ the first Jewish major was Benjamin Nones of the continental army in, 1780, this Sephardic officer commanded a battalion of four hundred men, fancifully called the “Hebrew legion\", either because of its commander or on account of the large number of Jewish enlistees. ‘\n\nThe first Jew to found a settlement in the United States was Aaron Levy. (Sephardic) it happened on oct. 5, 1786 and the town is aaronsberg, Pennsylvania.\n\nJ) tue inst jew1st bookdealer in America in 1791 was Benjamin Gomez,\n\nA Sephardic, whose father was luiz gomez, one of New York's principal merchants.\n\nWwe ernst compen nolltng mill, named the soho copper mill was built by Harmon Hendricks in belleville, New Jersey in 1812, this Sephardic owned business survived for 127 years, when in 1939 the plant was purchased by the andrew jergens co,\n\n~ the first Jewish dentist was dr. Benjamin a, rodriguez of charleston, South Carolina in 1832. Yes, he was a Sephardic Jew. Throughout his career dr. Rodriguez was often called upon as lecturer before important dental societies and his outstanding work was quoted in standard’ textbooks on dental surgery.\n\n_ the first Jewish philanthropist in the United States was Judah Touro son of rabbi isaac touro, the first minister of the Newport congregation.\n\n-10- In slode the! Beet to\" this andrenihy ebsyrtable yj, 2870 unre stares cuatkn 118 o1-ceerenal (300 yen. . Also 1n 1976 the city of salem celebrated its 350th birthday and the a first Jewish police officer in its history is Morris Gibeley. A ba\n\n1, Sephardic Jew who recently retired after 35 years service. The .\n\nCongregation Tifereth Israel is extremely proud of morris because © we 18 a wewper of oun concnecarror. 5 nex fo: remtntalar hadic\n\nThis extremely charitable Sephardic Jew died in 1854 at the age of 79.\n\nNe built the first free public library in New Orleans witch was the\n\nFirst free public library in the world; founded the touro infirmary,\n\nOne of the south's best hospitals: and erected the shakespeare alms\n\n| house for the poor. | the touro synagogue and touno street ali. Perdetuate h his name in, New Orleans, in his will he left from $2900, to $5000\n\nTo every synagogue in America then in existence, nenrew schools, hospit\n\nAnd relief societies in America and Palestine were also left a share of\n\nHis great fortune, he iad also donated a church building to anew\n\n~ remember ladies and gentlemen, the minor differences which we\n\nPractice and observe, and this includes all Jews, be they Sephardim,\n\nAshkenazim, orthodox, conservative, reform, or whatever, are in reality\n\nWat unite us in a strength that cannot be put into words, it's an\n\nInner feeling, —————————\n\nPresident gass: on behalf of the congregation tifereti Israel, 1 would like to present to you and the north shore Jewish historical\n\n| society these two Sephardic prayer books. They jillustrate what 1 | like to call the past and the present, the old book was printed in I years old. The new book 1s printed in New York and ts in english as\n\n, well as Hebrew and it is a current edition, ———————~\n\nIn closing---Diego Rivera, mexico's greatest artist and one of the world's outstanding painters, upon discovering that his paternal\n\nI grandmother ines acosta was Jewish promptly wrote a letter to the\n\nMecioo-crty bina aram, inshis letter pated oct. 23, 1942, he considered it: quote “an honor to have Jewish blood in his veins, because the Jews, in proportion to their number, have contributed intellectually more than any other ethnographte group toward the intellectually hore tian any onier ethnographic ho? Oe\n\n- Construction of wiat ts actually called civilization end quote, . An, why is this statement from Diego Rivera so important? My does it\n\n1 1 make us Jews so proum? Difgo. Rivera was a christian —~——-_ : on behalf of the Congregation Tifereth Israel I want to thank the\n\n“officers and members of the North Shore Jewish Historical Society for\n\nInviting me here .this evening to talk about our little Sephardic \"shule\"\n\nAnd to tell you something about its history, its members, its customs and\n\nITS FooD. .\n\nSpeaking of food the ladies auxiliary of our congregation welcomes\n\nYou to the table @n my left, try some spinach pte.” stuffed grape vine\n\nLeaves and some of the other Sephardic delicacies. T know you will enjoy\n\nThem.\n\nLadies and gentlemen for your considerate attention, “muchas gracias, thank you, I . 4 j",
-      "indexImage": "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
-      "archiveImage": "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
+      "indexImage": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
+      "archiveImage": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
       "pdf": "assets/archive/originals/cti-1979-joseph-gibely-address.pdf",
       "sourcePage": "archives/archive-1979-joseph-gibely-address.html",
       "originalFilenames": [
@@ -2083,7 +2083,7 @@
           "type": "THM",
           "version": 1,
           "path": "assets/heritage/CTI-016/CTI-016-THM-1.png",
-          "derivedFrom": "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
+          "derivedFrom": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
           "method": "full-image contain with softened background"
         }
       ],
@@ -2095,7 +2095,7 @@
         "background": "appropriate neutral or complementary",
         "retouched": true
       },
-      "existingImageCandidate": "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
+      "existingImageCandidate": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
       "associatedSourceDocument": {
         "path": "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
         "type": "image/jpeg",
@@ -2113,12 +2113,12 @@
           "assets/archive/originals/cti-1979-gibely-address-original-page.jpg"
         ],
         "presentationFiles": [
-          "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
+          "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
           "assets/heritage/CTI-016/CTI-016-THM-2.png"
         ],
         "fileReferences": [
           "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
-          "assets/images/leadership/Warm Vintage Portrait of an Older Gentleman.png",
+          "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
           "assets/heritage/CTI-016/CTI-016-THM-2.png"
         ],
         "sourceVerification": "repository-file-present; archival-original status and printed caption require human verification",
@@ -3051,8 +3051,8 @@
       "citation": "May 18, 1997; Honoring the Past — Planning the Future",
       "attribution": "",
       "transcript": "75th Anniversary Program\n\nCongregation Tifereth Israel celebrated its 75th anniversary on May 18, 1997 under the theme “Honoring the Past — Planning the Future.”\n\nCharter Members\n\nLeon Eskenas\nNissim Eskenazi\nMorris Gibely\nRobert Hasday\nJoseph Havian\nDavid Leon\nJoseph Pernitchi\n\nCongregation Presidents\n\n1922–1940 — Leon Eskenas\n1940–1943 — Victor Eskenas\n1943–1945 — David Fermon\n1945–1955 — William Behar\n1955–1972 — Joseph Gibely, I\n1972–Present — Joseph Gibely, II\n\nLadies Auxiliary Presidents\n\nSeptember, 1954–November, 1964 — Gertie Gibely\nNovember, 1964–September, 1972 — Vickie Freedman\nSeptember, 1972–September, 1974 — Ida Polonsky\nSeptember, 1974–September, 1976 — Norma Mazur\nSeptember, 1976–June, 1982 — Myrna Schlesinger\nJune, 1982–September, 1987 — Millie Becker\nSeptember, 1987–September, 1995 — Rose Harsfield\nSeptember, 1995–Present — Joanne Pressman\n\nReligious Leaders\n\n1922–1956 — Joseph Havian\n1956–1988 — Leo Gibely\n1960–1969 — Michael Faro\n1971–1982 — Lenny Stein\n1972–Present — Joseph Gibely, II\n1982–Present — Rabbi Dov B. & Barbara D. Pikelny\n1983–Present — Thomas Bloom\n1988–1993 — Maurice Arieli\n1990–Present — Joanne Pressman\n1995–Present — Benjamin Behar\n\nProgram\n\nWelcome — Joseph Gibely, II, Congregation President\nGreetings from the City of Peabody — Mayor Peter Torigian\nBlessing — Rabbi Dov B. Pikelny\nDinner\nCandle Lighting — Representatives of Charter Members\n“From Here to ?” — Rabbi Dov B. Pikelny\nPresentation — Joanne Pressman, Auxiliary President\n\nCongregation Tifereth Israel Timeline — Do You Remember?\n\n02/15/22 — Chartered\n1957 — Purchased our own building on Pierpont Street\n04/24/66 — Testimonial to “Uncle” Leo Gibely, at Kings Grant, Danvers\n07/10/66 — The first of many Annual Picnics, at Genoda Park, Gloucester\n12/13/70 — Testimonial to Joseph Gibely, I and Sophie Pernitchi, at Colonial Country Club, Lynnfield\n12/70 — First issue of our “Newsletter”\n10/01/72 — 50th Anniversary Celebration, at Lombardo’s East Boston\n07/24/76 — Testimonial to Victor Havian, and Morris Gibely’s retirement party, at Beef & Oyster, Salem\n12/19/76 — The first of several annual Hanukkah children’s parties\n04/19/80 — Retirement party for Yanto Gibely, Izzy Hasday, Ralph Polonsky, Sam Savy, and Josh Yonis, at Augustine’s, Saugus\n10/08/82 — The first of our monthly Friday evening family services with Rabbi Dov B. and Barbara D. Pikelny officiating.\n04/03/83 — A “Strawberry Festival” and “Kitchen Shower” held by the Ladies Auxiliary to stock our newly remodeled kitchen\n11/05/83 — Testimonial to Lionel Harsfield and Izzy Hasday, at the synagogue, in recognition of work done in major renovations to social hall\n06/29/86 — Dedication of Leo Gibely Study, at the synagogue, presented by Rabbi Dov & Barbara Pikelny\n05/03/87 — Testimonial to Joseph Gibely, II at the synagogue\n05/07/89 — “A Night with Millie”, sponsored by the Ladies Auxiliary\n10/02/94 — Testimonial to honor Rabbi Dov & Barbara Pikelny on their 13th year of service, at the synagogue.\n\nSeptember, 1983: (Left to right) Thomas Bloom, “Uncle” Leo Gibely, Jodi Becker, Joseph Gibely, II, Judi Barry, David Greenbaum, Steven Pressman, and Joel Barry, prepare for High Holiday Services. These young Bar Mitzvah students represent a fourth generation of member participation at Congregation Tifereth Israel.\nEnhanced and colorized by AI from the original 1997 program photograph.\nOctober, 1994: Rabbi and Mrs. Dov B. Pikelny receive plaques commemorating their thirteen years of service to Congregation Tifereth Israel. (Left to right) Jerry Pressman, Barbara D. Pikelny, Rose Harsfield, Rabbi Dov B. Pikelny, and Joseph Gibely, II.\nEnhanced and colorized by AI from the original 1997 program photograph.",
-      "indexImage": "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
-      "archiveImage": "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
+      "indexImage": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
+      "archiveImage": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
       "pdf": "assets/archive/originals/cti-1997-75th-anniversary-program-web.pdf",
       "sourcePage": "archives/archive-1997-75th-anniversary.html",
       "originalFilenames": [
@@ -3063,7 +3063,7 @@
       "originalImage": "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
       "originalImageCaption": null,
       "originalCaptionCorrections": [],
-      "restoredImage": "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
+      "restoredImage": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
       "thumbnailImage": "assets/heritage/CTI-022/CTI-022-THM-1.png",
       "preservationStatus": "source-scan-present-provenance-documented",
       "imageVersions": [
@@ -3082,7 +3082,7 @@
           "filename": "CTI-022-ENH-1.png",
           "driveFileId": "16iNi0UgT4TyXXFAVWML0WMAvibMXW1PO",
           "driveUrl": "https://drive.google.com/file/d/16iNi0UgT4TyXXFAVWML0WMAvibMXW1PO/view",
-          "path": "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
+          "path": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
           "publicationStatus": "staged-in-drive; standardized-github-copy-pending"
         },
         {
@@ -3115,12 +3115,12 @@
           "assets/heritage/CTI-022/CTI-022-ORG-1.jpg"
         ],
         "presentationFiles": [
-          "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
+          "assets/heritage/CTI-022/CTI-022-ENH-1.png",
           "assets/heritage/CTI-022/CTI-022-THM-2.png"
         ],
         "fileReferences": [
           "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
-          "assets/images/gallery/a_clean_minimalist_scanned_photocopied_invitatio.png",
+          "assets/heritage/CTI-022/CTI-022-ENH-1.png",
           "assets/heritage/CTI-022/CTI-022-THM-2.png"
         ],
         "sourceVerification": "Authentic cover identified by user; original, enhanced and corrected portrait thumbnail saved to Google Drive staging",
@@ -3582,8 +3582,8 @@
       "citation": "November 1, 2018; letter by Elliot Hershoff",
       "attribution": "Elliot Hershoff",
       "transcript": "NOVEMBER 1, 2018 – CTI is a Sephardic Synagogue located at 8 Pierpont St., Peabody, founded in 1922. Most people on the North Shore don’t even know we exist. We seem to be ignored regarding issues, celebrations and other pertinent info. All synagogues on the North Shore should be treated equal. We are an active synagogue with under 100 congregants.\n\nI hope this letter sheds some light on who we are.\n\nElliot Hershoff, President\nCongregation Tifereth Israel",
-      "indexImage": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
-      "archiveImage": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
+      "indexImage": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
+      "archiveImage": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
       "pdf": null,
       "sourcePage": "archives/archive-2018-hershoff-letter.html",
       "originalFilenames": [
@@ -3633,7 +3633,7 @@
         "background": "extended portrait background",
         "retouched": true
       },
-      "existingImageCandidate": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
+      "existingImageCandidate": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
       "thumbnailStatus": "approved-landscape-thumbnail-staged-in-drive; github-publication-pending",
       "originalStatus": "unverified-do-not-count-as-confirmed-absent",
       "assetInventory": {
@@ -3641,11 +3641,11 @@
           "assets/images/gallery/cti-2018-hershoff-letter-jewish-journal.jpg"
         ],
         "presentationFiles": [
-          "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
+          "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
           "assets/heritage/CTI-025/CTI-025-THM-2.png"
         ],
         "fileReferences": [
-          "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
+          "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
           "assets/heritage/CTI-025/CTI-025-THM-2.png",
           "assets/images/gallery/cti-2018-hershoff-letter-jewish-journal.jpg"
         ],
@@ -3680,7 +3680,7 @@
       "galleryPhoto": {
         "title": "Elliot Hershoff — portrait associated with his 2018 letter",
         "caption": "Portrait of Elliot Hershoff associated with his 2018 letter to the Jewish Journal.",
-        "enhancedImage": "assets/images/leadership/Warm Portrait of a Smiling Elderly Gentleman.png",
+        "enhancedImage": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
         "thumbnail": "assets/heritage/CTI-025/CTI-025-THM-2.png",
         "originalImage": null,
         "provenanceNote": "Portrait used for presentation; photographic original and identification verification remain outstanding. Do not identify the newspaper clipping as the original portrait."
@@ -3733,8 +3733,8 @@
       "citation": "The Jewish Journal, August 29, 2019, p. 3; Michael Wittner, Journal Staff",
       "attribution": "Michael Wittner",
       "transcript": "August 29, 2019\n\nPEABODY – Next month, if you happen to pass by Congregation Tifereth Israel in Peabody, someone might call out, “Para muchos años!”\n\nThat is the equivalent of “L’Shana Tova” in Ladino, a mixture of Spanish and Hebrew spoken by Sephardic Jews. Ladino blessings are still recited after many prayers at Tifereth Israel, the only Sephardic congregation on the North Shore. Though intermarriage with the larger Ashkenazi community has changed the original makeup of the congregation, it retains a Sephardic identity.\n\n“On a Friday night when we light the candles, I say the original Hebrew blessing, but then I follow it up with a Ladino blessing,” said Joanne Pressman, the cantorial soloist who is also descended from two of the original founders. “The Sephardic prayer book has a lot of extra words – if people come and are singing along and not looking at the book, they’re like, ‘Wow, the Kaddish is much longer’… There’s other prayers that even though you recognize the prayer and the melody, all of a sudden, the words change.”\n\nTifereth Israel still observes uniquely Sephardic customs. “We have a Sephardic tradition where when someone is called for an Aliyah to the Torah, those who are related to them stand up as a sign of respect for them,” said Pressman. “There would be times when half the congregation would stand.”\n\nThe Tifereth Israel of Pressman’s youth was a tight-knit congregation of Turkish Jews, many of whom had immigrated to Peabody to work in the city’s leather industry and avoid conscription in the Ottoman military. It was founded on Feb. 15, 1922 by seven Turkish immigrants, including both of Pressman’s grandfathers, Joseph Pernitchi and Joseph Havian. In the early years, the congregation had no permanent building, and services were conducted in private homes.\n\nCongregation Tifereth Israel was founded in 1922.\n\n“They were like wanderers – they didn’t have their own shul, so they went to different places, and used their facilities,” said the temple’s president and spiritual leader, Elliot Hershoff, who is both the longest-serving and the first Ashkenazi president. “Many years ago when they came to this country, they bought a piece of land, and were going to build a synagogue there, but that never came to fruition.”\n\nIn 1955, the congregation purchased a house on Pierpont Street, where it continues to this day.\n\nDoris Hershoff, who is Elliot’s wife and has attended the congregation her entire life, said that she felt excluded from the Peabody’s Ashkenazi Jewish community in her youth. “I did feel separate, like they didn’t understand us,” said Doris, who grew up in a Sephardic Turkish family, but married an Ashkenazi man. “I always tell the story of when Elliot took me to meet his mother, and she thought I wasn’t Jewish, and she told Elliot he couldn’t marry me. He said, ‘Mom, she’s more religious than we are!’”\n\nMany Sephardim married Ashkenazim, which was inevitable due to the small size of the Jewish community. However, Doris Hershoff and many others brought their Ashkenazi spouses back to Tifereth Israel, and today, more than half of the congregation is Ashkenazi. Though unaffiliated, it is a traditional, egalitarian Conservative congregation that incorporates Sephardic elements into its services.\n\nInside a stately renovated sanctuary, Shabbat services are led on the first Friday of every Hebrew month by Elliot Hershoff and Pressman. The small, intimate congregation is full of people who have been there for decades, and a network of donors across the country keep the synagogue afloat and dues very low. The congregation has a Ladies’ Auxiliary, holiday parties and movie nights throughout the year, and packed High Holiday services.\n\n“I wish my father could see us now,” said Doris. “They were so devoted to their Sephardic background and traditions, and we’ve kept it going.”",
-      "indexImage": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
-      "archiveImage": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+      "indexImage": "assets/heritage/CTI-026/CTI-026-THM-2.png",
+      "archiveImage": "assets/heritage/CTI-026/CTI-026-THM-2.png",
       "pdf": "",
       "sourcePage": "archives/archive-2019-sephardic-traditions.html",
       "originalFilenames": [
@@ -3790,7 +3790,7 @@
         "background": "appropriate neutral or complementary",
         "retouched": true
       },
-      "existingImageCandidate": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+      "existingImageCandidate": "assets/heritage/CTI-026/CTI-026-THM-2.png",
       "thumbnailStatus": "staged-in-drive; publication-pending-verification",
       "originalStatus": "locally-preserved-photograph-original-publication-file-unverified",
       "assetInventory": {
@@ -3798,11 +3798,11 @@
           "assets/archive/originals/cti-2019-jewish-journal-article-original.jpg"
         ],
         "presentationFiles": [
-          "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+          "assets/heritage/CTI-026/CTI-026-THM-2.png",
           "assets/heritage/CTI-026/CTI-026-THM-2.png"
         ],
         "fileReferences": [
-          "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+          "assets/heritage/CTI-026/CTI-026-THM-2.png",
           "assets/heritage/CTI-026/CTI-026-THM-2.png",
           "assets/archive/originals/cti-2019-jewish-journal-article-original.jpg"
         ],
@@ -3847,7 +3847,7 @@
       "galleryPhoto": {
         "title": "Elliot and Doris Hershoff with Joanne Pressman, 2019",
         "caption": "President and spiritual leader Elliot Hershoff, his wife Doris Hershoff, and cantorial soloist Joanne Pressman at the Tifereth Israel ark.",
-        "enhancedImage": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+        "enhancedImage": "assets/heritage/CTI-026/CTI-026-THM-2.png",
         "thumbnail": "assets/heritage/CTI-026/CTI-026-THM-2.png",
         "originalImage": null,
         "provenanceNote": "Photo associated with 2019 Jewish Journal article; newspaper scan is distinct from the original photo."
