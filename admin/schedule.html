@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CTI Admin — Service Schedule</title><style>body{font:16px system-ui,sans-serif;margin:0;background:#f6f7f9;color:#192d3b}main{max-width:1050px;margin:auto;padding:28px 18px}h1{margin-bottom:4px}p{line-height:1.5}.panel{background:white;border:1px solid #d9dfe4;border-radius:12px;padding:18px;margin:18px 0}table{border-collapse:collapse;width:100%}th{text-align:left;font-size:13px}td,th{padding:7px;border-bottom:1px solid #e2e7ea}input,select{font:inherit;padding:8px;border:1px solid #b9c4cb;border-radius:5px;max-width:100%;box-sizing:border-box}input[type=date]{width:160px}input.time{width:110px}input.desc{width:220px}button,.button{display:inline-block;padding:10px 14px;border:0;border-radius:6px;background:#174a66;color:white;font:inherit;cursor:pointer;text-decoration:none;margin:4px}button.secondary{background:#596c77}button.danger{background:#944444}small{color:#576b78}textarea{font:inherit;width:100%;min-height:90px;padding:12px;border:1px solid #b9c4cb;border-radius:6px;box-sizing:border-box}.scroll{overflow:auto}#status{font-weight:600}a{color:#125477}</style></head><body><main id="admin-main" hidden><p><a href="index.html">← Administration</a></p><h1>Service Schedule Editor</h1><p>Update service dates, times, locations, and announcements. Preview your changes below.</p><section class="panel"><h2>Service Announcement</h2><p>Share an important update with congregants, such as a weather-related change or a Zoom-only service. Leave blank when there is no announcement.</p><label for="announcement">Announcement shown on the Services page</label><textarea id="announcement" maxlength="1000" placeholder="For example: Due to snow, this Friday’s service will be held on Zoom only."></textarea><p><small>Remember to update the service location below if the announcement changes how services will be held.</small></p><p><label><input type="checkbox" id="email-announcement"> Email this announcement (test list: 1 recipient)</label></p><p><button id="publish-announcement" type="button">Publish Announcement Only</button><button id="clear-announcement" type="button" class="secondary">Clear Announcement</button></p><p id="announcement-status" role="status"></p></section><section class="panel"><h2>Schedule</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Description</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p><button id="add">Add service</button></p></section><section class="panel"><h2>Schedule Preview</h2><p id="next">Loading…</p><div id="preview"></div></section><section class="panel"><h2>Save changes</h2><p>Save your changes to the website, or download a tab-separated schedule for the newsletter.</p><button id="publish-schedule" type="button">Save Schedule to Website</button><button id="download" type="button" class="secondary">Download Newsletter Schedule (Excel)</button><p id="status" role="status"></p><p><a href="../services.html">View public Services page</a></p></section><footer style="margin:32px 0 12px;padding-top:16px;border-top:1px solid #d9e0e4"><a href="index.html">← Back to Administration</a></footer></main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="cti-auth.js?v=1"></script><script src="../assets/service-calendar.js?v=20261021a"></script><script>
+let published={services:[],overrides:[],announcement:''},working=[],cancelled=new Set();
+const rows=document.getElementById('rows'),status=document.getElementById('status');
+const emailCheckbox=document.getElementById('email-announcement');
+const announcementButton=document.getElementById('publish-announcement');
+emailCheckbox.addEventListener('change',()=>{announcementButton.textContent=emailCheckbox.checked?'Publish and Email Announcement':'Publish Announcement Only';});
+document.getElementById('publish-announcement').onclick=async()=>{
+ const button=document.getElementById('publish-announcement'),message=document.getElementById('announcement-status');
+ const sendEmail=document.getElementById('email-announcement').checked;
+ const announcement=document.getElementById('announcement').value.trim();
+ if(sendEmail&&!announcement){message.textContent='Enter an announcement to send an email.';return;}
+ button.disabled=true;message.textContent='Publishing announcement…';
+ try{
+  await CTIAuth.requireRole(true);
+  const file=await CTIAuth.api('/file?path='+encodeURIComponent('content/services.json'));
+  const data=JSON.parse(file.content);
+  const upcoming=CTIServiceCalendar.build(data).filter(s=>s.date>=CTIServiceCalendar.today());
+  data.announcement=announcement;
+  if(announcement){
+   if(!upcoming.length)throw Error('No upcoming service is scheduled. Add a service before publishing this announcement.');
+   data.announcementExpiresAfter=upcoming[0].date;
+  }else delete data.announcementExpiresAfter;
+  await CTIAuth.api('/publish',{path:'content/services.json',content:JSON.stringify(data,null,2)+'\n',expectedSha:file.sha});
+  published.announcement=data.announcement;published.announcementExpiresAfter=data.announcementExpiresAfter;
+  message.textContent=announcement?'Announcement published. It will disappear after the next scheduled service.':'Announcement removed from the website.';
+  if(sendEmail){try{const sent=await CTIAuth.api('/announcements/email',{announcement});message.textContent+=' Test email sent to '+sent.recipientCount+' recipient.';}catch(emailError){message.textContent+=' Email was not sent: '+emailError.message;}}
+  emailCheckbox.checked=false;
+  announcementButton.textContent='Publish Announcement Only';
+ }catch(e){message.textContent='Unable to publish: '+e.message}
+ finally{button.disabled=false}
+};
+document.getElementById('clear-announcement').onclick=async()=>{
+ const button=document.getElementById('clear-announcement'),message=document.getElementById('announcement-status');
+ button.disabled=true;message.textContent='Removing announcement…';
+ try{
+  await CTIAuth.requireRole(true);
+  const file=await CTIAuth.api('/file?path='+encodeURIComponent('content/services.json'));
+  const data=JSON.parse(file.content);
+  data.announcement='';delete data.announcementExpiresAfter;
+  await CTIAuth.api('/publish',{path:'content/services.json',content:JSON.stringify(data,null,2)+'\n',expectedSha:file.sha});
+  published.announcement='';delete published.announcementExpiresAfter;
+  document.getElementById('announcement').value='';
+  emailCheckbox.checked=false;announcementButton.textContent='Publish Announcement Only';
+  message.textContent='Announcement removed. Please allow up to 5 minutes for the website to refresh.';
+ }catch(e){message.textContent='Unable to remove announcement: '+e.message}
+ finally{button.disabled=false}
+};
+const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+function render(){
+ rows.replaceChildren();
+ working.forEach((s,i)=>{
+  const tr=document.createElement('tr');
+  for(const [key,type] of [['date','date'],['time','text'],['location','select'],['description','text']]){
+   const td=document.createElement('td');let el;
+   if(type==='select'){el=document.createElement('select');for(const val of ['In person','Zoom only','In Person and on Zoom','To be confirmed']){const opt=document.createElement('option');opt.value=val;opt.textContent=val;el.append(opt)}}
+   else{el=document.createElement('input');el.type=type;el.className=key==='time'?'time':key==='description'?'desc':''}
+   el.value=s[key]||'';el.setAttribute('aria-label',key+' for service '+(i+1));
+   el.addEventListener('input',()=>{s[key]=el.value;preview()});td.append(el);tr.append(td);
+  }
+  const td=document.createElement('td'),del=document.createElement('button');
+  del.className='danger';del.textContent='Cancel';del.onclick=()=>{if(s.id)cancelled.add(s.id);working.splice(i,1);render()};
+  td.append(del);tr.append(td);rows.append(tr);
+ });
+ preview();
+}
+function preview(){
+ const ordered=[...working].filter(s=>dateOK(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
+ const next=ordered[0],fmt=d=>new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+ document.getElementById('next').textContent=next?'Next listed service: '+fmt(next.date)+' — '+next.description:'No services in preview.';
+ const list=document.getElementById('preview');list.replaceChildren(...ordered.slice(0,20).map(s=>{const p=document.createElement('p');p.textContent=fmt(s.date)+' · '+(s.time||'Time to be confirmed')+' — '+s.description;return p}));
+}
+function load(){
+ status.textContent='Loading published calendar…';
+ fetch('../content/services.json?refresh='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{
+  published={services:data.services||[],overrides:data.overrides||[],announcement:data.announcement||''};document.getElementById('announcement').value=published.announcement;
+  working=CTIServiceCalendar.build(published).map(s=>({...s}));
+  cancelled=new Set((published.overrides||[]).filter(o=>o.cancelled).map(o=>o.id));
+  render();status.textContent='Schedule generated automatically. Any edits will override the automatic schedule.';
+ }).catch(e=>{status.textContent='Unable to load calendar: '+e.message});
+}
+document.getElementById('add').onclick=()=>{
+ working.push({id:'manual:'+Date.now(),date:'',time:'7:30 PM',location:'In person',description:'Special Service'});render();
+};
+function buildScheduleOutput(){
+ if(working.some(s=>!dateOK(s.date)||!s.description||!s.location))throw Error('Correct missing dates, descriptions or locations.');
+ const overrides=new Map((published.overrides||[]).map(o=>[o.id,o]));
+ const originals=new Map(CTIServiceCalendar.build({services:published.services,overrides:[]}).map(s=>[s.id,s]));
+ for(const id of cancelled)overrides.set(id,{id,cancelled:true});
+ const manual=published.services.filter(s=>!s.id||!String(s.id).startsWith('manual:'));
+ for(const s of working){
+  const original=originals.get(s.id);
+  if(!original || ['date','time','location','description'].some(k=>s[k]!==original[k]))
+   overrides.set(s.id,{id:s.id,date:s.date,time:s.time,location:s.location,description:s.description});
+  else overrides.delete(s.id);
+ }
+ const output={services:manual,overrides:[...overrides.values()],announcement:published.announcement||'',...(published.announcementExpiresAfter?{announcementExpiresAfter:published.announcementExpiresAfter}:{})};
+ return output;
+}
+document.getElementById('publish-schedule').onclick=async()=>{
+ const button=document.getElementById('publish-schedule');
+ button.disabled=true;status.textContent='Publishing schedule…';
+ try{
+  const output=buildScheduleOutput();
+  await CTIAuth.requireRole(true);
+  const file=await CTIAuth.api('/file?path='+encodeURIComponent('content/services.json'));
+  const latest=JSON.parse(file.content);
+  output.announcement=latest.announcement||'';
+  if(latest.announcementExpiresAfter)output.announcementExpiresAfter=latest.announcementExpiresAfter;
+  else delete output.announcementExpiresAfter;
+  await CTIAuth.api('/publish',{path:'content/services.json',content:JSON.stringify(output,null,2)+'\n',expectedSha:file.sha});
+  published=output;
+  cancelled=new Set(output.overrides.filter(o=>o.cancelled).map(o=>o.id));
+  status.textContent='Schedule saved successfully. Please allow up to 5 minutes for the website to refresh.';
+ }catch(e){status.textContent='Schedule was not published: '+e.message}
+ finally{button.disabled=false}
+};
+document.getElementById('download').onclick=()=>{
+ if(typeof XLSX==='undefined'){status.textContent='Excel download is unavailable right now. Please refresh the page and try again.';return}
+ const fmt=d=>new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+ const values=[['Date','Time','Location','Service']];
+ for(const service of [...working].filter(s=>dateOK(s.date)).sort((a,b)=>a.date.localeCompare(b.date))){
+  values.push([fmt(service.date),service.time||'',service.location||'',service.description||'']);
+ }
+ const sheet=XLSX.utils.aoa_to_sheet(values);
+ sheet['!cols']=[{wch:24},{wch:16},{wch:25},{wch:55}];
+ const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Service Schedule');
+ XLSX.writeFile(book,'CTI-Service-Schedule.xlsx');
+ status.textContent='Excel schedule downloaded for the newsletter.';
+};
+CTIAuth.requireRole(true).then(({role})=>{if(role!=='rabbi'&&role!=='secretary'){location.replace('index.html');return;}document.getElementById('admin-main').hidden=false;load();}).catch(()=>{});
+</script></body></html>
