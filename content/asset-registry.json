@@ -1951,6 +1951,2116 @@
       "status": "preserved",
       "web_id": "CTI-WEB-003",
       "asset_family": "functional"
+    },
+    {
+      "id": "CTI-INV-0001",
+      "path": "assets/archive/originals/cti-2012-90th-anniversary-program-original.jpg",
+      "original_filename": "cti-2012-90th-anniversary-program-original.jpg",
+      "git_blob_sha": "b88da156c4bf98309f9812dd89e2743fc386f94c",
+      "bytes": 112618,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/heritage/CTI-024/CTI-024-ORG-2.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0002",
+      "path": "assets/archive/originals/cti-2019-jewish-journal-article-original.jpg",
+      "original_filename": "cti-2019-jewish-journal-article-original.jpg",
+      "git_blob_sha": "8ec292d3f8cb895c32786df878640c56a9e462da",
+      "bytes": 884413,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0003",
+      "path": "assets/biographies/CTI-BIO-001/CTI-BIO-001-ORG-1.jpg",
+      "original_filename": "CTI-BIO-001-ORG-1.jpg",
+      "git_blob_sha": "c3db8e24bad1f9bdac76b6933ac8d7d2d33e6f17",
+      "bytes": 83867,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0004",
+      "path": "assets/biographies/CTI-BIO-001/CTI-BIO-001-THM.jpg",
+      "original_filename": "CTI-BIO-001-THM.jpg",
+      "git_blob_sha": "71940899d03e2e5bbf0bc7c6bcf30663bf69e262",
+      "bytes": 121055,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0005",
+      "path": "assets/biographies/CTI-BIO-002/CTI-BIO-002-ORG-1.png",
+      "original_filename": "CTI-BIO-002-ORG-1.png",
+      "git_blob_sha": "edf1cc4d492ad37da1950982f4991a549184d656",
+      "bytes": 1687556,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0006",
+      "path": "assets/biographies/CTI-BIO-002/CTI-BIO-002-THM.jpg",
+      "original_filename": "CTI-BIO-002-THM.jpg",
+      "git_blob_sha": "745304d0a98361b12091959f608b14fa9b455165",
+      "bytes": 92083,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0007",
+      "path": "assets/biographies/CTI-BIO-003/CTI-BIO-003-ORG-1.png",
+      "original_filename": "CTI-BIO-003-ORG-1.png",
+      "git_blob_sha": "9d4e1f8c786b1f2d751c1de1406cbfd3b07dfc58",
+      "bytes": 1936261,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0008",
+      "path": "assets/biographies/CTI-BIO-003/CTI-BIO-003-THM.jpg",
+      "original_filename": "CTI-BIO-003-THM.jpg",
+      "git_blob_sha": "3535b5fecc30350e7583538e041e17930bc41868",
+      "bytes": 116005,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0009",
+      "path": "assets/biographies/CTI-BIO-004/CTI-BIO-004-ORG-1.png",
+      "original_filename": "CTI-BIO-004-ORG-1.png",
+      "git_blob_sha": "29151b5b11949056ef79c59c8f5e16904e1aee09",
+      "bytes": 1942960,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0010",
+      "path": "assets/biographies/CTI-BIO-004/CTI-BIO-004-THM.jpg",
+      "original_filename": "CTI-BIO-004-THM.jpg",
+      "git_blob_sha": "46d98d76fbaec4aa3191c9cc444ed74cb992fd4b",
+      "bytes": 101091,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0011",
+      "path": "assets/biographies/CTI-BIO-005/CTI-BIO-005-ORG-1.png",
+      "original_filename": "CTI-BIO-005-ORG-1.png",
+      "git_blob_sha": "0ec64a48633447fb05c0ede6abd648606fd24bb8",
+      "bytes": 1958923,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0012",
+      "path": "assets/biographies/CTI-BIO-005/CTI-BIO-005-THM.jpg",
+      "original_filename": "CTI-BIO-005-THM.jpg",
+      "git_blob_sha": "8a333326e4448426057640a74a829822ff285472",
+      "bytes": 119057,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0013",
+      "path": "assets/biographies/CTI-BIO-006/CTI-BIO-006-ORG-1.png",
+      "original_filename": "CTI-BIO-006-ORG-1.png",
+      "git_blob_sha": "3aeb7555f202c30d344d4ee61a3cfac3ac438cc9",
+      "bytes": 2141460,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0014",
+      "path": "assets/biographies/CTI-BIO-006/CTI-BIO-006-THM.jpg",
+      "original_filename": "CTI-BIO-006-THM.jpg",
+      "git_blob_sha": "04d3b96d7258abec3909ad07023befeab1425160",
+      "bytes": 114164,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0015",
+      "path": "assets/biographies/CTI-BIO-007/CTI-BIO-007-ORG-1.png",
+      "original_filename": "CTI-BIO-007-ORG-1.png",
+      "git_blob_sha": "01562d6a53ba3f98604aad97237caa319cf1ff77",
+      "bytes": 2154012,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0016",
+      "path": "assets/biographies/CTI-BIO-007/CTI-BIO-007-THM.jpg",
+      "original_filename": "CTI-BIO-007-THM.jpg",
+      "git_blob_sha": "1d2e0c290788c509d1fbb2b284db241e4dbc2d70",
+      "bytes": 144940,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0017",
+      "path": "assets/biographies/CTI-BIO-008/CTI-BIO-008-ORG-1.png",
+      "original_filename": "CTI-BIO-008-ORG-1.png",
+      "git_blob_sha": "59419e44774f66f3ef39df0db7052bb8001930b1",
+      "bytes": 2964591,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0018",
+      "path": "assets/biographies/CTI-BIO-008/CTI-BIO-008-THM.jpg",
+      "original_filename": "CTI-BIO-008-THM.jpg",
+      "git_blob_sha": "29185fe93a695c92ebc78c51bc8a1b9cf2338ee2",
+      "bytes": 112855,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0019",
+      "path": "assets/biographies/CTI-BIO-009/CTI-BIO-009-ORG-1.png",
+      "original_filename": "CTI-BIO-009-ORG-1.png",
+      "git_blob_sha": "8ed7304611d47352c54635e7b0eac8d4441b3378",
+      "bytes": 2148362,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0020",
+      "path": "assets/biographies/CTI-BIO-009/CTI-BIO-009-THM.jpg",
+      "original_filename": "CTI-BIO-009-THM.jpg",
+      "git_blob_sha": "64c1695e6939b9b924dd3f562f2f4ea79c46bb06",
+      "bytes": 110999,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0021",
+      "path": "assets/biographies/CTI-BIO-010/CTI-BIO-010-ORG-1.png",
+      "original_filename": "CTI-BIO-010-ORG-1.png",
+      "git_blob_sha": "d6d5910e63c812ad4c435abf0aaf6def02ec6295",
+      "bytes": 1908123,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0022",
+      "path": "assets/biographies/CTI-BIO-010/CTI-BIO-010-THM.jpg",
+      "original_filename": "CTI-BIO-010-THM.jpg",
+      "git_blob_sha": "733fee074f04e9872c5512b8b771892458de49a4",
+      "bytes": 118253,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0023",
+      "path": "assets/biographies/CTI-BIO-011/CTI-BIO-011-ORG-1.png",
+      "original_filename": "CTI-BIO-011-ORG-1.png",
+      "git_blob_sha": "bc206d744a2777855cfd38810e184f3dfa3dec69",
+      "bytes": 1903622,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0024",
+      "path": "assets/biographies/CTI-BIO-011/CTI-BIO-011-THM.jpg",
+      "original_filename": "CTI-BIO-011-THM.jpg",
+      "git_blob_sha": "2e1424c79eecfb52f9c11361867d3872911b54f1",
+      "bytes": 107160,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0025",
+      "path": "assets/biographies/CTI-BIO-015/CTI-BIO-015-ORG-1.png",
+      "original_filename": "CTI-BIO-015-ORG-1.png",
+      "git_blob_sha": "88bb3805223ec07562dba7c6ad0eb31893aa0d67",
+      "bytes": 656214,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0026",
+      "path": "assets/biographies/CTI-BIO-015/CTI-BIO-015-THM.jpg",
+      "original_filename": "CTI-BIO-015-THM.jpg",
+      "git_blob_sha": "d55aa23eb2e268d5d169a556b3c9bbe3e7f87d16",
+      "bytes": 76287,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0027",
+      "path": "assets/biographies/CTI-BIO-016/CTI-BIO-016-PORTRAIT-AI-1.png",
+      "original_filename": "CTI-BIO-016-PORTRAIT-AI-1.png",
+      "git_blob_sha": "9a3198a9139b51ccfd78c8b20920895a99903708",
+      "bytes": 1612998,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0028",
+      "path": "assets/biographies/CTI-BIO-016/CTI-BIO-016-THM.jpg",
+      "original_filename": "CTI-BIO-016-THM.jpg",
+      "git_blob_sha": "3364b14d54d570550a736209ab7bd9f8ccd2cafe",
+      "bytes": 130089,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0029",
+      "path": "assets/biographies/CTI-BIO-017/CTI-BIO-017-ORG-1.png",
+      "original_filename": "CTI-BIO-017-ORG-1.png",
+      "git_blob_sha": "e148f8a15d439b05a8b4ce7058d034f087766e91",
+      "bytes": 1605463,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0030",
+      "path": "assets/biographies/CTI-BIO-017/CTI-BIO-017-THM.jpg",
+      "original_filename": "CTI-BIO-017-THM.jpg",
+      "git_blob_sha": "8e85ad5bb7d1cd49b4139cdea7520f6b63775ee5",
+      "bytes": 79016,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0031",
+      "path": "assets/biographies/CTI-BIO-018/CTI-BIO-018-ORG-1.png",
+      "original_filename": "CTI-BIO-018-ORG-1.png",
+      "git_blob_sha": "cf00992b9ec6ede6b3fe8b09b23326c96aec0e61",
+      "bytes": 839447,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0032",
+      "path": "assets/biographies/CTI-BIO-018/CTI-BIO-018-THM.jpg",
+      "original_filename": "CTI-BIO-018-THM.jpg",
+      "git_blob_sha": "2c38f0a90841081eae723c9c03aca8741894c580",
+      "bytes": 104382,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0033",
+      "path": "assets/biographies/CTI-BIO-019/CTI-BIO-019-ORG-1.jpg",
+      "original_filename": "CTI-BIO-019-ORG-1.jpg",
+      "git_blob_sha": "3f1bfd19142461d8816edecaf0ea9b78592a3696",
+      "bytes": 231937,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0034",
+      "path": "assets/biographies/CTI-BIO-019/CTI-BIO-019-THM.jpg",
+      "original_filename": "CTI-BIO-019-THM.jpg",
+      "git_blob_sha": "d1aa26d1d296eb4279682b1dfcae2258734213db",
+      "bytes": 97479,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0035",
+      "path": "assets/biographies/CTI-BIO-020/CTI-BIO-020-ORG-1.png",
+      "original_filename": "CTI-BIO-020-ORG-1.png",
+      "git_blob_sha": "05632fef64aabd6a2a823baaea18be516a5dd85a",
+      "bytes": 802208,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0036",
+      "path": "assets/biographies/CTI-BIO-020/CTI-BIO-020-THM.jpg",
+      "original_filename": "CTI-BIO-020-THM.jpg",
+      "git_blob_sha": "0cea72638151d51c3d7a563deae699dd6b353ba7",
+      "bytes": 101940,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0037",
+      "path": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
+      "original_filename": "CTI-BIO-026-ORG-1.png",
+      "git_blob_sha": "586e4a787c2deb791ffd054e8bd8108330062c6c",
+      "bytes": 2186044,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0038",
+      "path": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-2.jpg",
+      "original_filename": "CTI-BIO-026-ORG-2.jpg",
+      "git_blob_sha": "5881319e2f3ae1637ca5932702769e640bd9998b",
+      "bytes": 354317,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0039",
+      "path": "assets/biographies/CTI-BIO-026/CTI-BIO-026-THM.jpg",
+      "original_filename": "CTI-BIO-026-THM.jpg",
+      "git_blob_sha": "5118b6c94312ebeb5d51d8870d6e08d3abbe1bff",
+      "bytes": 105033,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0040",
+      "path": "assets/biographies/CTI-BIO-027/CTI-BIO-027-ORG-1.png",
+      "original_filename": "CTI-BIO-027-ORG-1.png",
+      "git_blob_sha": "1cb9efd01471f0d360e34550336e5b2dfbb5cf1b",
+      "bytes": 2292791,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0041",
+      "path": "assets/biographies/CTI-BIO-027/CTI-BIO-027-THM.jpg",
+      "original_filename": "CTI-BIO-027-THM.jpg",
+      "git_blob_sha": "ac1fcc9565eba9f294c6e23794d4d076a9d4b47a",
+      "bytes": 107338,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0042",
+      "path": "assets/biographies/CTI-BIO-028/CTI-BIO-028-THM.jpg",
+      "original_filename": "CTI-BIO-028-THM.jpg",
+      "git_blob_sha": "bc8a574f0eba9c7fb438e66b1148a4b944f89c8f",
+      "bytes": 127710,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0043",
+      "path": "assets/biographies/CTI-BIO-029/CTI-BIO-029-THM.jpg",
+      "original_filename": "CTI-BIO-029-THM.jpg",
+      "git_blob_sha": "76ea161ff294bcdbe8d0ca5ffa4f3b85b1f0a780",
+      "bytes": 136049,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0044",
+      "path": "assets/collections/CTI-001-THM-1.png",
+      "original_filename": "CTI-001-THM-1.png",
+      "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
+      "bytes": 886948,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0045",
+      "path": "assets/collections/CTI-004-THM-1.png",
+      "original_filename": "CTI-004-THM-1.png",
+      "git_blob_sha": "55f8f958a2ba12e2d69e130199f20cb83c030110",
+      "bytes": 881159,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0046",
+      "path": "assets/collections/CTI-007-THM-1.png",
+      "original_filename": "CTI-007-THM-1.png",
+      "git_blob_sha": "f3f799a33208f2ce4503f601b679f04f722c1df2",
+      "bytes": 546850,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0047",
+      "path": "assets/collections/CTI-008-THM-1.png",
+      "original_filename": "CTI-008-THM-1.png",
+      "git_blob_sha": "850b28ea7381bdec933fb9e311e6d43b5cb53c9c",
+      "bytes": 346545,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0048",
+      "path": "assets/collections/CTI-009-THM-1.png",
+      "original_filename": "CTI-009-THM-1.png",
+      "git_blob_sha": "6a0c60e92d8b94ac429882250aea313f38b86c42",
+      "bytes": 777044,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0049",
+      "path": "assets/collections/CTI-010-THM-1.png",
+      "original_filename": "CTI-010-THM-1.png",
+      "git_blob_sha": "3509cce5aaec8541fd5d6d31eef3e735fa92924f",
+      "bytes": 745229,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0050",
+      "path": "assets/collections/CTI-011-THM-1.png",
+      "original_filename": "CTI-011-THM-1.png",
+      "git_blob_sha": "b501458bd63e37e05687b103df0d295a976c8a4b",
+      "bytes": 285874,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0051",
+      "path": "assets/collections/CTI-012-THM-1.png",
+      "original_filename": "CTI-012-THM-1.png",
+      "git_blob_sha": "ed83506c5442611dc300fa114698683f019c6d39",
+      "bytes": 677498,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0052",
+      "path": "assets/collections/CTI-013-THM-1.png",
+      "original_filename": "CTI-013-THM-1.png",
+      "git_blob_sha": "db6c8e7390b393957cbe8a7034b39425c9dcd0df",
+      "bytes": 893369,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0053",
+      "path": "assets/collections/CTI-014-THM-1.png",
+      "original_filename": "CTI-014-THM-1.png",
+      "git_blob_sha": "f3365168cca167e6d6da398601386fd6712510f9",
+      "bytes": 656035,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0054",
+      "path": "assets/collections/CTI-015-THM-1.png",
+      "original_filename": "CTI-015-THM-1.png",
+      "git_blob_sha": "636ff2e099bda9aec72efcea91fe448ea6b759a4",
+      "bytes": 721327,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0055",
+      "path": "assets/collections/CTI-016-THM-1.png",
+      "original_filename": "CTI-016-THM-1.png",
+      "git_blob_sha": "d96e124285fcd3d58f494bb18ee76dffaf194435",
+      "bytes": 538496,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0056",
+      "path": "assets/collections/CTI-017-THM-1.png",
+      "original_filename": "CTI-017-THM-1.png",
+      "git_blob_sha": "5a9c534e3357b87646c8e5f76da2fc79c71c1669",
+      "bytes": 800831,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0057",
+      "path": "assets/collections/CTI-021-THM-1.png",
+      "original_filename": "CTI-021-THM-1.png",
+      "git_blob_sha": "240de6d08bcb0867492d07ced0f0277d9a6c14fc",
+      "bytes": 425611,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0058",
+      "path": "assets/collections/CTI-022-THM-1.png",
+      "original_filename": "CTI-022-THM-1.png",
+      "git_blob_sha": "ec1b6c50764cb41528cfb59a6d8dbbf5d418238f",
+      "bytes": 524450,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0059",
+      "path": "assets/collections/CTI-023-THM-1.png",
+      "original_filename": "CTI-023-THM-1.png",
+      "git_blob_sha": "e1a1b5d120b5ec53766984db01040fdcdaf83ae7",
+      "bytes": 411399,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0060",
+      "path": "assets/collections/CTI-024-THM-1.png",
+      "original_filename": "CTI-024-THM-1.png",
+      "git_blob_sha": "8ad059827a6f2a9a638bdb803e0fd927af6bbc8e",
+      "bytes": 209896,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0061",
+      "path": "assets/collections/CTI-025-THM-1.png",
+      "original_filename": "CTI-025-THM-1.png",
+      "git_blob_sha": "2c326e02d8aa677dd24a24e7901466587842c886",
+      "bytes": 553225,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0062",
+      "path": "assets/collections/CTI-026-THM-1.png",
+      "original_filename": "CTI-026-THM-1.png",
+      "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
+      "bytes": 697535,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0063",
+      "path": "assets/collections/CTI-027-THM-1.png",
+      "original_filename": "CTI-027-THM-1.png",
+      "git_blob_sha": "10dd9692f0ec49454a5ad86670a818d336b3e03b",
+      "bytes": 686593,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0064",
+      "path": "assets/heritage/CTI-001/CTI-001-ENH-1.png",
+      "original_filename": "CTI-001-ENH-1.png",
+      "git_blob_sha": "9f95ef17a4a40cfcc81371f9e72c9901830b1b2e",
+      "bytes": 1401080,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0065",
+      "path": "assets/heritage/CTI-001/CTI-001-ORG-1.jpg",
+      "original_filename": "CTI-001-ORG-1.jpg",
+      "git_blob_sha": "98d315c298ada670e4ee200f5d028823c7d37f1c",
+      "bytes": 986944,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0066",
+      "path": "assets/heritage/CTI-001/CTI-001-SEP-1.png",
+      "original_filename": "CTI-001-SEP-1.png",
+      "git_blob_sha": "017dad74aa4bd52ce4af3e4a044e6a6f2f4fcd47",
+      "bytes": 3530205,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0067",
+      "path": "assets/heritage/CTI-001/CTI-001-THM-1.png",
+      "original_filename": "CTI-001-THM-1.png",
+      "git_blob_sha": "49ea8de73074d7b267fb4334a9cc6ff8e475319d",
+      "bytes": 1669837,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0068",
+      "path": "assets/heritage/CTI-002/CTI-002-ENH-1.png",
+      "original_filename": "CTI-002-ENH-1.png",
+      "git_blob_sha": "be0419a878e3cc8c7a17af950ee30620a49582dc",
+      "bytes": 739417,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0069",
+      "path": "assets/heritage/CTI-002/CTI-002-ORG-1.png",
+      "original_filename": "CTI-002-ORG-1.png",
+      "git_blob_sha": "32f4c300fa32e8b94c9f8a45f4015c8e48a1e927",
+      "bytes": 864341,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0070",
+      "path": "assets/heritage/CTI-002/CTI-002-THM-1.png",
+      "original_filename": "CTI-002-THM-1.png",
+      "git_blob_sha": "a1e47db60b6f3953a72a1b3b767c2efa02fe93fb",
+      "bytes": 746353,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0071",
+      "path": "assets/heritage/CTI-003/CTI-003-ENH-1.png",
+      "original_filename": "CTI-003-ENH-1.png",
+      "git_blob_sha": "bb633e89fa286c841e9cbba3771523b16328acac",
+      "bytes": 670466,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0072",
+      "path": "assets/heritage/CTI-003/CTI-003-ORG-1.png",
+      "original_filename": "CTI-003-ORG-1.png",
+      "git_blob_sha": "e4a8d09168a9090cec6ab63c7e4769ae028c0b4b",
+      "bytes": 666360,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0073",
+      "path": "assets/heritage/CTI-003/CTI-003-THM-1.png",
+      "original_filename": "CTI-003-THM-1.png",
+      "git_blob_sha": "81b92de73acb46cf32b4d4191157e08f7b83cc2c",
+      "bytes": 675175,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0074",
+      "path": "assets/heritage/CTI-004/CTI-004-ENH-1.png",
+      "original_filename": "CTI-004-ENH-1.png",
+      "git_blob_sha": "e4d8439262235e579c0033a4e053c88957d4c174",
+      "bytes": 2710179,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0075",
+      "path": "assets/heritage/CTI-004/CTI-004-ORG-1.jpg",
+      "original_filename": "CTI-004-ORG-1.jpg",
+      "git_blob_sha": "d105fa16388d9f5d6318fb8a2ac2e5647e7b0019",
+      "bytes": 1069972,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0076",
+      "path": "assets/heritage/CTI-004/CTI-004-SEP-1.png",
+      "original_filename": "CTI-004-SEP-1.png",
+      "git_blob_sha": "209fa186a4a06e07687596d07c2d250c2b3a9580",
+      "bytes": 3536943,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0077",
+      "path": "assets/heritage/CTI-004/CTI-004-THM-1.png",
+      "original_filename": "CTI-004-THM-1.png",
+      "git_blob_sha": "7d58fc8012c634214dc0b1dd3e8ed9efa2fcbd09",
+      "bytes": 1668245,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0078",
+      "path": "assets/heritage/CTI-005/CTI-005-ENH-1.png",
+      "original_filename": "CTI-005-ENH-1.png",
+      "git_blob_sha": "85a938bae4ba423268b7ccfb7fd2a5e58b58bbfb",
+      "bytes": 3735262,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0079",
+      "path": "assets/heritage/CTI-005/CTI-005-ORG-1.png",
+      "original_filename": "CTI-005-ORG-1.png",
+      "git_blob_sha": "8eab589bcb970f6897b029e0716a39790ab5a666",
+      "bytes": 218291,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0080",
+      "path": "assets/heritage/CTI-005/CTI-005-ORG-2.jpg",
+      "original_filename": "CTI-005-ORG-2.jpg",
+      "git_blob_sha": "c29bdc951b54907d9ddbfb928618c4a74d5a9ca5",
+      "bytes": 2010807,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0081",
+      "path": "assets/heritage/CTI-005/CTI-005-THM-1.png",
+      "original_filename": "CTI-005-THM-1.png",
+      "git_blob_sha": "ee6726952c620a86f7a3ba073825e024de639e9f",
+      "bytes": 800993,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0082",
+      "path": "assets/heritage/CTI-006/CTI-006-ORG-1.jpg",
+      "original_filename": "CTI-006-ORG-1.jpg",
+      "git_blob_sha": "1c07ecfe52b2dc42b605739c8375581a586f99ca",
+      "bytes": 823238,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0083",
+      "path": "assets/heritage/CTI-007/CTI-007-DOC-1.jpg",
+      "original_filename": "CTI-007-DOC-1.jpg",
+      "git_blob_sha": "bd60f2392bd948024a31aacac6c646cd78389e24",
+      "bytes": 581338,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0084",
+      "path": "assets/heritage/CTI-007/CTI-007-ENH-1.png",
+      "original_filename": "CTI-007-ENH-1.png",
+      "git_blob_sha": "34c532a81b362143ae51bf82bc6dbad957ab8362",
+      "bytes": 2362635,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0085",
+      "path": "assets/heritage/CTI-007/CTI-007-ORG-2.jpg",
+      "original_filename": "CTI-007-ORG-2.jpg",
+      "git_blob_sha": "507b97d96da83f593daad7e65974d449ccbd8d0d",
+      "bytes": 205102,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0086",
+      "path": "assets/heritage/CTI-007/CTI-007-THM-1.png",
+      "original_filename": "CTI-007-THM-1.png",
+      "git_blob_sha": "65a6be70d4d09336bd050c6517c706e06d7d0eea",
+      "bytes": 733142,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0087",
+      "path": "assets/heritage/CTI-009/CTI-009-COL-1.png",
+      "original_filename": "CTI-009-COL-1.png",
+      "git_blob_sha": "d0c9791d307ba33303859ce75cc41e394a27558f",
+      "bytes": 2616279,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0088",
+      "path": "assets/heritage/CTI-009/CTI-009-ORG-1.jpg",
+      "original_filename": "CTI-009-ORG-1.jpg",
+      "git_blob_sha": "3e4d8c8a2af13ae600a725ace65355ca70ae45e0",
+      "bytes": 1149866,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0089",
+      "path": "assets/heritage/CTI-009/CTI-009-SEP-1.png",
+      "original_filename": "CTI-009-SEP-1.png",
+      "git_blob_sha": "081546612ea9b7ea94fd82fa127a615a151b9186",
+      "bytes": 3509971,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0090",
+      "path": "assets/heritage/CTI-009/CTI-009-THM-1.png",
+      "original_filename": "CTI-009-THM-1.png",
+      "git_blob_sha": "6cacdbdd23677e3379bf498166683a510fe00aa5",
+      "bytes": 1523164,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0091",
+      "path": "assets/heritage/CTI-010/CTI-010-THM-1.png",
+      "original_filename": "CTI-010-THM-1.png",
+      "git_blob_sha": "783d45c66f1bc310d0b7e19d1a68025317152439",
+      "bytes": 2683134,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0092",
+      "path": "assets/heritage/CTI-011/CTI-011-ENH-1.png",
+      "original_filename": "CTI-011-ENH-1.png",
+      "git_blob_sha": "1d251d41f9c4bde505f87094ce5a0a2426fd56f0",
+      "bytes": 2839326,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0093",
+      "path": "assets/heritage/CTI-011/CTI-011-ORG-1.png",
+      "original_filename": "CTI-011-ORG-1.png",
+      "git_blob_sha": "669c78ebc27352107c03f9700bb36877d9724136",
+      "bytes": 3428414,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0094",
+      "path": "assets/heritage/CTI-011/CTI-011-THM-1.png",
+      "original_filename": "CTI-011-THM-1.png",
+      "git_blob_sha": "96e84bd3382ef0fbe0388c66859033520f500ec8",
+      "bytes": 685556,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0095",
+      "path": "assets/heritage/CTI-012/CTI-012-ENH-1.png",
+      "original_filename": "CTI-012-ENH-1.png",
+      "git_blob_sha": "5159a99188b5d2b033debe0d4d543c0b5e68e459",
+      "bytes": 2823126,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0096",
+      "path": "assets/heritage/CTI-012/CTI-012-ORG-1.jpg",
+      "original_filename": "CTI-012-ORG-1.jpg",
+      "git_blob_sha": "c3ffb9d322afa7ad47b4f9073ccaddb4ccb3a82c",
+      "bytes": 817778,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0097",
+      "path": "assets/heritage/CTI-012/CTI-012-THM-1.jpg",
+      "original_filename": "CTI-012-THM-1.jpg",
+      "git_blob_sha": "0b47faffa716f6efb3da9884f752f6ee02ab885b",
+      "bytes": 103240,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0098",
+      "path": "assets/heritage/CTI-013/CTI-013-ENH-1.png",
+      "original_filename": "CTI-013-ENH-1.png",
+      "git_blob_sha": "49bb249cb481edf3496c3b020e0e9b1e61e30be9",
+      "bytes": 3165908,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0099",
+      "path": "assets/heritage/CTI-013/CTI-013-THM-1.png",
+      "original_filename": "CTI-013-THM-1.png",
+      "git_blob_sha": "db6c8e7390b393957cbe8a7034b39425c9dcd0df",
+      "bytes": 893369,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0100",
+      "path": "assets/heritage/CTI-014/CTI-014-IMG-1.png",
+      "original_filename": "CTI-014-IMG-1.png",
+      "git_blob_sha": "045bb24acabcc520c2a4b8338117bdfadb2dd22e",
+      "bytes": 2700451,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0101",
+      "path": "assets/heritage/CTI-014/CTI-014-THM-1.png",
+      "original_filename": "CTI-014-THM-1.png",
+      "git_blob_sha": "10a4f6a1f1a86af130ee32a1353dee0b9bdd7979",
+      "bytes": 761272,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0102",
+      "path": "assets/heritage/CTI-015/CTI-015-COL-1.png",
+      "original_filename": "CTI-015-COL-1.png",
+      "git_blob_sha": "c06f450d43d4b325b4311a952640afb2e04a262b",
+      "bytes": 2397023,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0103",
+      "path": "assets/heritage/CTI-015/CTI-015-ORG-1.jpg",
+      "original_filename": "CTI-015-ORG-1.jpg",
+      "git_blob_sha": "d4407a8cfa25d92c67b9f00e25c3dd8a700a9455",
+      "bytes": 2387618,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0104",
+      "path": "assets/heritage/CTI-015/CTI-015-SEP-1.png",
+      "original_filename": "CTI-015-SEP-1.png",
+      "git_blob_sha": "2202013bdfe039b15a5771548edb2b79c593d291",
+      "bytes": 3213799,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0105",
+      "path": "assets/heritage/CTI-015/CTI-015-THM-1.png",
+      "original_filename": "CTI-015-THM-1.png",
+      "git_blob_sha": "4fc20b6818822f9beeba314b6c64fc57ec4c2ede",
+      "bytes": 2449677,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0106",
+      "path": "assets/heritage/CTI-016/CTI-016-IMG-1.jpg",
+      "original_filename": "CTI-016-IMG-1.jpg",
+      "git_blob_sha": "16c9ba57d78f0c715ee7e4f062fdee0346f4945c",
+      "bytes": 318658,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0107",
+      "path": "assets/heritage/CTI-016/CTI-016-THM-1.png",
+      "original_filename": "CTI-016-THM-1.png",
+      "git_blob_sha": "ef2b1b9388d4ca99eb27960f0ae5f80cb34a122f",
+      "bytes": 554077,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0108",
+      "path": "assets/heritage/CTI-017/CTI-017-COL-1.png",
+      "original_filename": "CTI-017-COL-1.png",
+      "git_blob_sha": "ffb475d2b6d5a8d6f16fb8c8d3ed503b74b439bc",
+      "bytes": 2507182,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0109",
+      "path": "assets/heritage/CTI-017/CTI-017-ENH-1.png",
+      "original_filename": "CTI-017-ENH-1.png",
+      "git_blob_sha": "3610cef5a6842634a1b1fff3d2f34152849c4d14",
+      "bytes": 3515846,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0110",
+      "path": "assets/heritage/CTI-017/CTI-017-ORG-1.jpg",
+      "original_filename": "CTI-017-ORG-1.jpg",
+      "git_blob_sha": "f11650437c232ca31eddc8c4f5388def6eaaade7",
+      "bytes": 2427004,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0111",
+      "path": "assets/heritage/CTI-017/CTI-017-THM-1.png",
+      "original_filename": "CTI-017-THM-1.png",
+      "git_blob_sha": "09b92e2d1b43f6c967c48217bcd865865df44fa2",
+      "bytes": 1490038,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0112",
+      "path": "assets/heritage/CTI-018/CTI-018-THM-1.png",
+      "original_filename": "CTI-018-THM-1.png",
+      "git_blob_sha": "dd9969288baca1a54d7d31b60ce055de72fb0de6",
+      "bytes": 808664,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0113",
+      "path": "assets/heritage/CTI-018/CTI-018-THM-2.png",
+      "original_filename": "CTI-018-THM-2.png",
+      "git_blob_sha": "a1e47db60b6f3953a72a1b3b767c2efa02fe93fb",
+      "bytes": 746353,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0114",
+      "path": "assets/heritage/CTI-021/CTI-021-ORG-1.jpg",
+      "original_filename": "CTI-021-ORG-1.jpg",
+      "git_blob_sha": "120e099dbbd2947f041bc53725c7684c5b07f9cb",
+      "bytes": 3278550,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0115",
+      "path": "assets/heritage/CTI-021/CTI-021-SEP-1.png",
+      "original_filename": "CTI-021-SEP-1.png",
+      "git_blob_sha": "badd5b5731c4bc4dada888719f201e8c2c386322",
+      "bytes": 2546063,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0116",
+      "path": "assets/heritage/CTI-021/CTI-021-THM-1.png",
+      "original_filename": "CTI-021-THM-1.png",
+      "git_blob_sha": "5f7f07faa931f00f9e8512d138bf6a97d06a49b8",
+      "bytes": 772344,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0117",
+      "path": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
+      "original_filename": "CTI-022-ENH-1.png",
+      "git_blob_sha": "d2016474ee9165a656903619bdc54e574e3df021",
+      "bytes": 2287491,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0118",
+      "path": "assets/heritage/CTI-022/CTI-022-THM-1.png",
+      "original_filename": "CTI-022-THM-1.png",
+      "git_blob_sha": "1c57a1ecf949195e208f5ab9a10152f53acd68fd",
+      "bytes": 2198185,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0119",
+      "path": "assets/heritage/CTI-023/CTI-023-ENH-1.png",
+      "original_filename": "CTI-023-ENH-1.png",
+      "git_blob_sha": "8445a59a89fd36d1c7d47c3e1925ca73a51f49c5",
+      "bytes": 1436296,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0120",
+      "path": "assets/heritage/CTI-023/CTI-023-ORG-1.png",
+      "original_filename": "CTI-023-ORG-1.png",
+      "git_blob_sha": "b9d16bb16a5a0f5801f59cad6f963a65a24f668c",
+      "bytes": 932054,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0121",
+      "path": "assets/heritage/CTI-023/CTI-023-THM-1.png",
+      "original_filename": "CTI-023-THM-1.png",
+      "git_blob_sha": "834ebfcbabfa4d874def38bd88611a2b64831a60",
+      "bytes": 2961498,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0122",
+      "path": "assets/heritage/CTI-024/CTI-024-ENH-1.png",
+      "original_filename": "CTI-024-ENH-1.png",
+      "git_blob_sha": "4b1c95dbd83376a8efb2864dfd361c7dd748ee20",
+      "bytes": 2816402,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0123",
+      "path": "assets/heritage/CTI-024/CTI-024-ORG-1.jpg",
+      "original_filename": "CTI-024-ORG-1.jpg",
+      "git_blob_sha": "f5cd967953e49096ceed55fd1474cdc60c87d89b",
+      "bytes": 796221,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0124",
+      "path": "assets/heritage/CTI-024/CTI-024-THM-1.png",
+      "original_filename": "CTI-024-THM-1.png",
+      "git_blob_sha": "0993645f1b99eedd5de83d1473aff2eb5ea97c31",
+      "bytes": 748237,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0125",
+      "path": "assets/heritage/CTI-025/CTI-025-ENH-1.png",
+      "original_filename": "CTI-025-ENH-1.png",
+      "git_blob_sha": "b82ecf3eec596bd3a4791052f84f39c25a3b6436",
+      "bytes": 3056095,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0126",
+      "path": "assets/heritage/CTI-025/CTI-025-ORG-1.png",
+      "original_filename": "CTI-025-ORG-1.png",
+      "git_blob_sha": "ec2bbea28af0f5648323ef679baca1a49ec5c29f",
+      "bytes": 733420,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0127",
+      "path": "assets/heritage/CTI-025/CTI-025-THM-1.png",
+      "original_filename": "CTI-025-THM-1.png",
+      "git_blob_sha": "796312e06473c7d4c0c1355fbc797453757f0479",
+      "bytes": 2397959,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0128",
+      "path": "assets/heritage/CTI-026/CTI-026-ENH-1.png",
+      "original_filename": "CTI-026-ENH-1.png",
+      "git_blob_sha": "df22b768493dd06f979f1b3fbaac3fe0bd299d6b",
+      "bytes": 773127,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0129",
+      "path": "assets/heritage/CTI-026/CTI-026-ORG-1.png",
+      "original_filename": "CTI-026-ORG-1.png",
+      "git_blob_sha": "32113442e5049af8c065fe55db210cc099c1c0e3",
+      "bytes": 4200302,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0130",
+      "path": "assets/heritage/CTI-026/CTI-026-THM-1.png",
+      "original_filename": "CTI-026-THM-1.png",
+      "git_blob_sha": "ee4df1f407a2970c9ce543393ea4e0bacb7488ac",
+      "bytes": 708463,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0131",
+      "path": "assets/heritage/CTI-027/CTI-027-ENH-1.png",
+      "original_filename": "CTI-027-ENH-1.png",
+      "git_blob_sha": "58c1a934b2329da6a5f1d3d50b093fb732660a7b",
+      "bytes": 2568348,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0132",
+      "path": "assets/heritage/CTI-027/CTI-027-ORG-1.png",
+      "original_filename": "CTI-027-ORG-1.png",
+      "git_blob_sha": "6697fafd7c219a6c3483623a6ac597cf7f334233",
+      "bytes": 4454484,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0133",
+      "path": "assets/heritage/CTI-027/CTI-027-ORG-2.png",
+      "original_filename": "CTI-027-ORG-2.png",
+      "git_blob_sha": "88b1984bad928d7d39983be0d926da97e85c8ae2",
+      "bytes": 6144106,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0134",
+      "path": "assets/heritage/CTI-027/CTI-027-THM-1.png",
+      "original_filename": "CTI-027-THM-1.png",
+      "git_blob_sha": "308231f74c1fafb221668a0c284ee61a945d0522",
+      "bytes": 819463,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0135",
+      "path": "assets/heritage/CTI-037/CTI-037-ENH-1.png",
+      "original_filename": "CTI-037-ENH-1.png",
+      "git_blob_sha": "008242950a7f10b00012db59517ab8534f3302de",
+      "bytes": 4117903,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0136",
+      "path": "assets/heritage/CTI-037/CTI-037-ORG-1.jpg",
+      "original_filename": "CTI-037-ORG-1.jpg",
+      "git_blob_sha": "b38baf7ebb7f01b9d1e2b0f728a068c2f4499b9d",
+      "bytes": 773676,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0137",
+      "path": "assets/heritage/CTI-037/CTI-037-ORG-2.jpg",
+      "original_filename": "CTI-037-ORG-2.jpg",
+      "git_blob_sha": "5aececad99749a66e16025335adf4202b9512bb9",
+      "bytes": 1869230,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0138",
+      "path": "assets/heritage/CTI-037/CTI-037-ORG-3.jpg",
+      "original_filename": "CTI-037-ORG-3.jpg",
+      "git_blob_sha": "e73f744c16730e502f59718b0107b73d923439fe",
+      "bytes": 489501,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0139",
+      "path": "assets/heritage/CTI-037/CTI-037-ORG-4.jpg",
+      "original_filename": "CTI-037-ORG-4.jpg",
+      "git_blob_sha": "05596c0c7e59b9cb68aefcb791d10f89ab57a81e",
+      "bytes": 702125,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0140",
+      "path": "assets/heritage/CTI-037/CTI-037-ORG-5.jpg",
+      "original_filename": "CTI-037-ORG-5.jpg",
+      "git_blob_sha": "75934e6a5ab12bbbb3f29830912851dadc7f1865",
+      "bytes": 315056,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0141",
+      "path": "assets/heritage/CTI-037/CTI-037-THUMB-1.png",
+      "original_filename": "CTI-037-THUMB-1.png",
+      "git_blob_sha": "c00dacd18a08e39d40b41bba63d604c6c55d8aba",
+      "bytes": 700227,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0142",
+      "path": "assets/heritage/CTI-038/CTI-038-COL-1.png",
+      "original_filename": "CTI-038-COL-1.png",
+      "git_blob_sha": "de6d1a37b1e1ee5159297b16b14183551745fd33",
+      "bytes": 2386728,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0143",
+      "path": "assets/heritage/CTI-038/CTI-038-ORG-1.jpg",
+      "original_filename": "CTI-038-ORG-1.jpg",
+      "git_blob_sha": "404f3985414dc169845fcad04bdc8d92414d1ec8",
+      "bytes": 859611,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0144",
+      "path": "assets/heritage/CTI-038/CTI-038-SEP-1.png",
+      "original_filename": "CTI-038-SEP-1.png",
+      "git_blob_sha": "0f0d0ee05199c648236008bb97dad68a993a8b5a",
+      "bytes": 2998939,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0145",
+      "path": "assets/heritage/CTI-038/CTI-038-THM-1.png",
+      "original_filename": "CTI-038-THM-1.png",
+      "git_blob_sha": "0ae682910aff8a8ee57ae5b5d52a8ac22aeb0c90",
+      "bytes": 1422084,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0146",
+      "path": "assets/heritage/CTI-039/CTI-039-ENH-1.png",
+      "original_filename": "CTI-039-ENH-1.png",
+      "git_blob_sha": "5413b32794fba14422cbeae7dc05f8d45b82f2bd",
+      "bytes": 1835990,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0147",
+      "path": "assets/heritage/CTI-039/CTI-039-ORG-1.jpg",
+      "original_filename": "CTI-039-ORG-1.jpg",
+      "git_blob_sha": "964baf5f1474ab7c9c13aa6b716909751cc3c38a",
+      "bytes": 425379,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0148",
+      "path": "assets/images/anniversaries/cti-2012-90th-anniversary-program-cropped.jpg",
+      "original_filename": "cti-2012-90th-anniversary-program-cropped.jpg",
+      "git_blob_sha": "466df4287af15e3d4efacbfef921325c306ad72a",
+      "bytes": 126996,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/heritage/CTI-024/CTI-024-CRO-1.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0149",
+      "path": "assets/images/archive/CTI-026-2019-jewish-journal-photo.png",
+      "original_filename": "CTI-026-2019-jewish-journal-photo.png",
+      "git_blob_sha": "9f5a9876748450488c79de81d4e8796d99639c3d",
+      "bytes": 697535,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0150",
+      "path": "assets/images/branding/CTI-logo-web.png",
+      "original_filename": "CTI-logo-web.png",
+      "git_blob_sha": "9ab2bb5805281073d7fa93fe18eb6b8d3bd921a0",
+      "bytes": 8096,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/branding/CTI-WEB-001-logo-primary.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0151",
+      "path": "assets/images/leadership/board-portrait-background-jerry-reference.png",
+      "original_filename": "board-portrait-background-jerry-reference.png",
+      "git_blob_sha": "acd4f52c98acfda32299cbbd2d03ec62a3fff5fa",
+      "bytes": 1516661,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/backgrounds/CTI-WEB-004-board-portrait-background.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0152",
+      "path": "assets/images/meldados-board-wood-approved.png",
+      "original_filename": "meldados-board-wood-approved.png",
+      "git_blob_sha": "7f4856affd29999d41a5def41c62fc5e09ad623b",
+      "bytes": 1981478,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-approved.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0153",
+      "path": "assets/images/meldados-board-wood-transparent.png",
+      "original_filename": "meldados-board-wood-transparent.png",
+      "git_blob_sha": "a31f095563ec2e978ad3aad1932243863a760bd6",
+      "bytes": 1912449,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-transparent.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0154",
+      "path": "assets/images/meldados-board-wood.png",
+      "original_filename": "meldados-board-wood.png",
+      "git_blob_sha": "5ec26f429fdc88cb00a3aa865d0a1abfeccb4d01",
+      "bytes": 1594594,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/graphics/CTI-WEB-002-meldathos-board-wood.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0155",
+      "path": "assets/images/meldados/fixed2.png",
+      "original_filename": "fixed2.png",
+      "git_blob_sha": "d2c15b7a1bf72d1cc818165f601ab940166d3c39",
+      "bytes": 1922144,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/graphics/CTI-WEB-003-meldathos-board-display.png",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0156",
+      "path": "assets/images/meldados/newsletter-david-leon-tishrei.jpg",
+      "original_filename": "newsletter-david-leon-tishrei.jpg",
+      "git_blob_sha": "c65abae8fad7f0bd65ec3f655e0a59e9e02f00c8",
+      "bytes": 74666,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0157",
+      "path": "assets/images/meldados/newsletter-elliot-hershoff-tishrei.jpg",
+      "original_filename": "newsletter-elliot-hershoff-tishrei.jpg",
+      "git_blob_sha": "f035b5ba0060acdf2b29e61ff9677c1b9ed5ea10",
+      "bytes": 100241,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0158",
+      "path": "assets/images/meldados/portraits/cti-joseph-pernitchi-meldado-portrait.jpg",
+      "original_filename": "cti-joseph-pernitchi-meldado-portrait.jpg",
+      "git_blob_sha": "a3d182a636086902332bcc53e848eccc68023a48",
+      "bytes": 191768,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0159",
+      "path": "assets/images/meldados/portraits/newsletter-nathaniel-blue-av.jpg",
+      "original_filename": "newsletter-nathaniel-blue-av.jpg",
+      "git_blob_sha": "6f9b63f9221fea7aceda3dad00de09584dfc468b",
+      "bytes": 64914,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0160",
+      "path": "assets/images/meldados/portraits/newsletter-shelley-schorr-tishrei.jpg",
+      "original_filename": "newsletter-shelley-schorr-tishrei.jpg",
+      "git_blob_sha": "0788e9391e5b5c71e6963d154aed5cfe8e1cf4ce",
+      "bytes": 90319,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0161",
+      "path": "assets/images/meldados/portraits/robert-y-gibeley.jpg",
+      "original_filename": "robert-y-gibeley.jpg",
+      "git_blob_sha": "2ea510094efdf0294b795c7a2c34dfe320fd0ec3",
+      "bytes": 49665,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0162",
+      "path": "assets/images/meldados/yahrzeit-josephhavian-shevat-2.jpg",
+      "original_filename": "yahrzeit-josephhavian-shevat-2.jpg",
+      "git_blob_sha": "aa7c166b7a8e3de140c09ded84cd70cd88cd2342",
+      "bytes": 59543,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0163",
+      "path": "assets/images/meldados/yahrzeit-morrisgibely-nissan-14.jpg",
+      "original_filename": "yahrzeit-morrisgibely-nissan-14.jpg",
+      "git_blob_sha": "1c67daac3c7304cc4911422dedd87e6cc45a9f8e",
+      "bytes": 56618,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0164",
+      "path": "assets/newsletters/2020/2020-vol50-issue1.pdf",
+      "original_filename": "2020-vol50-issue1.pdf",
+      "git_blob_sha": "70eba58771670e5688501250541ee909c7625765",
+      "bytes": 183642,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0165",
+      "path": "assets/newsletters/2020/2020-vol50-issue2.pdf",
+      "original_filename": "2020-vol50-issue2.pdf",
+      "git_blob_sha": "347a6e70e1fd13bd57d707284a5605cac4bf8e8e",
+      "bytes": 183070,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0166",
+      "path": "assets/newsletters/2020/2020-vol50-issue3.pdf",
+      "original_filename": "2020-vol50-issue3.pdf",
+      "git_blob_sha": "52ac8fd14a05359d207bfe9623b5dacfba23ef32",
+      "bytes": 182048,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0167",
+      "path": "assets/newsletters/2020/2020-vol50-issue4.pdf",
+      "original_filename": "2020-vol50-issue4.pdf",
+      "git_blob_sha": "a5b3a960bc52af141c73fe919cb2a19f246d5cd1",
+      "bytes": 190942,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0168",
+      "path": "assets/newsletters/2020/2020-vol50-issue5.pdf",
+      "original_filename": "2020-vol50-issue5.pdf",
+      "git_blob_sha": "e841a1454254eb338b91be7034bb767bd3ef928c",
+      "bytes": 200366,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0169",
+      "path": "assets/newsletters/2020/2020-vol50-issue6.pdf",
+      "original_filename": "2020-vol50-issue6.pdf",
+      "git_blob_sha": "8e21a947d4f92c40c4dfe1322f289df55daa838d",
+      "bytes": 190417,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0170",
+      "path": "assets/newsletters/2021/2021-vol51-issue1.pdf",
+      "original_filename": "2021-vol51-issue1.pdf",
+      "git_blob_sha": "b0c20e9c93394af5be4c5a329033f99a4c890201",
+      "bytes": 175777,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0171",
+      "path": "assets/newsletters/2021/2021-vol51-issue2.pdf",
+      "original_filename": "2021-vol51-issue2.pdf",
+      "git_blob_sha": "a0eea27caf78878717f1735a2203e7d8d22c0c4d",
+      "bytes": 174142,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0172",
+      "path": "assets/newsletters/2021/2021-vol51-issue3.pdf",
+      "original_filename": "2021-vol51-issue3.pdf",
+      "git_blob_sha": "c3f7e2fee74085c9644bf6ae24cb9fdf846bab6a",
+      "bytes": 173760,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0173",
+      "path": "assets/newsletters/2021/2021-vol51-issue4.pdf",
+      "original_filename": "2021-vol51-issue4.pdf",
+      "git_blob_sha": "edf2436efa2025bc7b81b2ec9f0e4f32f551d0d5",
+      "bytes": 192297,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0174",
+      "path": "assets/newsletters/2021/2021-vol51-issue5.pdf",
+      "original_filename": "2021-vol51-issue5.pdf",
+      "git_blob_sha": "5a445242e59c27e07f6f684cbd9a09359fa99849",
+      "bytes": 201984,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0175",
+      "path": "assets/newsletters/2021/2021-vol51-issue6.pdf",
+      "original_filename": "2021-vol51-issue6.pdf",
+      "git_blob_sha": "0504065666ce972c64ddc3ea06d150058a41ceec",
+      "bytes": 703366,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0176",
+      "path": "assets/newsletters/2022/2022-vol52-issue1.pdf",
+      "original_filename": "2022-vol52-issue1.pdf",
+      "git_blob_sha": "c1f2a8662de8f70c442ed51eda12beea74d705fe",
+      "bytes": 701993,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0177",
+      "path": "assets/newsletters/2022/2022-vol52-issue2.pdf",
+      "original_filename": "2022-vol52-issue2.pdf",
+      "git_blob_sha": "e8241b7c42d414823e83296047db322aa693ab67",
+      "bytes": 545579,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0178",
+      "path": "assets/newsletters/2022/2022-vol52-issue3.pdf",
+      "original_filename": "2022-vol52-issue3.pdf",
+      "git_blob_sha": "5af9f202dfc75523d8e00984bce92842017ef850",
+      "bytes": 626293,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0179",
+      "path": "assets/newsletters/2022/2022-vol52-issue4.pdf",
+      "original_filename": "2022-vol52-issue4.pdf",
+      "git_blob_sha": "ac020f1d7eee02a0e43eccbcb3bdb7fc4a0c6ed4",
+      "bytes": 720876,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0180",
+      "path": "assets/newsletters/2022/2022-vol52-issue5.pdf",
+      "original_filename": "2022-vol52-issue5.pdf",
+      "git_blob_sha": "0a93421f921be9e505c9af2dabd3a749cc0eae78",
+      "bytes": 662283,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0181",
+      "path": "assets/newsletters/2022/2022-vol52-issue6.pdf",
+      "original_filename": "2022-vol52-issue6.pdf",
+      "git_blob_sha": "9681f81dcf5ace5b110b035252dc9bfe0274e3e9",
+      "bytes": 711178,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0182",
+      "path": "assets/newsletters/2023/2023-vol53-issue1.pdf",
+      "original_filename": "2023-vol53-issue1.pdf",
+      "git_blob_sha": "a3c4358a3124ce0e43570311b8b78e24bc831edf",
+      "bytes": 677461,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0183",
+      "path": "assets/newsletters/2023/2023-vol53-issue2.pdf",
+      "original_filename": "2023-vol53-issue2.pdf",
+      "git_blob_sha": "3f219150045bbdd67dd12aed63ed64b21b6d9242",
+      "bytes": 688221,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0184",
+      "path": "assets/newsletters/2023/2023-vol53-issue3.pdf",
+      "original_filename": "2023-vol53-issue3.pdf",
+      "git_blob_sha": "c098befd1b159f1360b0bf6403f0f1a4b2cbfc46",
+      "bytes": 567096,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0185",
+      "path": "assets/newsletters/2023/2023-vol53-issue4.pdf",
+      "original_filename": "2023-vol53-issue4.pdf",
+      "git_blob_sha": "9c66b4d4389d8501d715a3806ca1b47bdc3a8ade",
+      "bytes": 651132,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0186",
+      "path": "assets/newsletters/2023/2023-vol53-issue5.pdf",
+      "original_filename": "2023-vol53-issue5.pdf",
+      "git_blob_sha": "326fdeea9f1a4c029e64e0bab8374f46ed6036a1",
+      "bytes": 761444,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0187",
+      "path": "assets/newsletters/2023/2023-vol53-issue6.pdf",
+      "original_filename": "2023-vol53-issue6.pdf",
+      "git_blob_sha": "705570bb756bd0d1899aec8fda2bc82eb0d4b48d",
+      "bytes": 560214,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0188",
+      "path": "assets/newsletters/2024/2024-vol54-issue1.pdf",
+      "original_filename": "2024-vol54-issue1.pdf",
+      "git_blob_sha": "d99b55e86dc04f2bf506da087c65ec41352a2e62",
+      "bytes": 614897,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0189",
+      "path": "assets/newsletters/2024/2024-vol54-issue2.pdf",
+      "original_filename": "2024-vol54-issue2.pdf",
+      "git_blob_sha": "ef4a49941f5828115a94d13759f3a25feb1ca2e4",
+      "bytes": 745380,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0190",
+      "path": "assets/newsletters/2024/2024-vol54-issue3.pdf",
+      "original_filename": "2024-vol54-issue3.pdf",
+      "git_blob_sha": "26e73814bb378222d96ae3c1342f9c6cf529ca59",
+      "bytes": 586843,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0191",
+      "path": "assets/newsletters/2024/2024-vol54-issue4.pdf",
+      "original_filename": "2024-vol54-issue4.pdf",
+      "git_blob_sha": "b71f60e88dc9b079daaca6e0a76110ce0144ed6f",
+      "bytes": 648876,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0192",
+      "path": "assets/newsletters/2024/2024-vol54-issue5.pdf",
+      "original_filename": "2024-vol54-issue5.pdf",
+      "git_blob_sha": "185aa638bc2238b9fb51b96d8f86267528308269",
+      "bytes": 723482,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0193",
+      "path": "assets/newsletters/2024/2024-vol54-issue6.pdf",
+      "original_filename": "2024-vol54-issue6.pdf",
+      "git_blob_sha": "1419ae00a4d88f62808541f908dd4ca9823331f5",
+      "bytes": 563704,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0194",
+      "path": "assets/newsletters/2025/2025-vol55-issue1.pdf",
+      "original_filename": "2025-vol55-issue1.pdf",
+      "git_blob_sha": "f540669febf143cfec9f8a91ec184eb3504d1bc5",
+      "bytes": 608879,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0195",
+      "path": "assets/newsletters/2025/2025-vol55-issue2.pdf",
+      "original_filename": "2025-vol55-issue2.pdf",
+      "git_blob_sha": "ce667886aa7ef6eba4a664cf2a15aa9b4ad76304",
+      "bytes": 215427,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0196",
+      "path": "assets/newsletters/2025/2025-vol55-issue3.pdf",
+      "original_filename": "2025-vol55-issue3.pdf",
+      "git_blob_sha": "41b7687e6cf9bd2688149f9742ca821a9901697c",
+      "bytes": 550439,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0197",
+      "path": "assets/newsletters/2025/2025-vol55-issue4.pdf",
+      "original_filename": "2025-vol55-issue4.pdf",
+      "git_blob_sha": "b37a1ecf2943fa99f765ce6891cff7790f54be1c",
+      "bytes": 641750,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0198",
+      "path": "assets/newsletters/2025/2025-vol55-issue5.pdf",
+      "original_filename": "2025-vol55-issue5.pdf",
+      "git_blob_sha": "9510199b41403296743c161c8e657c8e0633f62c",
+      "bytes": 730835,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0199",
+      "path": "assets/newsletters/2025/2025-vol55-issue6.pdf",
+      "original_filename": "2025-vol55-issue6.pdf",
+      "git_blob_sha": "c4f1fc5331227d9f8893206182d7f9ebb7230d1b",
+      "bytes": 580935,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0200",
+      "path": "assets/newsletters/2026/2026-vol56-issue1.pdf",
+      "original_filename": "2026-vol56-issue1.pdf",
+      "git_blob_sha": "5435323eb2673b83143cceda299ce3ac8fbc7c4a",
+      "bytes": 614295,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0201",
+      "path": "assets/newsletters/2026/2026-vol56-issue2.pdf",
+      "original_filename": "2026-vol56-issue2.pdf",
+      "git_blob_sha": "da15402b23f39d93c8cac6bda7b29954718dc05d",
+      "bytes": 868836,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0202",
+      "path": "assets/newsletters/2026/2026-vol56-issue3.pdf",
+      "original_filename": "2026-vol56-issue3.pdf",
+      "git_blob_sha": "dc38b296338b075bd75adb8284f9685a256b6319",
+      "bytes": 573265,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0203",
+      "path": "assets/newsletters/2026/2026-vol56-issue4.pdf",
+      "original_filename": "2026-vol56-issue4.pdf",
+      "git_blob_sha": "1653b42cbd6f2a98a991b0e746ee8ce57db45bd4",
+      "bytes": 639002,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0204",
+      "path": "assets/newsletters/2026/2026-vol56-issue5.pdf",
+      "original_filename": "2026-vol56-issue5.pdf",
+      "git_blob_sha": "17ddcd1733dd5ede3b745c7480f481f096013a76",
+      "bytes": 659242,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0205",
+      "path": "assets/newsletters/2026/2026-vol56-issue6.pdf",
+      "original_filename": "2026-vol56-issue6.pdf",
+      "git_blob_sha": "c4ef04ba8e21a4340ed1963bce23f3b674647b2c",
+      "bytes": 578127,
+      "status": "classification-required",
+      "canonical_candidate": null,
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0206",
+      "path": "assets/sanctuary-tour/images/ark-curtain.jpg",
+      "original_filename": "ark-curtain.jpg",
+      "git_blob_sha": "1b695e9df68bfd0cbf8c62383440a77b158d90f1",
+      "bytes": 541832,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-005-ark-curtain.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0207",
+      "path": "assets/sanctuary-tour/images/bimah.jpg",
+      "original_filename": "bimah.jpg",
+      "git_blob_sha": "caebf78e3ccf211c9d3f634221da6a92e5086bed",
+      "bytes": 402993,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-006-bimah.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0208",
+      "path": "assets/sanctuary-tour/images/entrance.jpg",
+      "original_filename": "entrance.jpg",
+      "git_blob_sha": "5d78e6d7d47d1a1a5fb6f786449168d0a4ee494f",
+      "bytes": 457149,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-007-entrance.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0209",
+      "path": "assets/sanctuary-tour/images/rear.jpg",
+      "original_filename": "rear.jpg",
+      "git_blob_sha": "c885f3a45172c27f5937d5463f1a65bd4e77d3da",
+      "bytes": 595510,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-008-rear.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0210",
+      "path": "assets/sanctuary-tour/images/side.jpg",
+      "original_filename": "side.jpg",
+      "git_blob_sha": "05aa6b12bb488934ff51624bd6dc3430f9ff923c",
+      "bytes": 426166,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-009-side.jpg",
+      "purpose": null
+    },
+    {
+      "id": "CTI-INV-0211",
+      "path": "assets/sanctuary-tour/images/stained-glass.jpg",
+      "original_filename": "stained-glass.jpg",
+      "git_blob_sha": "b6c896f8d2197466c623fc06f122e52642d79e76",
+      "bytes": 542270,
+      "status": "legacy-copy-review",
+      "canonical_candidate": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
+      "purpose": null
     }
   ]
 }
