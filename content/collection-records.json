@@ -3477,7 +3477,18 @@
       "originalImageDriveId": "1QfUFX1Gq4jSPkIOawuLenzZS7oTl1P8q",
       "enhancedImageDriveId": "1cIAfwXiuWtCpYt5nP3PS_qDVWgyLe8iB",
       "thumbnailDriveId": "1mOqeCP02e3OWJx5chQztTDtWYaqTeu1N",
-      "supportingDocuments": [],
+      "supportingDocuments": [
+        {
+          "type": "program-cover",
+          "title": "2012 anniversary program cover",
+          "path": "assets/images/anniversaries/cti-2012-90th-anniversary-program-cropped.jpg"
+        },
+        {
+          "type": "original-program-photograph",
+          "title": "Original, unedited 2012 anniversary program photograph",
+          "path": "assets/archive/originals/cti-2012-90th-anniversary-program-original.jpg"
+        }
+      ],
       "relatedGalleryImages": [
         {
           "description": "2012 shofar presentation group portrait, formerly cataloged as CTI-012",
@@ -4019,7 +4030,8 @@
         "htmlDeletionSafe": true
       },
       "relatedRecords": [
-        "CTI-014"
+        "CTI-014",
+        "CTI-006"
       ],
       "pendingOriginalPhoto": {
         "filename": "CTI-027-ORG-2.png",
