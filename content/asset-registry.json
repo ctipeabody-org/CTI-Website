@@ -2509,22 +2509,6 @@
       "asset_role": "THM"
     },
     {
-      "id": "CTI-INV-0044",
-      "path": "assets/heritage/CTI-001/CTI-001-THM-2.png",
-      "original_filename": "CTI-001-THM-1.png",
-      "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
-      "bytes": 886948,
-      "status": "canonical-dependency-review",
-      "canonical_candidate": null,
-      "purpose": "Collection thumbnail",
-      "asset_family": "historical",
-      "record_id": "CTI-001",
-      "asset_role": "THM",
-      "legacy_paths": [
-        "assets/collections/CTI-001-THM-1.png"
-      ]
-    },
-    {
       "id": "CTI-INV-0045",
       "path": "assets/heritage/CTI-004/CTI-004-THM-2.png",
       "original_filename": "CTI-004-THM-1.png",
@@ -4751,14 +4735,6 @@
       "status": "verified-duplicate-dependency-review",
       "canonical_candidate": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
       "purpose": "Legacy copy of canonical asset"
-    },
-    {
-      "id": "CTI-LEG-001-THM",
-      "path": "assets/collections/CTI-001-THM-1.png",
-      "canonical_candidate": "assets/heritage/CTI-001/CTI-001-THM-2.png",
-      "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
-      "status": "verified-duplicate-dependency-review",
-      "purpose": "Temporary copy pending reference audit"
     },
     {
       "id": "CTI-LEG-004-THM",
