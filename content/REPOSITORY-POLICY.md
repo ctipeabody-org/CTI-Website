@@ -1,0 +1,5 @@
+# CTI repository policy
+
+This is a new website, not a legacy public-site migration. No compatibility redirects are required. Every tracked file must appear in exactly one registry: asset-registry.json, page-registry.json, or system-file-registry.json. Permanent IDs are never reused. Historical assets use CTI collection IDs, biographies use CTI-BIO IDs, functional imagery uses CTI-WEB IDs under assets/site. Preserve original filenames and provenance in metadata, not working paths. Inventory IDs CTI-INV are temporary classification identifiers, not approved filenames. Review-required entries are not approved for launch. Update references and registry entries atomically when moving or deleting files. Database transcriptions are authoritative. No Cloudflare migration before asset standardization and link verification.
+
+Run `python3 scripts/validate-repository.py` from repository root. Inventory validation is separate from launch approval; naming, dependencies, duplicate review and live rendering remain required.

@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "CTI-PAGE-001",
+      "path": "about.html",
+      "title": "about",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-002",
+      "path": "admin/archive-add.html",
+      "title": "archive add",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-003",
+      "path": "admin/archive-editor.html",
+      "title": "archive editor",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-004",
+      "path": "admin/archives.html",
+      "title": "archives",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-005",
+      "path": "admin/asset-contact-sheet.html",
+      "title": "asset contact sheet",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-006",
+      "path": "admin/birthday-emails.html",
+      "title": "birthday emails",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-007",
+      "path": "admin/dvar-torah.html",
+      "title": "dvar torah",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-008",
+      "path": "admin/email.html",
+      "title": "email",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-009",
+      "path": "admin/events.html",
+      "title": "events",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-010",
+      "path": "admin/gallery.html",
+      "title": "gallery",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-011",
+      "path": "admin/github-check.html",
+      "title": "github check",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-012",
+      "path": "admin/index.html",
+      "title": "index",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-013",
+      "path": "admin/leadership.html",
+      "title": "leadership",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-014",
+      "path": "admin/login.html",
+      "title": "login",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-015",
+      "path": "admin/mailing-list.html",
+      "title": "mailing list",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-016",
+      "path": "admin/meldados-add.html",
+      "title": "meldados add",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-017",
+      "path": "admin/meldados-editor.html",
+      "title": "meldados editor",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-018",
+      "path": "admin/meldados.html",
+      "title": "meldados",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-019",
+      "path": "admin/meldatho-notifications.html",
+      "title": "meldatho notifications",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-020",
+      "path": "admin/newsletter-upload.html",
+      "title": "newsletter upload",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-021",
+      "path": "admin/newsletter.html",
+      "title": "newsletter",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-022",
+      "path": "admin/schedule.html",
+      "title": "schedule",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-023",
+      "path": "admin/site-colors.html",
+      "title": "site colors",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-024",
+      "path": "admin/timeline-editor.html",
+      "title": "timeline editor",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-025",
+      "path": "admin/torah-studio.html",
+      "title": "torah studio",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-026",
+      "path": "archive-founders.html",
+      "title": "archive founders",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-027",
+      "path": "archive-presidents.html",
+      "title": "archive presidents",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-028",
+      "path": "ask-the-rabbi.html",
+      "title": "ask the rabbi",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-029",
+      "path": "assets/sanctuary-tour/index.html",
+      "title": "index",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-030",
+      "path": "contact.html",
+      "title": "contact",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-031",
+      "path": "dvar-torah.html",
+      "title": "dvar torah",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-032",
+      "path": "events.html",
+      "title": "events",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-033",
+      "path": "get-zoom-link.html",
+      "title": "get zoom link",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-034",
+      "path": "give.html",
+      "title": "give",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-035",
+      "path": "historical-record.html",
+      "title": "historical record",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-036",
+      "path": "history-archive.html",
+      "title": "history archive",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-037",
+      "path": "history-photo-gallery.html",
+      "title": "history photo gallery",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-038",
+      "path": "history-timeline.html",
+      "title": "history timeline",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-039",
+      "path": "history.html",
+      "title": "history",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-040",
+      "path": "html/rabbi/ask-the-rabbi.html",
+      "title": "ask the rabbi",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-041",
+      "path": "html/rabbi/rabbi-bio.html",
+      "title": "rabbi bio",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-042",
+      "path": "html/rabbi/torah.html",
+      "title": "torah",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-043",
+      "path": "html/rabbi/weekly-zoom-discussion.html",
+      "title": "weekly zoom discussion",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-044",
+      "path": "index.html",
+      "title": "index",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-045",
+      "path": "leader-profile.html",
+      "title": "leader profile",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-046",
+      "path": "leadership-suggestion.html",
+      "title": "leadership suggestion",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-047",
+      "path": "leadership.html",
+      "title": "leadership",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-048",
+      "path": "meldado-person.html",
+      "title": "meldado person",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-049",
+      "path": "meldados-search.html",
+      "title": "meldados search",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-050",
+      "path": "meldados-today.html",
+      "title": "meldados today",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-051",
+      "path": "meldados.html",
+      "title": "meldados",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-052",
+      "path": "melodies.html",
+      "title": "melodies",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-053",
+      "path": "newsletter-archives.html",
+      "title": "newsletter archives",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-054",
+      "path": "newsletter.html",
+      "title": "newsletter",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-055",
+      "path": "press.html",
+      "title": "press",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-056",
+      "path": "rabbi-bio.html",
+      "title": "rabbi bio",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-057",
+      "path": "resources.html",
+      "title": "resources",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-058",
+      "path": "sephardic-heritage.html",
+      "title": "sephardic heritage",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-059",
+      "path": "service-slides.html",
+      "title": "service slides",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-060",
+      "path": "services.html",
+      "title": "services",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-061",
+      "path": "subscribe-meldados.html",
+      "title": "subscribe meldados",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-062",
+      "path": "torah.html",
+      "title": "torah",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-063",
+      "path": "unsubscribe.html",
+      "title": "unsubscribe",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-064",
+      "path": "website-admin.html",
+      "title": "website admin",
+      "visibility": "admin",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-065",
+      "path": "weekly-zoom-discussion.html",
+      "title": "weekly zoom discussion",
+      "visibility": "public",
+      "purpose": null,
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    }
+  ]
+}

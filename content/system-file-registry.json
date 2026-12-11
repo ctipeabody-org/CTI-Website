@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "id": "CTI-SYS-001",
+      "path": "README.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-002",
+      "path": "admin/archive-editor.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-003",
+      "path": "admin/cti-auth.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-004",
+      "path": "admin/cti-crop.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-005",
+      "path": "admin/hebrew-keyboard.css",
+      "kind": "stylesheet",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-006",
+      "path": "admin/hebrew-keyboard.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-007",
+      "path": "admin/meldados-add.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-008",
+      "path": "admin/meldados-admin.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-009",
+      "path": "admin/meldados-editor.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-010",
+      "path": "admin/meldados-name-request.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-011",
+      "path": "admin/newsletter-parser.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-012",
+      "path": "admin/sermon-drive.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-013",
+      "path": "admin/timeline-editor.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-014",
+      "path": "admin/torah-publisher.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-015",
+      "path": "admin/torah-studio.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-016",
+      "path": "assets/archive-reader.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-017",
+      "path": "assets/calendar-downloads.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-018",
+      "path": "assets/dvar-reader.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-019",
+      "path": "assets/history-acknowledgment.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-020",
+      "path": "assets/home-meldados.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-021",
+      "path": "assets/leader-reader.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-022",
+      "path": "assets/leaders-database.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-023",
+      "path": "assets/leadership-cards.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-024",
+      "path": "assets/meldados.css",
+      "kind": "stylesheet",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-025",
+      "path": "assets/meldados.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-026",
+      "path": "assets/newsletter-extract.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-027",
+      "path": "assets/podcast-match.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-028",
+      "path": "assets/repository-config.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-029",
+      "path": "assets/service-calendar.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-030",
+      "path": "assets/site.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-031",
+      "path": "assets/styles.css",
+      "kind": "stylesheet",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-032",
+      "path": "assets/torah-files.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-033",
+      "path": "assets/torah-index.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-034",
+      "path": "assets/torah-markdown.js",
+      "kind": "script",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-035",
+      "path": "content/ASSET-INTAKE-PROCEDURE.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-036",
+      "path": "content/REPOSITORY-POLICY.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-037",
+      "path": "content/archives/index.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-038",
+      "path": "content/archives/transcriptions/archive-1976-sephardic-jews.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-039",
+      "path": "content/archives/transcriptions/archive-1979-joseph-gibely-address.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-040",
+      "path": "content/archives/transcriptions/archive-1986-leo-gibely-study.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-041",
+      "path": "content/archives/transcriptions/archive-1995-ashkenazi-sephardic-traditions.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-042",
+      "path": "content/archives/transcriptions/archive-1997-75th-anniversary.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-043",
+      "path": "content/archives/transcriptions/archive-2001-constantinople-to-peabody.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-044",
+      "path": "content/archives/transcriptions/archive-2018-hershoff-letter.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-045",
+      "path": "content/archives/transcriptions/archive-2019-sephardic-traditions.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-046",
+      "path": "content/archives/transcriptions/archive-2022-jewish-journal-centennial.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-047",
+      "path": "content/archives/transcriptions/archive-elliot-hershoff-obituary.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-048",
+      "path": "content/archives/transcriptions/archive-ladies-auxiliary-officers.txt",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-049",
+      "path": "content/asset-registry.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-050",
+      "path": "content/collection-records.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-051",
+      "path": "content/dvar-additions.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-052",
+      "path": "content/dvar-torah/Deuteronomy/5-02-26-Reader (Vaetchanan).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-053",
+      "path": "content/dvar-torah/Genesis/1-01-26-Reader (Bereishit).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-054",
+      "path": "content/dvar-torah/Genesis/1-02-26-Reader (Noach).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-055",
+      "path": "content/dvar-torah/Genesis/1-03-26-Reader (Lech Lecha).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-056",
+      "path": "content/dvar-torah/Genesis/1-04-26-Reader (Vayera).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-057",
+      "path": "content/dvar-torah/Genesis/1-05-26-Reader (Chayei Sarah).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-058",
+      "path": "content/dvar-torah/Genesis/1-06-26-Reader (Toledot).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-059",
+      "path": "content/dvar-torah/Genesis/1-07-26-Reader (Vayetzei).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-060",
+      "path": "content/dvar-torah/Genesis/1-08-26-Reader (Vayishlach).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-061",
+      "path": "content/dvar-torah/Genesis/1-09-26-Reader (Vayeshev).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-062",
+      "path": "content/dvar-torah/Genesis/1-10-26-Reader (Miketz).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-063",
+      "path": "content/dvar-torah/Holiday/ELUL-26 (Forgotten New Year)-Reader.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-064",
+      "path": "content/dvar-torah/Holiday/RH1-26 (Pakad)-Reader.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-065",
+      "path": "content/dvar-torah/Holiday/RH2-26 (Teshuvah)-Reader.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-066",
+      "path": "content/dvar-torah/Holiday/YK-26 (Mechila)-Reader.md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-067",
+      "path": "content/dvar-torah/Numbers/4-05-26-Reader (Korach).md",
+      "kind": "document",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-068",
+      "path": "content/dvar-torah/index.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-069",
+      "path": "content/events.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-070",
+      "path": "content/heritage-image-manifest.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-071",
+      "path": "content/leaders.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-072",
+      "path": "content/leadership-bios.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-073",
+      "path": "content/meldados.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-074",
+      "path": "content/newsletters.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-075",
+      "path": "content/page-registry.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-076",
+      "path": "content/podcast-episodes.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-077",
+      "path": "content/services.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-078",
+      "path": "content/shabbat-times-fallback.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-079",
+      "path": "content/site-colors.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-080",
+      "path": "content/system-file-registry.json",
+      "kind": "data",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-081",
+      "path": "scripts/validate-repository.py",
+      "kind": "validation",
+      "purpose": null,
+      "dependencies": null,
+      "status": "review-required"
+    }
+  ]
+}
