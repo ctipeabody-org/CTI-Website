@@ -635,16 +635,20 @@
       "id": "RES-0001",
       "collection": "RES",
       "title": "CTI logo web",
-      "path": "assets/images/branding/CTI-logo-web.png",
+      "path": "assets/site/branding/CTI-WEB-001-logo-primary.png",
       "original_filename": "CTI-logo-web.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/branding/CTI-logo-web.png"
+      ],
       "roles": [],
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "b02da9780bb808ecb58dbe54972b5ba0dc2aba6d2b552cc0acd3d7c28317bcc0",
       "bytes": 8096,
-      "status": "published"
+      "status": "published",
+      "web_id": "CTI-WEB-001",
+      "asset_family": "functional"
     },
     {
       "id": "FND-0001",
@@ -1573,16 +1577,20 @@
       "id": "AST-0043",
       "collection": "AST",
       "title": "Board Portrait Background Jerry Reference",
-      "path": "assets/images/leadership/board-portrait-background-jerry-reference.png",
+      "path": "assets/site/backgrounds/CTI-WEB-004-board-portrait-background.png",
       "original_filename": "board-portrait-background-jerry-reference.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/leadership/board-portrait-background-jerry-reference.png"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "f61ae385e64cf7972b1c231bf77dac62cb27b2d753c6b11547df3fa1bc8f9acf",
       "bytes": 1516661,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-004",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0044",
@@ -1697,91 +1705,115 @@
       "id": "AST-0051",
       "collection": "AST",
       "title": "Ark Curtain",
-      "path": "assets/sanctuary-tour/images/ark-curtain.jpg",
+      "path": "assets/site/photography/CTI-WEB-005-ark-curtain.jpg",
       "original_filename": "ark-curtain.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/ark-curtain.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "00b39113fdf003e761830855493575f85872416145ec2842bf47cb96e015c818",
       "bytes": 541832,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-005",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0052",
       "collection": "AST",
       "title": "Rear",
-      "path": "assets/sanctuary-tour/images/rear.jpg",
+      "path": "assets/site/photography/CTI-WEB-008-rear.jpg",
       "original_filename": "rear.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/rear.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "16b8055bb5917d27b9e3deb45d6785746ac99ce9fa56331bb3cbd70e5866e62b",
       "bytes": 595510,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-008",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0053",
       "collection": "AST",
       "title": "Side",
-      "path": "assets/sanctuary-tour/images/side.jpg",
+      "path": "assets/site/photography/CTI-WEB-009-side.jpg",
       "original_filename": "side.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/side.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "7b72a7c2190c0658e18e8dc66cf5f807c934a0be42d4a44cbec846482efbf7ad",
       "bytes": 426166,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-009",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0054",
       "collection": "AST",
       "title": "Stained Glass",
-      "path": "assets/sanctuary-tour/images/stained-glass.jpg",
+      "path": "assets/site/photography/CTI-WEB-010-stained-glass.jpg",
       "original_filename": "stained-glass.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/stained-glass.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "a69af183255781b414cc6e68195f6461b19141d4b3ca9bfd0856083f4b1189a1",
       "bytes": 542270,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-010",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0055",
       "collection": "AST",
       "title": "Bimah",
-      "path": "assets/sanctuary-tour/images/bimah.jpg",
+      "path": "assets/site/photography/CTI-WEB-006-bimah.jpg",
       "original_filename": "bimah.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/bimah.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "a7b09d63588ae7ef5da09825d4c36d5ae681f78b3a1f5634270e2b2ea8da62b2",
       "bytes": 402993,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-006",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0056",
       "collection": "AST",
       "title": "Entrance",
-      "path": "assets/sanctuary-tour/images/entrance.jpg",
+      "path": "assets/site/photography/CTI-WEB-007-entrance.jpg",
       "original_filename": "entrance.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/sanctuary-tour/images/entrance.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "b62d5cd1bf9598e9f21e586695c53811c0140dc88cab5ea7ee05ce3344fa873b",
       "bytes": 457149,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-007",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0057",
@@ -1832,46 +1864,58 @@
       "id": "AST-0060",
       "collection": "AST",
       "title": "Ornate Empty Congregation Memorial Board",
-      "path": "assets/images/meldados-board-wood.png",
+      "path": "assets/site/graphics/CTI-WEB-002-meldathos-board-wood.png",
       "original_filename": "Ornate Empty Congregation Memorial Board.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/meldados-board-wood.png"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "bad55c4868eb21f89dde0ef4231b963b2eb1d4bdd0b8be082b7af55ab2dd87d3",
       "bytes": 1594594,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-002",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0061",
       "collection": "AST",
       "title": "Empty Wooden Memorial Display Board (1)",
-      "path": "assets/images/meldados-board-wood-approved.png",
+      "path": "assets/site/graphics/CTI-WEB-002-meldathos-board-approved.png",
       "original_filename": "Empty Wooden Memorial Display Board (1).png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/meldados-board-wood-approved.png"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "d69adb8f7a7c97293fe8e6d47555d9d9a7be10323951266f6267418af9e70a53",
       "bytes": 1981478,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-002",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0062",
       "collection": "AST",
       "title": "Ornate Mahogany Memorial Display Board",
-      "path": "assets/images/meldados-board-wood-transparent.png",
+      "path": "assets/site/graphics/CTI-WEB-002-meldathos-board-transparent.png",
       "original_filename": "Ornate Mahogany Memorial Display Board.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/images/meldados-board-wood-transparent.png"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "53cfcd21f51c1f58819c2e8c1f82b39fe2e897f0967f341bdb487cda6509f8b7",
       "bytes": 1912449,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-002",
+      "asset_family": "functional"
     },
     {
       "id": "AST-0063",
@@ -1892,18 +1936,21 @@
       "id": "AST-0064",
       "collection": "AST",
       "title": "Fixed2",
-      "path": "assets/images/meldados/fixed2.png",
+      "path": "assets/site/graphics/CTI-WEB-003-meldathos-board-display.png",
       "original_filename": "fixed2.png",
       "source_reference": null,
       "source_drive_id": null,
       "legacy_paths": [
-        "assets/new/fixed2.png"
+        "assets/new/fixed2.png",
+        "assets/images/meldados/fixed2.png"
       ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "312d967a095c7635519acd4a994eabf1cc994fc0ffe26c95014f70bd8820a754",
       "bytes": 1922144,
-      "status": "preserved"
+      "status": "preserved",
+      "web_id": "CTI-WEB-003",
+      "asset_family": "functional"
     }
   ]
 }
