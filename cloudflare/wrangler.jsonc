@@ -28,6 +28,12 @@
     "CTI_MELDATHO_EMAIL_FROM": "notifications@ctipeabody.org",
     "EMAIL_ENABLED": "false",
     "SCHEDULED_ENABLED": "false",
-    "SITE_ORIGIN": "https://ctipeabody-org.github.io/CTI-Website"
+    "SITE_ORIGIN": "https://ctipeabody-org.github.io/CTI-Website",
+    "TORAH_SCHEDULED_ENABLED": "true"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
   }
 }
