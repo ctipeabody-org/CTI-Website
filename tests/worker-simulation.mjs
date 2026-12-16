@@ -47,3 +47,27 @@ assert.equal(JSON.parse(queue.get(key)).status,'published');
 assert.equal(JSON.parse(files.get(indexPath).text).items[0].podcast,'https://example.invalid/episode');
 await tick();assert.equal(writes.length,2,'Published Reader must not publish again');
 console.log('PASS future release protection, due Reader publication, podcast preservation and repeat execution');
+
+Object.assign(env,{ADMIN_PASSWORD:'fixture-rabbi',SECRETARY_PASSWORD:'fixture-secretary',BOARD_PASSWORD:'fixture-board',MELDADOS_PASSWORD:'fixture-memorial',CONGREGATION_PASSWORD:'fixture-congregation',SESSION_SECRET:'fixture-session-secret'});
+const privateSettings=new Map();
+env.CTI_PRIVATE_SETTINGS={async get(k){return privateSettings.has(k)?JSON.parse(privateSettings.get(k)):null},async put(k,v){privateSettings.set(k,v)}};
+async function request(path,body,token){return worker.fetch(new Request('https://test.invalid'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env)}
+const sessions={};
+for(const [password,role] of [['fixture-rabbi','rabbi'],['fixture-secretary','secretary'],['fixture-board','board'],['fixture-memorial','congregant']]){
+ const res=await request('/login',{password});assert.equal(res.status,200);const data=await res.json();assert.equal(data.role,role);assert.ok(data.token);sessions[role]=data.token;
+}
+for(const password of ['fixture-congregation','wrong'])assert.equal((await request('/login',{password})).status,401);
+const zoom='/settings/congregation/zoom';
+assert.equal((await request(zoom)).status,401);
+for(const role of ['board','congregant']){
+ assert.equal((await request(zoom,undefined,sessions[role])).status,403);
+ assert.equal((await request(zoom,{url:'https://zoom.us/j/123'},sessions[role])).status,403);
+}
+for(const role of ['rabbi','secretary']){
+ assert.equal((await request(zoom,undefined,sessions[role])).status,200);
+ assert.equal((await request(zoom,{url:'https://example.invalid/j/123'},sessions[role])).status,400);
+ assert.equal((await request(zoom,{url:'https://zoom.us/j/123'},sessions[role])).status,200);
+}
+assert.equal((await request('/congregation/zoom',{password:'wrong'})).status,401);
+const zr=await request('/congregation/zoom',{password:'fixture-congregation'});assert.equal(zr.status,200);assert.equal((await zr.json()).url,'https://zoom.us/j/123');
+console.log('PASS five password separation, private Zoom read/write permissions and URL validation');
