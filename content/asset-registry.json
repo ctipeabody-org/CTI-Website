@@ -4718,6 +4718,193 @@
       "bytes": 75347,
       "git_blob_sha": "d10e1312fb21c0c704b8fc8552c1db0e7ba1beef",
       "status": "preserved"
+    },
+    {
+      "id": "CTI-RET-001",
+      "collection": "legacy-preservation",
+      "title": "joseph-havian-original-uploaded.png",
+      "path": null,
+      "original_filename": "joseph-havian-original-uploaded.png",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/archive/originals/joseph-havian-original-uploaded.png",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/archive/originals/joseph-havian-original-uploaded.png"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 138123,
+      "git_blob_sha": "bfb41fe859ec07ef218f4783b9d25d0f06afa5b9",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-002",
+      "collection": "legacy-preservation",
+      "title": "CTI-BIO-012-ORG-1.jpg",
+      "path": null,
+      "original_filename": "CTI-BIO-012-ORG-1.jpg",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/biographies/CTI-BIO-012/CTI-BIO-012-ORG-1.jpg",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/biographies/CTI-BIO-012/CTI-BIO-012-ORG-1.jpg"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 47387,
+      "git_blob_sha": "467d4d908b8b2ab05dc715b2e985696ba6c5e496",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-003",
+      "collection": "legacy-preservation",
+      "title": "CTI-BIO-012-THM.jpg",
+      "path": null,
+      "original_filename": "CTI-BIO-012-THM.jpg",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/biographies/CTI-BIO-012/CTI-BIO-012-THM.jpg",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/biographies/CTI-BIO-012/CTI-BIO-012-THM.jpg"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 74991,
+      "git_blob_sha": "21174c098c23b15117c39687648d25916a5bca87",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-004",
+      "collection": "legacy-preservation",
+      "title": "CTI-BIO-013-ORG-1.jpg",
+      "path": null,
+      "original_filename": "CTI-BIO-013-ORG-1.jpg",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/biographies/CTI-BIO-013/CTI-BIO-013-ORG-1.jpg",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/biographies/CTI-BIO-013/CTI-BIO-013-ORG-1.jpg"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 6151,
+      "git_blob_sha": "3765157ce2282f884bf0be23fc8381ad9d76f902",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-005",
+      "collection": "legacy-preservation",
+      "title": "CTI-BIO-013-THM.jpg",
+      "path": null,
+      "original_filename": "CTI-BIO-013-THM.jpg",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/biographies/CTI-BIO-013/CTI-BIO-013-THM.jpg",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/biographies/CTI-BIO-013/CTI-BIO-013-THM.jpg"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 41754,
+      "git_blob_sha": "26ea571fc14ed3bbb1310818305b5461f8cad5c6",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-006",
+      "collection": "legacy-preservation",
+      "title": "CTI-001-THM-1-legacy-recovered.png",
+      "path": null,
+      "original_filename": "CTI-001-THM-1-legacy-recovered.png",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/collections/CTI-001-THM-1.png",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/heritage/CTI-001/CTI-001-THM-1-legacy-recovered.png"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 886948,
+      "git_blob_sha": "9615c326a9cfba5b35dabcb3813cee39a4bea9df",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-007",
+      "collection": "legacy-preservation",
+      "title": "CTI-005-THM-1-legacy-recovered.png",
+      "path": null,
+      "original_filename": "CTI-005-THM-1-legacy-recovered.png",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/collections/CTI-005-THM-1.png",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/heritage/CTI-005/CTI-005-THM-1-legacy-recovered.png"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 519393,
+      "git_blob_sha": "f690e64c5de4b82b6911024908883656c31d42f9",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-008",
+      "collection": "legacy-preservation",
+      "title": "CTI-018-THM-1-legacy-recovered.png",
+      "path": null,
+      "original_filename": "CTI-018-THM-1-legacy-recovered.png",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/collections/CTI-018-THM-1.png",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/heritage/CTI-018/CTI-018-THM-1-legacy-recovered.png"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 615917,
+      "git_blob_sha": "1f427cbb70896533833fa0776655cd3eefa1094a",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-009",
+      "collection": "legacy-preservation",
+      "title": "CTI-019-THM-1.png",
+      "path": null,
+      "original_filename": "CTI-019-THM-1.png",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/collections/CTI-019-THM-1.png",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/heritage/CTI-019/CTI-019-THM-1.png"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 749963,
+      "git_blob_sha": "9ebd26e4d8f62a90827477bcc4a4dc3f6f78cf14",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-010",
+      "collection": "legacy-preservation",
+      "title": "newsletter-joseph-gibely-ii-cheshvan.jpg",
+      "path": null,
+      "original_filename": "newsletter-joseph-gibely-ii-cheshvan.jpg",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/images/meldados/newsletter-joseph-gibely-ii-cheshvan.jpg",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/images/meldados/newsletter-joseph-gibely-ii-cheshvan.jpg"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 84386,
+      "git_blob_sha": "56f8ad4f665357aff526573fb9e2c79c9088bed9",
+      "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-RET-011",
+      "collection": "legacy-preservation",
+      "title": "cti-newsletter-2026-11.pdf",
+      "path": null,
+      "original_filename": "cti-newsletter-2026-11.pdf",
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/resources/newsletters/2026/cti-newsletter-2026-11.pdf",
+      "source_drive_id": null,
+      "legacy_paths": [
+        "assets/resources/newsletters/2026/cti-newsletter-2026-11.pdf"
+      ],
+      "roles": [],
+      "notes": "No current operational database association or literal website source reference detected. Exact personal Git blob verified; retired from institutional tree, not destroyed.",
+      "bytes": 574936,
+      "git_blob_sha": "2a5e55c9b1b68151b7585e895c4c74ccbfbd809a",
+      "status": "retired-personal-repository"
     }
   ]
 }
