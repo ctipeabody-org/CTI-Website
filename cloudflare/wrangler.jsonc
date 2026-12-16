@@ -1,0 +1,6 @@
+{
+  "name": "cti-admin-api",
+  "main": "bootstrap.js",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true
+}
