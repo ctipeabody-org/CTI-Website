@@ -648,6 +648,14 @@
       "purpose": null,
       "dependencies": null,
       "status": "review-required"
+    },
+    {
+      "id": "CTI-SYS-082",
+      "path": "assets/new/.gitkeep",
+      "kind": "repository-placeholder",
+      "purpose": "Preserves the empty institutional asset intake directory in Git.",
+      "dependencies": [],
+      "status": "active"
     }
   ]
 }
