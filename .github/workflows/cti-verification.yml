@@ -24,6 +24,9 @@ jobs:
           node-version: '22'
       - name: Worker syntax
         run: node --input-type=module --check < cloudflare/cti-admin-api.js
+      - name: Isolated Worker simulation
+        if: always()
+        run: node tests/worker-simulation.mjs
       - name: Admin smoke tests
         if: always()
         run: node tests/admin-smoke.cjs
