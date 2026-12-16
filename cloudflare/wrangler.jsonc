@@ -1,6 +1,6 @@
 {
   "name": "cti-admin-api",
-  "main": "bootstrap.js",
+  "main": "cti-admin-api.js",
   "compatibility_date": "2026-12-16",
   "workers_dev": true,
   "preview_urls": false,
@@ -27,6 +27,7 @@
     "CTI_ANNOUNCE_EMAIL_FROM": "notifications@ctipeabody.org",
     "CTI_MELDATHO_EMAIL_FROM": "notifications@ctipeabody.org",
     "EMAIL_ENABLED": "false",
-    "SCHEDULED_ENABLED": "false"
+    "SCHEDULED_ENABLED": "false",
+    "SITE_ORIGIN": "https://ctipeabody-org.github.io/CTI-Website"
   }
 }
