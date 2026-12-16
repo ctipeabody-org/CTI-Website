@@ -23,6 +23,8 @@
     }
   ],
   "vars": {
-    "GITHUB_REPOSITORY": "ctipeabody-org/CTI-Website"
+    "GITHUB_REPOSITORY": "ctipeabody-org/CTI-Website",
+    "CTI_ANNOUNCE_EMAIL_FROM": "notifications@ctipeabody.org",
+    "CTI_MELDATHO_EMAIL_FROM": "notifications@ctipeabody.org"
   }
 }
