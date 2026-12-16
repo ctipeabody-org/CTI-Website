@@ -3,9 +3,9 @@
 // Passwords and GitHub token are NEVER exposed to the browser.
 // SITE_ORIGIN defaults to the current CTI GitHub Pages website; override when ownership or domain changes.
 // Configure GITHUB_REPOSITORY as a Worker environment variable.
-const DEFAULT_SITE_ORIGIN='https://bluetallitot-hub.github.io/cti-website';
-const siteOrigin=env=>(env.SITE_ORIGIN||DEFAULT_SITE_ORIGIN).replace(/\/$/,'');
+const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
+const sendResend=(env,options)=>{if(env.EMAIL_ENABLED!=='true')throw Error('Email delivery is disabled');return fetch('https://api.resend.com/emails',options)};
 const months=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const communityFields=new Set(['englishName','hebrewName','dateOfBirth','dateOfDeath','hebrewDay','hebrewMonth','hebrewYearOfDeath','rememberedBy','biographyTitle','biography']);
 const adminFiles=new Set(['content/services.json','content/meldados.json']);
@@ -82,7 +82,7 @@ async function sendMeldathoReminders(env,now=new Date()){
    const subject='CTI Meldatho reminder — '+names.join(', ').slice(0,140);
    const manage=subscriber.manageToken?'\n\nManage or unsubscribe: '+siteOrigin(env)+'/subscribe-meldados.html?manage='+encodeURIComponent(subscriber.manageToken):'';
    const message='Shalom '+subscriber.name+',\n\nThis is your candle-lighting reminder for the Hebrew memorial anniversary on '+hebrew.day+' '+hebrew.month+' '+hebrew.year+':\n\n'+names.map(n=>'• '+n).join('\n')+'\n\nLight a memorial candle at sundown on the evening before this Hebrew anniversary.\n\nMay their memory be for a blessing.\n\nCongregation Tifereth Israel, Peabody'+manage;
-   const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[subscriber.email],subject,text:message,idempotency_key:'meldatho-'+dateKey+'-'+entry.name.slice(-32)})});
+   const result=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[subscriber.email],subject,text:message,idempotency_key:'meldatho-'+dateKey+'-'+entry.name.slice(-32)})});
    if(!result.ok){console.error('Meldatho reminder send failed',result.status,await result.text());continue}
    await kv.put(receipt,JSON.stringify({sentAt:new Date().toISOString(),memorialIds:selected}),{expirationTtl:400*86400});
    sent++;
@@ -116,30 +116,34 @@ await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'publishe
 }catch(e){await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'failed',error:e.message,failedAt:new Date().toISOString()}));throw e}}
 async function torahRunQueue(env){if(!env.CTI_TORAH_QUEUE)return;let cursor;do{const page=await env.CTI_TORAH_QUEUE.list({prefix:'reader:',cursor});for(const key of page.keys){const item=await env.CTI_TORAH_QUEUE.get(key.name,'json');if(item?.status==='pending'&&Date.parse(item.releaseAt)<=Date.now())try{await torahRelease(env,item)}catch(e){console.error('Reader release failed',item.recordId,e.message)}}cursor=page.list_complete?undefined:page.cursor}while(cursor)}
 
-export default {async scheduled(event,env,ctx){ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
+export default {async scheduled(event,env,ctx){ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
 if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const body=await request.json().catch(()=>null);
- if(!body||typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);
- if(!env.MELDADOS_PASSWORD)return respond({error:'Congregation access is not configured'},503);
- const authorized=await Promise.all([env.MELDADOS_PASSWORD,env.BOARD_PASSWORD,env.SECRETARY_PASSWORD,env.ADMIN_PASSWORD].map(secret=>passwordCheck(body.password,secret)));if(!authorized.some(Boolean))return respond({error:'Incorrect congregation password'},401);
- const link=typeof env.CTI_ZOOM_LINK==='string'?env.CTI_ZOOM_LINK.trim():'';
- if(link){try{const parsed=new URL(link);if(parsed.protocol==='https:'&&/(^|\\.)zoom\\.us$/.test(parsed.hostname))return respond({ok:true,configured:true,url:link})}catch{}}
- return respond({ok:true,configured:false,message:'Zoom link coming soon'});
-}
-
-// Congregation-only Zoom access. Configure CONGREGATION_PASSWORD as a Worker secret;
-// optionally configure CONGREGATION_ZOOM_LINK privately when the meeting is ready.
-// Do not expose the secret or link in the public GitHub repository.
-if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
- const body=await request.json().catch(()=>null);
- if(!body||typeof body.password!=='string'||body.password.length>128)return respond({error:'Enter the congregation password.'},400);
- if(!env.CONGREGATION_PASSWORD)return respond({error:'Congregation access is not configured yet.'},503);
+ if(!body||typeof body.password!=='string'||!body.password||body.password.length>256)return respond({error:'Enter the congregation password.'},400);
+ if(!env.CONGREGATION_PASSWORD||!env.CTI_PRIVATE_SETTINGS)return respond({error:'Congregation access is not configured.'},503);
  if(!(await passwordCheck(body.password,env.CONGREGATION_PASSWORD)))return respond({error:'Incorrect congregation password.'},401);
- const link=(env.CONGREGATION_ZOOM_LINK||'').trim();
- if(!link)return respond({ok:true,configured:false,message:'Zoom link coming soon. Please contact CTI for connection details.'});
- try{const target=new URL(link);if(target.protocol!=='https:'||!/(^|\\.)zoom\\.us$/.test(target.hostname))throw Error('Invalid Zoom URL')}catch{return respond({error:'Zoom link is not configured correctly.'},503)}
- return respond({ok:true,configured:true,url:link});
+ const settings=await env.CTI_PRIVATE_SETTINGS.get('congregation:zoom','json');
+ const link=settings?.url||'';
+ return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
+}
+if(url.pathname==='/settings/congregation/zoom'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);
+ const key='congregation:zoom';
+ if(request.method==='GET')return respond({ok:true,settings:await env.CTI_PRIVATE_SETTINGS.get(key,'json')||{url:''}});
+ if(request.method==='POST'){
+  const body=await request.json().catch(()=>null);
+  if(!body||typeof body.url!=='string'||body.url.length>2048)return respond({error:'Invalid Zoom URL'},400);
+  const link=body.url.trim();
+  if(link){try{const target=new URL(link);if(target.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(target.hostname)||target.username||target.password||target.port)throw Error('Invalid URL')}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}
+  const settings={url:link,updatedAt:new Date().toISOString(),updatedBy:role};
+  await env.CTI_PRIVATE_SETTINGS.put(key,JSON.stringify(settings));
+  return respond({ok:true,settings});
+ }
+ return respond({error:'Method not allowed'},405);
 }
 
 if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
@@ -149,7 +153,7 @@ const subs=env.CTI_MELDATHO_SUBSCRIPTIONS;
 const site=ORIGIN;
 const sendMail=async(to,subject,body)=>{
  if(!env.RESEND_API_KEY||!env.CTI_MELDATHO_EMAIL_FROM)throw Error('Reminder email service is not configured');
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[to],subject,text:body})});
+ const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[to],subject,text:body})});
  if(!response.ok)throw Error('Unable to send confirmation email');
 };
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
@@ -218,7 +222,7 @@ if((url.pathname==='/subscriptions/request'||url.pathname==='/subscriptions/conf
   await store.put('subscription-pending:'+confirmation,JSON.stringify({kind,email,name}),{expirationTtl:86400});
   await store.put(throttle,'1',{expirationTtl:120});
   const link=siteOrigin(env)+'/subscribe-'+(kind==='torah'?'torah':'newsletter')+'.html?confirm='+encodeURIComponent(confirmation);
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI '+(kind==='torah'?"D’var Torah":'newsletter')+' subscription',text:'Hello '+name+',\n\nPlease confirm your Congregation Tifereth Israel email subscription by opening this link within 24 hours:\n'+link+'\n\nIf you did not request this, ignore this message.'})});
+  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI '+(kind==='torah'?"D’var Torah":'newsletter')+' subscription',text:'Hello '+name+',\n\nPlease confirm your Congregation Tifereth Israel email subscription by opening this link within 24 hours:\n'+link+'\n\nIf you did not request this, ignore this message.'})});
   if(!response.ok){await store.delete('subscription-pending:'+confirmation);return respond({error:'Unable to send confirmation email'},503)}
   return respond({ok:true,message:'Check your email for a confirmation link.'});
  }
@@ -310,7 +314,7 @@ if(url.pathname==='/site-colors/propose'&&request.method==='POST'){
  const code='CTI2-'+keys.map(k=>b.colors[k].slice(1).toUpperCase()).join('-')+'-'+Object.keys(allowed).map(k=>b.fonts[k]).join('-');
  const names={heading:{GE:'Georgia',PA:'Palatino',AR:'Arial'},body:{IS:'Inter / System',AR:'Arial',GE:'Georgia'},hebrew:{NS:'Noto Serif Hebrew',TN:'Times New Roman',AR:'Arial'}};
  const body=['CTI Website Appearance Proposal','','Proposed by administrator role: '+role,'Date/time (UTC): '+new Date().toISOString(),'','Proposed colors:',...keys.map(k=>k+': '+b.colors[k]),'','Proposed fonts:',...Object.keys(allowed).map(k=>k+': '+names[k][b.fonts[k]]),'','Preview without changing the website:',siteOrigin(env)+'/admin/site-colors.html','','Paste this into the Appearance Code field and click Load Appearance from Code.','','Proposed Appearance Code:',code].join(String.fromCharCode(10));
- const email=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website — Proposed Appearance Scheme',text:body})});
+ const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website — Proposed Appearance Scheme',text:body})});
  if(!email.ok)return respond({error:'Proposal email could not be sent; no website changes were made'},502);
  return respond({ok:true,message:'Appearance proposal emailed. Website unchanged.'});
 }
@@ -331,7 +335,7 @@ if(url.pathname==='/site-colors'&&request.method==='POST'){
  const textBody='CTI website color scheme changed\n\nChanged by role: '+role+'\nDate/time (UTC): '+stamp+'\n\nOriginal CTI colors:\n'+format(original)+'\n\nPrevious colors:\n'+format(old.colors)+'\n\nNew colors:\n'+format(b.colors)+'\n\nOriginal color restoration code:\n'+restoreCode(original)+'\n\nPrevious color restoration code:\n'+restoreCode(old.colors)+'\n\nRestore at: '+siteOrigin(env)+'/admin/site-colors.html';
  const next={colors:Object.fromEntries(keys.map(k=>[k,b.colors[k].toLowerCase()])),updatedAt:stamp,updatedBy:role};
  const saved=await save(env,'content/site-colors.json',JSON.stringify(next,null,2)+'\n',file.sha,'CTI administration: update site color scheme');
- const email=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website Color Scheme Changed',text:textBody})});
+ const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website Color Scheme Changed',text:textBody})});
  if(!email.ok)return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:false,warning:'Colors published, but notification delivery failed'},200);
  return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:true});
 }
@@ -524,7 +528,7 @@ if(url.pathname==='/announcements/email'&&request.method==='POST'){
  if(recipients.some(s=>!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))))return respond({error:'Invalid recipient email configuration'},503);
  const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
  if(!sender||!/^([^<>]*<)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>?$/.test(sender))return respond({error:'Sender address is not configured'},503);
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:recipients,subject:'CTI Service Announcement',text:body.announcement.trim()+'\\n\\nCongregation Tifereth Israel\\nhttps://bluetallitot-hub.github.io/cti-website/services.html'})});
+ const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:recipients,subject:'CTI Service Announcement',text:body.announcement.trim()+'\\n\\nCongregation Tifereth Israel\\nhttps://bluetallitot-hub.github.io/cti-website/services.html'})});
  const result=await response.json();
  if(!response.ok)return respond({error:'Email was not sent: '+(result.message||response.status)},502);
  return respond({ok:true,recipientCount:recipients.length});
@@ -655,7 +659,7 @@ if(url.pathname==='/unsubscribe/request'&&request.method==='POST'){
   const token=crypto.randomUUID()+crypto.randomUUID();
   await env.CTI_MAILING_LISTS.put('unsubscribe-token:'+token,email,{expirationTtl:3600});
   const link=site+'/unsubscribe.html?token='+encodeURIComponent(token);
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI email unsubscribe',text:'To unsubscribe from CTI congregational and D’var Torah emails, please confirm here:\n'+link+'\n\nThis does not affect individual Meldatho reminders. If you did not request this, ignore this message.'})});
+  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI email unsubscribe',text:'To unsubscribe from CTI congregational and D’var Torah emails, please confirm here:\n'+link+'\n\nThis does not affect individual Meldatho reminders. If you did not request this, ignore this message.'})});
   if(!response.ok)return respond({error:'Unable to send confirmation email'},502);
  }
  return respond({ok:true,message:'If that address is subscribed, a confirmation link has been emailed.'});
@@ -752,7 +756,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  let sent=0;let failure=null;
  for(const email of recipients){
   try{
-   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
+   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
    if(!response.ok){const detail=await response.text();failure='Provider rejected delivery at recipient '+(sent+1)+': '+detail.slice(0,250);break}
    sent++;
   }catch(e){failure='Provider request failed at recipient '+(sent+1)+': '+e.message;break}
@@ -785,7 +789,7 @@ if(url.pathname==='/newsletter/email'&&request.method==='POST'){
  const title=escape(issue.title);
  const html='<div style="background:#f6f4ef;padding:30px 12px"><div style="max-width:620px;margin:auto;background:white;padding:32px;text-align:center;font-family:Georgia,serif;color:#193444"><img alt="Congregation Tifereth Israel" src="'+base+'assets/images/branding/CTI-logo-web.png" style="max-width:155px;width:100%"><h1 style="font-size:27px">Buen Shabbat!</h1><p style="font-size:18px">The latest news from Congregation Tifereth Israel</p><div style="border-top:2px solid #b28b4e;margin:24px 0"></div><h2>'+title+'</h2><p>We are pleased to share our congregational newsletter with you.</p><p style="margin:28px"><a href="'+link+'" style="background:#174a66;color:white;padding:13px 24px;text-decoration:none;border-radius:4px">Read the Newsletter</a></p><p style="font-size:13px">If the button does not work, visit <a href="'+link+'">the newsletter PDF</a>.</p><p style="border-top:1px solid #d8c8a8;padding-top:20px">Congregation Tifereth Israel · Peabody, Massachusetts</p></div></div>';
  const textBody='Buen Shabbat!\n\n'+issue.title+'\n\nRead the Congregation Tifereth Israel newsletter:\n'+link+'\n\nWe know everyone receives more than enough email these days, and we do our best to keep our messages to a minimum. If you feel you are hearing from us too often, unsubscribe at '+base+'unsubscribe.html. We promise we will not take it personally!';
- const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[sender],bcc:recipients,subject:'CTI — '+issue.title,html,text:textBody})});
+ const result=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[sender],bcc:recipients,subject:'CTI — '+issue.title,html,text:textBody})});
  const response=await result.json();
  if(!result.ok)return respond({error:'Newsletter email failed: '+(response.message||result.status)},502);
  await env.CTI_MAILING_LISTS.put(key,JSON.stringify({sentAt:new Date().toISOString(),recipientCount:recipients.length,resendId:response.id}));
