@@ -20,8 +20,8 @@
       "subtitle": "",
       "citation": "Primary source: Jewish Community of Peabody (Mass.) Records, I-581, Box 1, Folder 15, images 012–023, Wyner Family Jewish Heritage Center. The PDF preserves the twelve scans in archival sequence. Additional related photograph: CTI synagogue building, circa 1980 (estimated), I-581, Box 1, Folder 15, image 006.",
       "scans": [
-        "assets/archive/originals/cti-1979-joseph-gibely-address.pdf",
-        "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
+        "assets/heritage/CTI-016/CTI-016-PDF-1.pdf",
+        "assets/heritage/CTI-016/CTI-016-ORG-1.jpg",
         "assets/archive/originals/I-581-01-15-006-web.jpg"
       ],
       "transcription": "content/archives/transcriptions/archive-1979-joseph-gibely-address.txt",
@@ -49,8 +49,8 @@
       "citation": "Congregation Tifereth Israel 75th Anniversary Program, May 18, 1997. Program cover, complete program PDF, and anniversary invitation.",
       "scans": [
         "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
-        "assets/archive/originals/cti-1997-75th-anniversary-program-web.pdf",
-        "assets/archive/originals/cti-1997-75th-anniversary-invitation.jpg"
+        "assets/heritage/CTI-022/CTI-022-PDF-1.pdf",
+        "assets/heritage/CTI-022/CTI-022-ORG-2.jpg"
       ],
       "transcription": "content/archives/transcriptions/archive-1997-75th-anniversary.txt",
       "status": "published",
@@ -64,7 +64,7 @@
       "citation": "Original photographed newspaper clipping preserved. The year 1986 is inferred from the article's reference to CTI's 64-year history, not verified from a dated issue. The cleaned display image is AI-reconstructed; the original is authoritative.",
       "scans": [
         "assets/images/archives/cti-1986-leo-gibely-newspaper-restored.png",
-        "assets/archive/originals/cti-1986-leo-gibely-newspaper-original.jpg"
+        "assets/heritage/CTI-018/CTI-018-ORG-2.jpg"
       ],
       "transcription": "content/archives/transcriptions/archive-1986-leo-gibely-study.txt",
       "status": "published",
@@ -139,8 +139,8 @@
       "subtitle": "Jewish Journal · October 17, 2024 · Obituary clipping",
       "citation": "Jewish Journal of Greater Boston, October 17, 2024, page 18. Original issue: https://jewishjournal.org/wp-content/uploads/2024/10/2024_10.17_JewishJournal.pdf. Original CTI bulletin-board photograph preserved.",
       "scans": [
-        "assets/archive/originals/cti-2024-elliot-hershoff-obituary-clipping.png",
-        "assets/archive/originals/cti-elliot-hershoff-obituary-original.jpg"
+        "assets/heritage/CTI-044/CTI-044-DOC-1.png",
+        "assets/heritage/CTI-044/CTI-044-ORG-1.jpg"
       ],
       "transcription": "content/archives/transcriptions/archive-elliot-hershoff-obituary.txt",
       "status": "unlisted",
