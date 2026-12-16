@@ -3377,16 +3377,17 @@
     },
     {
       "id": "CTI-INV-0113",
-      "path": "assets/heritage/CTI-018/CTI-018-THM-2.png",
+      "path": null,
       "original_filename": "CTI-018-THM-2.png",
       "git_blob_sha": "a1e47db60b6f3953a72a1b3b767c2efa02fe93fb",
       "bytes": 746353,
-      "status": "classified-dependency-review",
-      "canonical_candidate": null,
+      "status": "retired-personal-repository",
+      "canonical_candidate": "assets/heritage/CTI-002/CTI-002-THM-1.png",
       "purpose": "thumbnail for CTI-018",
       "asset_family": "historical",
       "record_id": "CTI-018",
-      "asset_role": "THM"
+      "asset_role": "THM",
+      "notes": "Redundant institutional copy retired; shared display uses CTI-002 canonical thumbnail."
     },
     {
       "id": "CTI-INV-0114",
