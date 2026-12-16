@@ -4561,6 +4561,159 @@
       "bytes": 364694,
       "git_blob_sha": "8bcc453dda9dba385e1671417f32f182682dd9f1",
       "status": "published"
+    },
+    {
+      "id": "CTI-041-PDF-1",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — source-document PDF-1",
+      "path": "assets/heritage/CTI-041/CTI-041-PDF-1.pdf",
+      "original_filename": "CTI-041-PDF-1.pdf",
+      "source_reference": "User-supplied event documentation PDF; thumbnail derived from IMG-1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "source-document"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 813985,
+      "git_blob_sha": "e5e36659031498d08eaf4471da5a3bb4b9a2971f",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-1",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — original-photo IMG-1",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-1.jpg",
+      "original_filename": "CTI-041-IMG-1.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-photo"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 122984,
+      "git_blob_sha": "86d3421071b15003823125d14b54c81d9cb91e9c",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-2",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — original-photo IMG-2",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-2.jpg",
+      "original_filename": "CTI-041-IMG-2.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-photo"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 157976,
+      "git_blob_sha": "5c3095754828a58aa1996ac08127bfa4bf75a36f",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-3",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — original-photo IMG-3",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-3.jpg",
+      "original_filename": "CTI-041-IMG-3.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-photo"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 186086,
+      "git_blob_sha": "facce0d98fd0458a1b6dda4c6f129db64599f1dd",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-4",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — original-photo IMG-4",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-4.jpg",
+      "original_filename": "CTI-041-IMG-4.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-photo"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 33979,
+      "git_blob_sha": "13292bad7c836ede7dfd19bf5a579d32b55bc4f4",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-5",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — original-photo IMG-5",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-5.jpg",
+      "original_filename": "CTI-041-IMG-5.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "original-photo"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 98525,
+      "git_blob_sha": "48b1977255271b72c8ab59d0fef6b21c3f17bd81",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-IMG-6",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — supporting-document IMG-6",
+      "path": "assets/heritage/CTI-041/CTI-041-IMG-6.jpg",
+      "original_filename": "CTI-041-IMG-6.jpg",
+      "source_reference": "Embedded image in supplied PDF, page 1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "supporting-document"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 184327,
+      "git_blob_sha": "1426e4db69b9a4d52141418b3b6644689d7082f9",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-041-THM-1",
+      "collection": "CTI-041",
+      "title": "Sephardic Heritage Shabbat at Congregation Shirat Hayam — thumbnail THM-1",
+      "path": "assets/heritage/CTI-041/CTI-041-THM-1.jpg",
+      "original_filename": "CTI-041-THM-1.jpg",
+      "source_reference": "User-supplied event documentation PDF; thumbnail derived from IMG-1",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "thumbnail"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 100022,
+      "git_blob_sha": "8c9eccb1646b17e589d3cc8a21d290e6fc68c27a",
+      "status": "preserved"
+    },
+    {
+      "id": "CTI-006-PDF-1",
+      "collection": "CTI-006",
+      "title": "100th Anniversary Dinner Program — June 12, 2022",
+      "path": "assets/heritage/CTI-006/CTI-006-PDF-1.pdf",
+      "original_filename": "CTI100th program.pdf",
+      "source_reference": "User-supplied anniversary program PDF",
+      "source_drive_id": null,
+      "legacy_paths": [],
+      "roles": [
+        "supporting-document"
+      ],
+      "notes": "Installed and verified in institutional GitHub; editorial status governed by collection record.",
+      "bytes": 75347,
+      "git_blob_sha": "d10e1312fb21c0c704b8fc8552c1db0e7ba1beef",
+      "status": "preserved"
     }
   ]
 }
