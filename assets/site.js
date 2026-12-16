@@ -56,7 +56,7 @@ const canonicalNav=[
   ['leadership.html','Leadership Team'],
   ['services.html',"What's Happening"],
   ['meldados.html','Meldathos'],
-  ['torah.html',"Rabbi's Corner"],
+  ['html/rabbi/torah.html',"Rabbi's Corner"],
   ['resources.html','Congregational Resources'],
 ];
 document.querySelectorAll('nav.links').forEach(nav=>{
@@ -71,15 +71,15 @@ document.querySelectorAll('nav.links').forEach(nav=>{
 document.querySelectorAll('.footer-grid').forEach(footer=>{
   const cols=footer.querySelectorAll(':scope > div');
   const target=cols[1]||cols[0];
-  if(target&&!target.querySelector('a[href="gallery.html"]')){
-    const a=document.createElement('a');a.href='gallery.html';a.textContent='Gallery';target.appendChild(a);
+  if(target&&!target.querySelector('a[href="history-photo-gallery.html"]')){
+    const a=document.createElement('a');a.href='history-photo-gallery.html';a.textContent='Gallery';target.appendChild(a);
   }
-  if(target&&!target.querySelector('a[href="press.html"]')){
-    const a=document.createElement('a');a.href='press.html';a.textContent='Press & Archives';target.appendChild(a);
+  if(target&&!target.querySelector('a[href="history-archive.html"]')){
+    const a=document.createElement('a');a.href='history-archive.html';a.textContent='Press & Archives';target.appendChild(a);
   }
   const connect=cols[2]||target;
-  if(connect&&!connect.querySelector('a[href="rabbi-bio.html#zoom-torah-class"]')){
-    const a=document.createElement('a');a.href='rabbi-bio.html#zoom-torah-class';a.textContent='Weekly Zoom Torah Class';connect.appendChild(a);
+  if(connect&&!connect.querySelector('a[href="html/rabbi/rabbi-bio.html#zoom-torah-class"]')){
+    const a=document.createElement('a');a.href='html/rabbi/rabbi-bio.html#zoom-torah-class';a.textContent='Weekly Zoom Torah Class';connect.appendChild(a);
   }
 });
 
@@ -125,7 +125,7 @@ document.querySelectorAll('.footer-grid').forEach(footer=>{
 (function(){
   const footerHtml='<div class="wrap"><div class="footer-grid">'+
     '<div><h4>Congregation Tifereth Israel</h4><p>8 Pierpont Street<br>Peabody, Massachusetts 01960</p><p><a href="mailto:info@ctipeabody.org">info@ctipeabody.org</a><br><a href="tel:+19785318135">978-531-8135</a></p></div>'+
-    '<div><h4>Explore</h4><a href="about.html">About</a><a href="history.html">Our History</a><a href="leadership.html">Leadership Team</a><a href="services.html">What’s Happening</a><a href="meldados.html">Meldathos</a><a href="torah.html">Rabbi’s Corner</a></div>'+
+    '<div><h4>Explore</h4><a href="about.html">About</a><a href="history.html">Our History</a><a href="leadership.html">Leadership Team</a><a href="services.html">What’s Happening</a><a href="meldados.html">Meldathos</a><a href="html/rabbi/torah.html">Rabbi’s Corner</a></div>'+
     '<div><h4>Connect</h4><a href="newsletter.html">Newsletter</a><a href="contact.html">Contact</a><a href="resources.html">Resources</a><a href="give.html">Give</a></div>'+
     '</div><div class="copyright">© Congregation Tifereth Israel. All rights reserved.</div></div>';
   function updateFooter(){
