@@ -902,18 +902,19 @@
       "id": "ARC-0028",
       "collection": "ARC",
       "title": "cti 1992 origins peabody sephardic congregation 2",
-      "path": "assets/possible-duplicates/assets/archive/originals/cti-1992-origins-peabody-sephardic-congregation-2.jpg",
+      "path": null,
       "original_filename": "cti-1992-origins-peabody-sephardic-congregation-2.jpg",
       "source_reference": null,
       "source_drive_id": null,
       "legacy_paths": [
-        "assets/archive/originals/cti-1992-origins-peabody-sephardic-congregation-2.jpg"
+        "assets/archive/originals/cti-1992-origins-peabody-sephardic-congregation-2.jpg",
+        "assets/possible-duplicates/assets/archive/originals/cti-1992-origins-peabody-sephardic-congregation-2.jpg"
       ],
       "roles": [],
-      "notes": "Original article has been taken out for rephotography at synagogue. Retain existing scan as reference until improved complete article photographs are obtained and verified; then update historical archive entry.",
+      "notes": "Original article has been taken out for rephotography at synagogue. Retain existing scan as reference until improved complete article photographs are obtained and verified; then update historical archive entry. Reconciliation: no matching filename or byte size in either current repository tree. Historical metadata retained; no institutional file required pending rediscovery.",
       "sha256": "55a68c1c8f003a0ac25f4de8d634ce9839d7b67301c8bf8716c2da44a4163a5b",
       "bytes": 163856,
-      "status": "quarantined"
+      "status": "unlocated-reference-only"
     },
     {
       "id": "ARC-0029",
@@ -971,18 +972,19 @@
       "id": "ARC-0034",
       "collection": "ARC",
       "title": "cti sephardic temple honors patriarch clipping",
-      "path": "assets/possible-duplicates/assets/archive/originals/cti-sephardic-temple-honors-patriarch-clipping.jpg",
+      "path": null,
       "original_filename": "cti-sephardic-temple-honors-patriarch-clipping.jpg",
       "source_reference": null,
       "source_drive_id": null,
       "legacy_paths": [
-        "assets/archive/originals/cti-sephardic-temple-honors-patriarch-clipping.jpg"
+        "assets/archive/originals/cti-sephardic-temple-honors-patriarch-clipping.jpg",
+        "assets/possible-duplicates/assets/archive/originals/cti-sephardic-temple-honors-patriarch-clipping.jpg"
       ],
       "roles": [],
-      "notes": "Keep existing clipping as reference. Photograph full clipping straight-on, readable article text, and photo/caption close-ups at synagogue; create historical archive entry after improved photos arrive.",
+      "notes": "Keep existing clipping as reference. Photograph full clipping straight-on, readable article text, and photo/caption close-ups at synagogue; create historical archive entry after improved photos arrive. Reconciliation: no matching filename or byte size in either current repository tree. Historical metadata retained; no institutional file required pending rediscovery.",
       "sha256": "c537248646bba8f2609352bf3b23df160e6dabeea72dfaa3f4fbf30f00ae0d6c",
       "bytes": 180811,
-      "status": "quarantined"
+      "status": "unlocated-reference-only"
     },
     {
       "id": "ARC-0035",
@@ -1683,16 +1685,18 @@
       "id": "AST-0063",
       "collection": "AST",
       "title": "Fixed",
-      "path": "assets/new/fixed.png",
+      "path": null,
       "original_filename": "fixed.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/new/fixed.png"
+      ],
       "roles": [],
-      "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
+      "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed. Reconciliation: no matching filename or byte size in either current repository tree. Historical metadata retained; no institutional file required pending rediscovery.",
       "sha256": "271680a52f31b898eafe7b3e6dd52fd9dd2caf80da3fe7d267fb6fec13d1edda",
       "bytes": 1854634,
-      "status": "preserved"
+      "status": "unlocated-reference-only"
     },
     {
       "id": "AST-0064",
