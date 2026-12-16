@@ -1,0 +1,988 @@
+// CTI administration API — Cloudflare Worker (module syntax).
+// Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
+// Passwords and GitHub token are NEVER exposed to the browser.
+// SITE_ORIGIN defaults to the current CTI GitHub Pages website; override when ownership or domain changes.
+// Configure GITHUB_REPOSITORY as a Worker environment variable.
+const DEFAULT_SITE_ORIGIN='https://bluetallitot-hub.github.io/cti-website';
+const siteOrigin=env=>(env.SITE_ORIGIN||DEFAULT_SITE_ORIGIN).replace(/\/$/,'');
+const enc=new TextEncoder();
+const months=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
+const communityFields=new Set(['englishName','hebrewName','dateOfBirth','dateOfDeath','hebrewDay','hebrewMonth','hebrewYearOfDeath','rememberedBy','biographyTitle','biography']);
+const adminFiles=new Set(['content/services.json','content/meldados.json']);
+const githubBase64=bytes=>{let binary='';const chunkSize=8192;for(let i=0;i<bytes.length;i+=chunkSize)binary+=String.fromCharCode(...bytes.subarray(i,i+chunkSize));return btoa(binary)};
+const b64=bytes=>githubBase64(bytes).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const json=(obj,status=200,headers={})=>new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
+const hmac=async(secret,msg)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(msg)))};
+async function passwordCheck(input,secret){if(!secret)return false;const digest=await hmac(secret,'CTI password check');const candidate=await hmac(input,'CTI password check');return eq(digest,candidate)}
+async function issue(role,secret){const payload=b64(enc.encode(JSON.stringify({role,exp:Date.now()+8*3600e3,nonce:crypto.randomUUID()})));return payload+'.'+b64(await hmac(secret,payload))}
+const ADMIN_SESSION_KEY='auth:active-admin-session';
+const permitted=(role,area)=>({torah:['rabbi'],email:['rabbi','secretary'],schedule:['rabbi','secretary'],history:['rabbi','secretary','board'],meldados:['rabbi','secretary','board','congregant']})[area]?.includes(role)||false;
+const routeArea=path=>path==='/newsletter/upload'?'history':path.startsWith('/torah/')?'torah':path.startsWith('/newsletter/')||path==='/announcements/email'||path==='/congregational-email'||path==='/mailing-list'||path.startsWith('/unsubscribe/')||path.startsWith('/meldathos/reminder-')||path==='/meldathos/subscribers'?'email':path.startsWith('/events/')?'schedule':path.startsWith('/leadership/')||path.startsWith('/collections/')||path.startsWith('/master/')?'history':path.startsWith('/meldados/')?'meldados':null;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function verify(req,env){
+ const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
+ const [p,s]=token.split('.');
+ if(!p||!s||!env.SESSION_SECRET)return null;
+ let data;
+ try{
+  if(!eq(un64(s),await hmac(env.SESSION_SECRET,p)))return null;
+  data=JSON.parse(new TextDecoder().decode(un64(p)));
+  if(!(data.exp>Date.now()&&['rabbi','secretary','board','congregant'].includes(data.role)))return null;
+ }catch{return null}
+ return data.role;
+}
+async function gh(env,path,method='GET',body){
+const REPO=env.GITHUB_REPOSITORY;
+if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(REPO||''))throw Error('GitHub repository is not configured');if(!env.GITHUB_TOKEN)throw Error('GitHub publishing credential is not configured');const res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'CTI-Admin-Worker','content-type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok){const error=new Error(res.status===409?'Content changed while editing. Reload and try again.':'GitHub error: '+(data.message||res.status));error.status=res.status;throw error}return data}
+async function save(env,path,content,sha,message){return gh(env,path,'PUT',{message,content:githubBase64(enc.encode(content)),sha,branch:'main'})}
+function checkChanges(changes){if(!changes||Array.isArray(changes)||typeof changes!=='object')throw Error('Invalid changes');const keys=Object.keys(changes);if(!keys.length||keys.some(k=>!communityFields.has(k)))throw Error('Unauthorized memorial field');for(const [k,v] of Object.entries(changes)){if(['hebrewDay','hebrewYearOfDeath'].includes(k)){if(v!==null&&(!Number.isInteger(v)||v<(k==='hebrewDay'?1:1)||v>(k==='hebrewDay'?30:9999)))throw Error('Invalid Hebrew date')}else if(typeof v!=='string'||v.length> (k==='biography'?12000:500))throw Error('Invalid field value');if(k==='hebrewMonth'&&!months.has(v))throw Error('Invalid Hebrew month');if(k==='englishName'&&!v.trim())throw Error('Name required');if(['dateOfBirth','dateOfDeath'].includes(k)&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))throw Error('Date must be YYYY-MM-DD')}}
+
+const reminderMonthNames={'Tishri':'Tishrei','Tishrei':'Tishrei','Heshvan':'Cheshvan','Cheshvan':'Cheshvan','Kislev':'Kislev','Tevet':'Tevet','Teveth':'Tevet','Shevat':'Shevat','Shvat':'Shevat','Adar':'Adar','Adar I':'Adar I','Adar II':'Adar II','Nisan':'Nisan','Nissan':'Nisan','Iyar':'Iyar','Sivan':'Sivan','Tamuz':'Tammuz','Tammuz':'Tammuz','Av':'Av','Elul':'Elul'};
+const reminderFormatter=new Intl.DateTimeFormat('en-u-ca-hebrew',{timeZone:'America/New_York',day:'numeric',month:'long',year:'numeric'});
+function hebrewDateFor(date){
+ const parts=Object.fromEntries(reminderFormatter.formatToParts(date).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+ return {day:Number(parts.day),month:reminderMonthNames[parts.month]||parts.month,year:Number(parts.year)};
+}
+function reminderMatch(person,anniversary){
+ if(!person||!Number.isInteger(person.hebrewDay)||person.hebrewDay!==anniversary.day)return false;
+ const month=person.hebrewMonth;
+ // For an ordinary Adar memorial, observe in Adar II during a leap year.
+ if(month==='Adar')return anniversary.month==='Adar'||anniversary.month==='Adar II';
+ // Do not silently reinterpret explicitly recorded Adar I or Adar II dates.
+ return month===anniversary.month;
+}
+async function sendMeldathoReminders(env,now=new Date()){
+ const kv=env.CTI_MELDATHO_SUBSCRIPTIONS;
+ if(!kv||!env.RESEND_API_KEY||!env.CTI_MELDATHO_EMAIL_FROM||!env.GITHUB_REPOSITORY||!env.GITHUB_TOKEN)throw Error('Meldatho reminders are not fully configured');
+ const target=new Date(now.getTime()+8*86400000),hebrew=hebrewDateFor(target);
+ const dateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(target);
+ const repo=env.GITHUB_REPOSITORY;
+ const fileResponse=await fetch('https://api.github.com/repos/'+repo+'/contents/content/meldados.json',{headers:{authorization:'Bearer '+env.GITHUB_TOKEN,accept:'application/vnd.github+json','user-agent':'CTI-Reminder-Worker'}});
+ if(!fileResponse.ok)throw Error('Unable to read memorial database: '+fileResponse.status);
+ const file=await fileResponse.json();
+ const binary=atob(file.content.replace(/\s/g,''));
+ const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+ const people=JSON.parse(new TextDecoder().decode(bytes)).people||[];
+ const matches=new Map(people.filter(p=>p.approved===true&&p.reviewStatus==='approved'&&reminderMatch(p,hebrew)).map(p=>[p.id,p]));
+ if(!matches.size)return {dateKey,matched:0,sent:0};
+ let cursor, sent=0;
+ do{
+  const page=await kv.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
+  for(const entry of page.keys){
+   const subscriber=await kv.get(entry.name,'json');
+   if(!subscriber?.confirmedAt||!subscriber.email||!Array.isArray(subscriber.ids))continue;
+   const selected=[...new Set(subscriber.ids)].filter(id=>matches.has(id));
+   if(!selected.length)continue;
+   const receipt='reminder-sent:'+dateKey+':'+entry.name;
+   if(await kv.get(receipt))continue;
+   const names=selected.map(id=>matches.get(id).englishName).filter(Boolean);
+   if(!names.length)continue;
+   const subject='CTI Meldatho reminder — '+names.join(', ').slice(0,140);
+   const manage=subscriber.manageToken?'\n\nManage or unsubscribe: '+siteOrigin(env)+'/subscribe-meldados.html?manage='+encodeURIComponent(subscriber.manageToken):'';
+   const message='Shalom '+subscriber.name+',\n\nThis is your candle-lighting reminder for the Hebrew memorial anniversary on '+hebrew.day+' '+hebrew.month+' '+hebrew.year+':\n\n'+names.map(n=>'• '+n).join('\n')+'\n\nLight a memorial candle at sundown on the evening before this Hebrew anniversary.\n\nMay their memory be for a blessing.\n\nCongregation Tifereth Israel, Peabody'+manage;
+   const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[subscriber.email],subject,text:message,idempotency_key:'meldatho-'+dateKey+'-'+entry.name.slice(-32)})});
+   if(!result.ok){console.error('Meldatho reminder send failed',result.status,await result.text());continue}
+   await kv.put(receipt,JSON.stringify({sentAt:new Date().toISOString(),memorialIds:selected}),{expirationTtl:400*86400});
+   sent++;
+  }
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ return {dateKey,matched:matches.size,sent};
+}
+
+
+/* Reader scheduler: private KV-backed queue; never store unpublished Markdown on public GitHub. */
+const torahQueue=env=>{if(!env.CTI_TORAH_QUEUE)throw Object.assign(Error('Private CTI_TORAH_QUEUE KV binding is not configured'),{status:503});return env.CTI_TORAH_QUEUE};
+const torahRecordKey=r=>r.holidayCode?'holiday-'+String(r.holidayCode).toLowerCase()+'-'+r.year+'-'+String(r.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'):'torah-'+r.book+'-'+String(r.portion).padStart(2,'0')+'-'+r.year;
+const torahDecode=f=>JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+const torahNYParts=d=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+const torahNYInstant=(date,time)=>{const target=date+'T'+time;let t=Date.parse(target+':00Z');for(let i=0;i<4;i++){const p=torahNYParts(new Date(t)),actual=p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;t+=Math.round((Date.parse(target+':00Z')-Date.parse(actual+':00Z'))/60000)*60000}const p=torahNYParts(new Date(t));if(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute!==target)throw Error('Invalid Eastern publication time');return new Date(t).toISOString()};
+const torahServiceFriday=async(env,date)=>{const file=await gh(env,'content/services.json');const doc=torahDecode(file);const services=doc.services||[],overrides=doc.overrides||[];const cancelled=new Set(overrides.filter(x=>x.cancelled).map(x=>x.id));const friday=services.filter(x=>x.date===date&&!cancelled.has(x.id)&&!x.cancelled&&x.status!=='cancelled'&&/shabbat|friday|kabbalat|erev/i.test(x.description||''));const amended=overrides.filter(x=>x.date===date&&!x.cancelled&&/shabbat|friday|kabbalat|erev/i.test(x.description||''));if(friday.length||amended.length)return true;
+// Monthly generated services: first Saturday on or after 1 Hebrew month, observed Friday evening.
+const hp=new Intl.DateTimeFormat('en-u-ca-hebrew',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+const start=new Date(date+'T12:00:00Z');for(let n=-40;n<=0;n++){const d=new Date(start.getTime()+n*86400000);const h=hp.formatToParts(d);if(Number(h.find(p=>p.type==='day')?.value)!==1)continue;const sat=new Date(d.getTime()+((6-d.getUTCDay()+7)%7)*86400000),fri=new Date(sat.getTime()-86400000);if(fri.toISOString().slice(0,10)!==date)continue;const id='monthly:'+h.find(p=>p.type==='year')?.value+'-'+h.find(p=>p.type==='month')?.value;if(cancelled.has(id))return false;const override=overrides.find(x=>x.id===id);if(override)return !override.cancelled&&override.date===date;const manual=services.some(x=>{if(x.description!=='Monthly Shabbat Service')return false;const saturday=new Date(Date.parse(x.date+'T12:00:00Z')+86400000);const parts=hp.formatToParts(saturday);return 'monthly:'+parts.find(p=>p.type==='year')?.value+'-'+parts.find(p=>p.type==='month')?.value===id});if(!manual)return true}
+return false};
+const torahScheduleTime=async(env,date,override)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00:00Z').getUTCDay()!==5)throw Error('Publication date must be a Friday');const service=await torahServiceFriday(env,date);const defaultTime=service?'21:30':'15:00';if(override&& !/^([01]\d|2[0-3]):[0-5]\\d$/.test(override))throw Error('Invalid publication time');return {date,time:override||defaultTime,service,releaseAt:torahNYInstant(date,override||defaultTime)}};
+async function torahRelease(env,item){const kv=torahQueue(env);const current=await kv.get('reader:'+item.recordId,'json');if(!current||current.status!=='pending'||current.revision!==item.revision||Date.parse(current.releaseAt)>Date.now())return;
+try{const idx=await gh(env,'content/dvar-torah/index.json'),catalog=torahDecode(idx),entry=catalog.items.find(x=>torahRecordKey(x)===item.recordId);if(!entry)throw Error('Reader catalog entry missing');const path=current.sourcePath;let source=null;try{source=await gh(env,path)}catch(e){if(e.status!==404)throw e}
+if(source&&current.sourceSha&&source.sha!==current.sourceSha&&new TextDecoder().decode(un64(source.content.replace(/\s/g,'')))!==current.content)throw Error('Source changed since approval');
+if(!source||new TextDecoder().decode(un64(source.content.replace(/\s/g,'')))!==current.content)await save(env,path,current.content,source?.sha,'Release scheduled CTI Reader: '+item.recordId);
+if(entry.status!=='published'||entry.published===false){
+let match=null;try{const podcast=torahDecode(await gh(env,'content/podcast-episodes.json'));const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'');const name=norm(entry.name),year=Number(entry.year);const candidates=(podcast.episodes||[]).filter(ep=>{const description=String(ep.description||'').replace(/<[^>]*>/g,' ');const body=norm(ep.title+' '+description);if(!name||!body.includes(name))return false;const published=ep.published||ep.pubDate||ep.date;if(!published)return false;return new Date(published).getFullYear()===year&&/^https:\/\//.test(ep.url||'')});if(candidates.length===1)match=candidates[0].url}catch(e){console.warn('Reader podcast lookup skipped',e.message)}
+if(match)entry.podcast=match;entry.status='published';delete entry.published;await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\n',idx.sha,'Publish scheduled CTI Reader index: '+item.recordId)}
+await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'published',publishedAt:new Date().toISOString(),content:undefined}));
+}catch(e){await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'failed',error:e.message,failedAt:new Date().toISOString()}));throw e}}
+async function torahRunQueue(env){if(!env.CTI_TORAH_QUEUE)return;let cursor;do{const page=await env.CTI_TORAH_QUEUE.list({prefix:'reader:',cursor});for(const key of page.keys){const item=await env.CTI_TORAH_QUEUE.get(key.name,'json');if(item?.status==='pending'&&Date.parse(item.releaseAt)<=Date.now())try{await torahRelease(env,item)}catch(e){console.error('Reader release failed',item.recordId,e.message)}}cursor=page.list_complete?undefined:page.cursor}while(cursor)}
+
+export default {async scheduled(event,env,ctx){ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
+if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
+if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
+ const body=await request.json().catch(()=>null);
+ if(!body||typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);
+ if(!env.MELDADOS_PASSWORD)return respond({error:'Congregation access is not configured'},503);
+ const authorized=await Promise.all([env.MELDADOS_PASSWORD,env.BOARD_PASSWORD,env.SECRETARY_PASSWORD,env.ADMIN_PASSWORD].map(secret=>passwordCheck(body.password,secret)));if(!authorized.some(Boolean))return respond({error:'Incorrect congregation password'},401);
+ const link=typeof env.CTI_ZOOM_LINK==='string'?env.CTI_ZOOM_LINK.trim():'';
+ if(link){try{const parsed=new URL(link);if(parsed.protocol==='https:'&&/(^|\\.)zoom\\.us$/.test(parsed.hostname))return respond({ok:true,configured:true,url:link})}catch{}}
+ return respond({ok:true,configured:false,message:'Zoom link coming soon'});
+}
+
+// Congregation-only Zoom access. Configure CONGREGATION_PASSWORD as a Worker secret;
+// optionally configure CONGREGATION_ZOOM_LINK privately when the meeting is ready.
+// Do not expose the secret or link in the public GitHub repository.
+if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
+ const body=await request.json().catch(()=>null);
+ if(!body||typeof body.password!=='string'||body.password.length>128)return respond({error:'Enter the congregation password.'},400);
+ if(!env.CONGREGATION_PASSWORD)return respond({error:'Congregation access is not configured yet.'},503);
+ if(!(await passwordCheck(body.password,env.CONGREGATION_PASSWORD)))return respond({error:'Incorrect congregation password.'},401);
+ const link=(env.CONGREGATION_ZOOM_LINK||'').trim();
+ if(!link)return respond({ok:true,configured:false,message:'Zoom link coming soon. Please contact CTI for connection details.'});
+ try{const target=new URL(link);if(target.protocol!=='https:'||!/(^|\\.)zoom\\.us$/.test(target.hostname))throw Error('Invalid Zoom URL')}catch{return respond({error:'Zoom link is not configured correctly.'},503)}
+ return respond({ok:true,configured:true,url:link});
+}
+
+if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
+ return respond({token:session,role,expiresIn:28800})}
+
+const subs=env.CTI_MELDATHO_SUBSCRIPTIONS;
+const site=ORIGIN;
+const sendMail=async(to,subject,body)=>{
+ if(!env.RESEND_API_KEY||!env.CTI_MELDATHO_EMAIL_FROM)throw Error('Reminder email service is not configured');
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[to],subject,text:body})});
+ if(!response.ok)throw Error('Unable to send confirmation email');
+};
+const token=()=>crypto.randomUUID()+crypto.randomUUID();
+const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
+const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
+const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
+if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
+ if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
+ const ids=[...new Set(b.memorialIds)];
+ if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||id.length>150))return respond({error:'Invalid memorial selection'},400);
+ const file=await gh(env,'content/meldados.json');
+ const people=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,'')))).people||[];
+ const valid=new Set(people.filter(p=>['approved','published','stub'].includes(p.reviewStatus)).map(p=>p.id));
+ if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
+ const confirmation=token(),key=await subKey(email);
+ await subs.put('pending:'+confirmation,JSON.stringify({email,name,ids,serviceMonths:b.serviceMonths||[],key}),{expirationTtl:86400});
+ try{await sendMail(email,'Confirm your CTI Meldatho reminders','Please confirm your Meldatho reminder selections by opening this link within 24 hours:\n\n'+site+'/subscribe-meldados.html?confirm='+encodeURIComponent(confirmation)+'\n\nIf you did not request this, ignore this email.')}catch(e){await subs.delete('pending:'+confirmation);throw e}
+ return respond({ok:true});
+}
+if(url.pathname==='/meldathos/confirm'&&request.method==='POST'){
+ if(!subs)return respond({error:'Subscriptions are not configured'},503);
+ const b=await request.json(),confirmation=String(b.token||'');
+ if(!/^[a-f0-9-]{72}$/.test(confirmation))return respond({error:'Invalid confirmation link'},400);
+ const pending=await subs.get('pending:'+confirmation,'json');
+ if(!pending)return respond({error:'Confirmation expired or already used'},410);
+ const previous=await subs.get(pending.key,'json');
+ const manage=previous?.manageToken||token();
+ await subs.put(pending.key,JSON.stringify({email:pending.email,name:pending.name,ids:pending.ids,serviceMonths:pending.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
+ await subs.put('manage:'+manage,pending.key);
+ await subs.delete('pending:'+confirmation);
+ await sendMail(pending.email,'Your CTI Meldatho reminders are confirmed','Your reminders are active. You will receive a candle-lighting reminder eight days before each selected Hebrew memorial anniversary.\n\nManage or unsubscribe here:\n'+site+'/subscribe-meldados.html?manage='+encodeURIComponent(manage));
+ return respond({ok:true});
+}
+if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
+ if(!subs)return respond({error:'Subscriptions are not configured'},503);
+ const b=request.method==='POST'?await request.json():null,manage=String(b?.token||url.searchParams.get('token')||'');
+ if(!/^[a-f0-9-]{72}$/.test(manage))return respond({error:'Invalid management link'},400);
+ const key=await subs.get('manage:'+manage);
+ if(!key)return respond({error:'Management link not found'},404);
+ const record=await subs.get(key,'json');
+ if(!record||record.manageToken!==manage)return respond({error:'Subscription unavailable'},404);
+ if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,serviceMonths:record.serviceMonths||[]});
+ if(b.unsubscribe===true){await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
+ if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
+ const ids=[...new Set(b.memorialIds)];
+ const f=await gh(env,'content/meldados.json'),people=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,'')))).people||[];
+ const valid=new Set(people.filter(p=>['approved','published','stub'].includes(p.reviewStatus)).map(p=>p.id));
+ if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
+ record.ids=ids;record.serviceMonths=b.serviceMonths||[];await subs.put(key,JSON.stringify(record));return respond({ok:true});
+}
+
+// Public double-opt-in subscriptions; never add an address until its email link is confirmed.
+if((url.pathname==='/subscriptions/request'||url.pathname==='/subscriptions/confirm')&&request.method==='POST'){
+ const store=env.CTI_MAILING_LISTS;
+ if(!store||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Subscription service is not configured'},503);
+ const b=await request.json().catch(()=>null);
+ if(!b||typeof b!=='object')return respond({error:'Invalid request'},400);
+ if(url.pathname==='/subscriptions/request'){
+  const kind=b.kind, email=String(b.email||'').trim().toLowerCase(), name=String(b.name||'').trim();
+  if(!['torah','newsletter'].includes(kind)||b.consent!==true||name.length<1||name.length>120||email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return respond({error:'Valid name, email, and consent are required'},400);
+  const throttle='subscription-rate:'+kind+':'+email;
+  if(await store.get(throttle))return respond({ok:true,message:'If this address can receive mail, a confirmation link has been sent.'});
+  const confirmation=crypto.randomUUID()+crypto.randomUUID();
+  await store.put('subscription-pending:'+confirmation,JSON.stringify({kind,email,name}),{expirationTtl:86400});
+  await store.put(throttle,'1',{expirationTtl:120});
+  const link=siteOrigin(env)+'/subscribe-'+(kind==='torah'?'torah':'newsletter')+'.html?confirm='+encodeURIComponent(confirmation);
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI '+(kind==='torah'?"D’var Torah":'newsletter')+' subscription',text:'Hello '+name+',\n\nPlease confirm your Congregation Tifereth Israel email subscription by opening this link within 24 hours:\n'+link+'\n\nIf you did not request this, ignore this message.'})});
+  if(!response.ok){await store.delete('subscription-pending:'+confirmation);return respond({error:'Unable to send confirmation email'},503)}
+  return respond({ok:true,message:'Check your email for a confirmation link.'});
+ }
+ const confirmation=String(b.token||'');
+ if(!/^[a-f0-9-]{72}$/.test(confirmation))return respond({error:'Invalid confirmation link'},400);
+ const key='subscription-pending:'+confirmation,pending=await store.get(key,'json');
+ if(!pending)return respond({error:'Confirmation link expired or already used'},410);
+ const listKey=pending.kind==='newsletter'?'congregation':'torah';
+ const existing=JSON.parse(await store.get(listKey)||'[]');
+ if(!Array.isArray(existing))return respond({error:'Subscription list unavailable'},503);
+ const emails=[...new Set([...existing.filter(x=>typeof x==='string'),pending.email].map(x=>x.trim().toLowerCase()).filter(Boolean))].sort();
+ await store.put(listKey,JSON.stringify(emails));
+ // A new confirmation must not silently reverse an existing global unsubscribe.
+ await store.delete(key);
+ return respond({ok:true,message:'Your subscription is confirmed.'});
+}
+const role=await verify(request,env);
+if(url.pathname==='/meldathos/subscribers'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(!env.CTI_MELDATHO_SUBSCRIPTIONS)return respond({error:'Private subscription storage is not configured'},503);
+ const entries=[];let cursor;
+ do{
+  const page=await env.CTI_MELDATHO_SUBSCRIPTIONS.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
+  for(const item of page.keys){const record=await env.CTI_MELDATHO_SUBSCRIPTIONS.get(item.name,'json');if(record&&record.confirmedAt)entries.push({name:record.name,email:record.email,memorialIds:record.ids||[],serviceMonths:record.serviceMonths||[],confirmedAt:record.confirmedAt})}
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ const month=url.searchParams.get('month'),memorial=url.searchParams.get('memorial');
+ if(month&&!serviceMonths.has(month))return respond({error:'Invalid Hebrew month'},400);
+ const filtered=entries.filter(r=>(!month||r.serviceMonths.includes(month))&&(!memorial||r.memorialIds.includes(memorial)));
+ return respond({count:filtered.length,subscribers:filtered});
+}
+
+if(url.pathname==='/meldathos/reminder-dashboard'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(!subs)return respond({error:'Subscription storage unavailable'},503);
+ const file=await gh(env,'content/meldados.json');
+ const people=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,'')))).people||[];
+ const approved=people.filter(p=>p.approved===true&&p.reviewStatus==='approved');
+ const counts=new Map(),subscribers=[],history=[];
+ let cursor;
+ do{
+  const page=await subs.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
+  for(const item of page.keys){
+   const s=await subs.get(item.name,'json');if(!s?.confirmedAt)continue;
+   subscribers.push({name:s.name,email:s.email,memorialCount:(s.ids||[]).length,serviceMonths:s.serviceMonths||[],confirmedAt:s.confirmedAt});
+   for(const id of new Set(s.ids||[]))counts.set(id,(counts.get(id)||0)+1);
+  }
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ const memorials=approved.filter(p=>counts.has(p.id)).map(p=>({id:p.id,name:p.englishName,hebrewDay:p.hebrewDay,hebrewMonth:p.hebrewMonth,subscriberCount:counts.get(p.id)})).sort((a,b)=>b.subscriberCount-a.subscriberCount||a.name.localeCompare(b.name));
+ const upcoming=[];
+ for(let offset=0;offset<=35;offset++){
+  const date=new Date(Date.now()+offset*86400000),h=hebrewDateFor(date);
+  const dateLabel=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+  for(const p of approved)if(reminderMatch(p,h)&&counts.has(p.id))upcoming.push({id:p.id,name:p.englishName,date:dateLabel,hebrewDate:h.day+' '+h.month+' '+h.year,subscriberCount:counts.get(p.id),reminderDate:new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date.getTime()-8*86400000))});
+ }
+ cursor=undefined;
+ do{
+  const page=await subs.list({prefix:'reminder-sent:',limit:1000,...(cursor?{cursor}:{})});
+  for(const item of page.keys){const value=await subs.get(item.name,'json');history.push({date:item.name.split(':')[1],sentAt:value?.sentAt||'',memorialCount:(value?.memorialIds||[]).length})}
+  cursor=page.list_complete?null:page.cursor;
+ }while(cursor);
+ history.sort((a,b)=>b.sentAt.localeCompare(a.sentAt));
+ return respond({subscriberCount:subscribers.length,subscribers,memorials,upcoming,history:history.slice(0,100),historyCount:history.length});
+}
+if(url.pathname==='/meldathos/reminder-test'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return respond({error:'Enter a valid test email address'},400);
+ const today=hebrewDateFor(new Date());
+ await sendMail(email,'CTI Meldatho reminder — administrator test','This is a TEST of the CTI eight-day candle-lighting reminder email system.\n\nNo actual memorial reminder is being issued.\n\nCurrent Hebrew date: '+today.day+' '+today.month+' '+today.year+'\n\nCongregation Tifereth Israel, Peabody');
+ return respond({ok:true});
+}
+if(!role&&!['/unsubscribe/request','/unsubscribe/confirm'].includes(url.pathname))return respond({error:'Please sign in'},401);
+if(url.pathname==='/session')return respond({role});
+if(url.pathname==='/site-colors'&&request.method==='GET'){
+ if(!['rabbi','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
+ const file=await gh(env,'content/site-colors.json');
+ const data=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ return respond({colors:data.colors,updatedAt:data.updatedAt||null,updatedBy:data.updatedBy||null,sha:file.sha});
+}
+if(url.pathname==='/site-colors/propose'&&request.method==='POST'){
+ if(!['rabbi','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
+ if(!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Proposal email is not configured'},503);
+ const b=await request.json().catch(()=>null);
+ const keys=['primary','background','accent'];
+ const allowed={heading:['GE','PA','AR'],body:['IS','AR','GE'],hebrew:['NS','TN','AR']};
+ if(!b||!b.colors||Object.keys(b.colors).length!==3||keys.some(k=>typeof b.colors[k]!=='string'||!/^#[0-9a-fA-F]{6}$/.test(b.colors[k]))||!b.fonts||Object.keys(b.fonts).length!==3||Object.keys(allowed).some(k=>!allowed[k].includes(b.fonts[k])))return respond({error:'Invalid proposed appearance'},400);
+ const code='CTI2-'+keys.map(k=>b.colors[k].slice(1).toUpperCase()).join('-')+'-'+Object.keys(allowed).map(k=>b.fonts[k]).join('-');
+ const names={heading:{GE:'Georgia',PA:'Palatino',AR:'Arial'},body:{IS:'Inter / System',AR:'Arial',GE:'Georgia'},hebrew:{NS:'Noto Serif Hebrew',TN:'Times New Roman',AR:'Arial'}};
+ const body=['CTI Website Appearance Proposal','','Proposed by administrator role: '+role,'Date/time (UTC): '+new Date().toISOString(),'','Proposed colors:',...keys.map(k=>k+': '+b.colors[k]),'','Proposed fonts:',...Object.keys(allowed).map(k=>k+': '+names[k][b.fonts[k]]),'','Preview without changing the website:',siteOrigin(env)+'/admin/site-colors.html','','Paste this into the Appearance Code field and click Load Appearance from Code.','','Proposed Appearance Code:',code].join(String.fromCharCode(10));
+ const email=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website — Proposed Appearance Scheme',text:body})});
+ if(!email.ok)return respond({error:'Proposal email could not be sent; no website changes were made'},502);
+ return respond({ok:true,message:'Appearance proposal emailed. Website unchanged.'});
+}
+if(url.pathname==='/site-colors'&&request.method==='POST'){
+ if(role!=='rabbi')return respond({error:'Only the Rabbi may publish website colors'},403);
+ if(!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Notification email is not configured; no changes made'},503);
+ const b=await request.json();
+ const keys=['primary','background','accent'];
+ if(!b||!b.colors||typeof b.expectedSha!=='string'||keys.some(k=>typeof b.colors[k]!=='string'||!/^#[0-9a-fA-F]{6}$/.test(b.colors[k]))||Object.keys(b.colors).length!==3)return respond({error:'Invalid colors'},400);
+ const file=await gh(env,'content/site-colors.json');
+ if(file.sha!==b.expectedSha)return respond({error:'Colors changed since you opened this page; reload first'},409);
+ const old=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ if(keys.every(k=>old.colors[k].toLowerCase()===b.colors[k].toLowerCase()))return respond({ok:true,unchanged:true,sha:file.sha});
+ const original={primary:'#244642',background:'#fffdf8',accent:'#a78042'};
+ const stamp=new Date().toISOString();
+ const format=colors=>keys.map(k=>k+': '+colors[k]).join('\n');
+ const restoreCode=colors=>'CTI1-'+keys.map(k=>colors[k].replace('#','').toUpperCase()).join('-');
+ const textBody='CTI website color scheme changed\n\nChanged by role: '+role+'\nDate/time (UTC): '+stamp+'\n\nOriginal CTI colors:\n'+format(original)+'\n\nPrevious colors:\n'+format(old.colors)+'\n\nNew colors:\n'+format(b.colors)+'\n\nOriginal color restoration code:\n'+restoreCode(original)+'\n\nPrevious color restoration code:\n'+restoreCode(old.colors)+'\n\nRestore at: '+siteOrigin(env)+'/admin/site-colors.html';
+ const next={colors:Object.fromEntries(keys.map(k=>[k,b.colors[k].toLowerCase()])),updatedAt:stamp,updatedBy:role};
+ const saved=await save(env,'content/site-colors.json',JSON.stringify(next,null,2)+'\n',file.sha,'CTI administration: update site color scheme');
+ const email=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website Color Scheme Changed',text:textBody})});
+ if(!email.ok)return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:false,warning:'Colors published, but notification delivery failed'},200);
+ return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:true});
+}
+
+ const area=routeArea(url.pathname);
+ if(area&&!['/unsubscribe/request','/unsubscribe/confirm'].includes(url.pathname)&&!permitted(role,area))return respond({error:'This role cannot access '+area+' administration'},403);
+if(url.pathname==='/file'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const path=url.searchParams.get('path');if(!adminFiles.has(path))return respond({error:'File not allowed'},400);if(!permitted(role,path==='content/services.json'?'schedule':'meldados'))return respond({error:'Access not permitted'},403);const f=await gh(env,path);return respond({sha:f.sha,content:new TextDecoder().decode(un64(f.content.replace(/\s/g,'')))});}
+if(url.pathname==='/torah/source'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const path=url.searchParams.get('path')||'';
+  if(!/^content\/dvar-torah\/(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Holiday|Holidays|2026)\/[A-Za-z0-9 ()'._-]+\.md$/.test(path))return respond({error:'Invalid Torah Markdown path'},400);
+ const file=await gh(env,path);
+ return respond({path,sha:file.sha,content:new TextDecoder().decode(un64(file.content.replace(/\s/g,'')))});
+}
+if(url.pathname==='/torah/catalog'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const file=await gh(env,'content/dvar-torah/index.json');
+ const data=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ return respond({sha:file.sha,items:data.items||[]});
+}
+if(url.pathname==='/torah/publication'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.recordId!=='string'||!/^[-a-z0-9]{3,100}$/.test(b.recordId)||typeof b.published!=='boolean'||typeof b.expectedSha!=='string'||! /^[a-f0-9]{40}$/.test(b.expectedSha))return respond({error:'Invalid publication request'},400);
+ const file=await gh(env,'content/dvar-torah/index.json');
+ if(file.sha!==b.expectedSha)return respond({error:'The Dvar Torah catalog changed. Reload before changing publication status.'},409);
+ const catalog=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ const key=r=>r.holidayCode?'holiday-'+String(r.holidayCode).toLowerCase()+'-'+r.year+'-'+String(r.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'):'torah-'+r.book+'-'+String(r.portion).padStart(2,'0')+'-'+r.year;
+ const item=catalog.items.find(r=>key(r)===b.recordId);
+ if(!item)return respond({error:'Dvar Torah not found'},404);
+ if((item.status!=='unpublished'&&item.published!==false)===b.published)return respond({ok:true,sha:file.sha,unchanged:true,published:b.published});
+ item.status=b.published?'published':'unpublished';delete item.published;
+ const saved=await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\\n',file.sha,(b.published?'Publish':'Unpublish')+' CTI Dvar Torah: '+b.recordId);
+ return respond({ok:true,sha:saved.content.sha,commit:saved.commit.sha,published:b.published});
+}
+if(url.pathname==='/torah/podcast'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.recordId!=='string'||!/^[-a-z0-9]{3,100}$/.test(b.recordId)||typeof b.expectedSha!=='string'||!/^[a-f0-9]{40}$/.test(b.expectedSha)||typeof b.podcast!=='string'||(b.podcast!==''&&(!/^https:\/\//i.test(b.podcast)||b.podcast.length>2048)))return respond({error:'Invalid podcast update'},400);
+ const file=await gh(env,'content/dvar-torah/index.json');
+ if(file.sha!==b.expectedSha)return respond({error:'Catalog changed. Reload before saving the podcast URL.'},409);
+ const catalog=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ const key=r=>r.holidayCode?'holiday-'+String(r.holidayCode).toLowerCase()+'-'+r.year+'-'+String(r.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'):'torah-'+r.book+'-'+String(r.portion).padStart(2,'0')+'-'+r.year;
+ const item=catalog.items.find(r=>key(r)===b.recordId);
+ if(!item)return respond({error:'Dvar Torah not found'},404);
+ if((item.podcast||'')===b.podcast)return respond({ok:true,sha:file.sha,unchanged:true});
+ item.podcast=b.podcast||null;
+ const saved=await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\n',file.sha,'Update CTI Dvar Torah podcast: '+b.recordId);
+ return respond({ok:true,sha:saved.content.sha,commit:saved.commit.sha});
+}
+// Reader Edition: protected three-stage editorial workflow. Direct commits are forbidden.
+if(url.pathname==='/torah/commit')return respond({error:'Direct Markdown commits are disabled. Use Save Draft, Approve, Publish.'},410);
+if(url.pathname==='/torah/schedule'&&request.method==='GET'){
+ if(!permitted(role,'torah'))return respond({error:'Access not permitted'},403);
+ const id=url.searchParams.get('recordId');if(!/^[-a-z0-9]{3,100}$/.test(id||''))return respond({error:'Invalid record'},400);
+ const item=await torahQueue(env).get('reader:'+id,'json');if(!item)return respond({item:null});
+ const {content,...publicItem}=item;return respond({item:publicItem});
+}
+if(url.pathname==='/torah/schedule'&&request.method==='POST'){
+ if(!permitted(role,'torah'))return respond({error:'Access not permitted'},403);
+ const b=await request.json(),id=b.recordId;if(!/^[-a-z0-9]{3,100}$/.test(id||''))return respond({error:'Invalid record'},400);
+ const kv=torahQueue(env),current=await kv.get('reader:'+id,'json');if(!current)return respond({error:'No scheduled Reader exists'},404);
+ if(!['pending','failed'].includes(current.status))return respond({error:'Only pending or failed releases may be changed'},409);
+ if(b.action==='cancel'){await kv.put('reader:'+id,JSON.stringify({...current,status:'cancelled',content:undefined}));return respond({ok:true,status:'cancelled'})}
+ if(b.action!=='reschedule')return respond({error:'Invalid schedule action'},400);
+ const schedule=await torahScheduleTime(env,b.date,b.time||null);if(Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
+ await kv.put('reader:'+id,JSON.stringify({...current,...schedule,status:'pending',error:null,revision:crypto.randomUUID()}));
+ return respond({ok:true,status:'pending',...schedule});
+}
+if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const body=request.method==='POST'?await request.json():{};
+ const recordId=request.method==='GET'?url.searchParams.get('recordId'):body.recordId;
+ if(typeof recordId!=='string'||!/^[-a-z0-9]{3,100}$/.test(recordId))return respond({error:'Invalid record'},400);
+ const index=await gh(env,'content/dvar-torah/index.json');
+ const catalog=JSON.parse(new TextDecoder().decode(un64(index.content.replace(/\s/g,''))));
+ const key=r=>r.holidayCode?'holiday-'+String(r.holidayCode).toLowerCase()+'-'+r.year+'-'+String(r.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'):'torah-'+r.book+'-'+String(r.portion).padStart(2,'0')+'-'+r.year;
+ const item=catalog.items.find(r=>key(r)===recordId);
+ if(!item)return respond({error:'Existing Dvar Torah not found'},404);
+ const bookNames=['','Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
+ const sourcePath=item.holidayCode?'content/dvar-torah/Holiday/'+item.holidayCode+'-'+String(item.year).slice(-2)+' ('+item.name+')-Reader.md':'content/dvar-torah/'+bookNames[item.book]+'/'+item.book+'-'+String(item.portion).padStart(2,'0')+'-'+String(item.year).slice(-2)+'-Reader ('+item.name+').md';
+ const draftPath='content/dvar-torah/editorial-drafts/'+recordId+'.json';
+ const kv=torahQueue(env);let draft=await kv.get('draft:'+recordId,'json');const draftFile=draft?{sha:draft.revision}:null;
+ if(request.method==='GET'&&url.pathname==='/torah/draft')return respond({draft,sha:draftFile?.sha||null});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ if(url.pathname==='/torah/draft'){
+  if(typeof body.content!=='string'||!body.content.trim()||body.content.length>200000||typeof body.sourceSha!=='string'||!(/^[a-f0-9]{40}$/.test(body.sourceSha)||body.sourceSha==='unpublished'))return respond({error:'Invalid draft content'},400);
+  if((body.expectedDraftSha||null)!==(draftFile?.sha||null))return respond({error:'Draft changed. Reload before saving.'},409);
+  let source=null;try{source=await gh(env,sourcePath)}catch(e){if(e.status!==404)throw e}
+  if((source?.sha||'unpublished')!==body.sourceSha)return respond({error:'Published Reader Edition changed. Reload before saving.'},409);
+  const next={recordId,sourcePath,sourceSha:source.sha,content:body.content,approved:false,updatedAt:new Date().toISOString()};
+  next.revision=crypto.randomUUID();await kv.put('draft:'+recordId,JSON.stringify(next));return respond({ok:true,sha:next.revision,approved:false});
+ }
+ if(!draft||!draftFile)return respond({error:'Save a draft first'},409);
+ if(body.expectedDraftSha!==draftFile.sha)return respond({error:'Draft changed. Reload before continuing.'},409);
+ if(url.pathname==='/torah/approve'){
+  if(draft.approved)return respond({ok:true,sha:draft.revision,approved:true});
+  const schedule=await torahScheduleTime(env,body.date,body.time||null);if(Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
+  draft.approved=true;draft.approvedAt=new Date().toISOString();draft.revision=crypto.randomUUID();
+  await kv.put('draft:'+recordId,JSON.stringify(draft));await kv.put('reader:'+recordId,JSON.stringify({recordId,sourcePath,sourceSha:draft.sourceSha,content:draft.content,status:'pending',revision:crypto.randomUUID(),...schedule}));
+  return respond({ok:true,sha:draft.revision,approved:true,scheduled:true,...schedule});
+ }
+ return respond({error:'Immediate publishing is disabled. Approve and schedule the Reader.'},410);
+}
+if(url.pathname==='/github-check'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/meldados.json');return respond({ok:true,repository:env.GITHUB_REPOSITORY,sha:f.sha,access:'read'});}
+if(url.pathname==='/meldados/state'&&request.method==='GET'){const f=await gh(env,'content/meldados.json');return respond({sha:f.sha,people:JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,'')))).people})}
+
+if(url.pathname==='/meldados/create'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ try{
+ const b=await request.json(),name=String(b.englishName||'').trim().replace(/\s+/g,' ');
+ if(!name||name.length>200)return respond({error:'Enter a valid name'},400);
+ let month=String(b.hebrewMonth||''),day=Number(b.hebrewDay),dateOfDeath='';
+ if(b.mode==='english'){
+   if(typeof b.dateOfDeath!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.dateOfDeath)||!['before','after'].includes(b.sunset))return respond({error:'Enter a valid English date and sunset selection'},400);
+   const d=new Date(b.dateOfDeath+'T12:00:00Z');
+   if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==b.dateOfDeath)return respond({error:'Invalid date'},400);
+   dateOfDeath=b.dateOfDeath;
+   if(b.sunset==='after')d.setUTCDate(d.getUTCDate()+1);
+   const parts=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatToParts(d);
+   const rawMonth=parts.find(x=>x.type==='month')?.value||'';
+   const mapping={'Tishri':'Tishrei','Heshvan':'Cheshvan','Cheshvan':'Cheshvan','Tevet':'Tevet','Shvat':'Shevat','Shevat':'Shevat','Adar I':'Adar I','Adar II':'Adar II','Adar':'Adar','Nisan':'Nisan','Iyar':'Iyar','Sivan':'Sivan','Tamuz':'Tammuz','Tammuz':'Tammuz','Av':'Av','Elul':'Elul','Kislev':'Kislev'};
+   month=mapping[rawMonth]||rawMonth;day=Number(parts.find(x=>x.type==='day')?.value);
+ }else if(b.mode!=='hebrew')return respond({error:'Choose a date entry method'},400);
+ if(!months.has(month)||!Number.isInteger(day)||day<1||day>30)return respond({error:'Invalid Hebrew memorial date'},400);
+ const file=await gh(env,'content/meldados.json');
+ if(file.truncated)return respond({error:'Memorial database too large to update safely'},500);
+ const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ const normalized=x=>String(x||'').toLocaleLowerCase('en').replace(/[^a-z0-9]/g,'');
+ const matches=doc.people.filter(p=>{const existing=normalized(p.englishName),incoming=normalized(name);const sameName=existing===incoming;const sameSurname=String(p.englishName||'').trim().split(/\s+/).pop().toLowerCase()===name.split(/\s+/).pop().toLowerCase();const sameDate=Number(p.hebrewDay)===day&&String(p.hebrewMonth||'').toLowerCase()===month.toLowerCase();return sameName||(sameSurname&&sameDate)});
+ if(matches.length)return respond({error:'Possible duplicate memorial with the same surname and Hebrew anniversary. Review the existing record before creating another: '+matches.map(p=>p.englishName+' ('+p.id+')').join(', ')},409);
+ const base=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);
+ if(!base)return respond({error:'Name cannot be converted into a memorial ID'},400);
+ const taken=new Set(doc.people.map(p=>p.id));
+ let id=base,n=2;while(taken.has(id)){id=base+'-'+n++;if(n>9999)return respond({error:'Cannot assign a unique memorial ID'},409)}
+ const person={id,englishName:name,hebrewName:'',hebrewDay:day,hebrewMonth:month,hebrewYearOfDeath:null,dateOfDeath,rememberedBy:'',biography:'',photo:'',source:'CTI administrator entry',reviewStatus:'approved',approved:true,notes:dateOfDeath?'Entered using English date of death ('+b.sunset+' sunset).':''};
+ doc.people.push(person);
+ await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Add Meldatho: '+id);
+ return respond({ok:true,id,englishName:name,hebrewDay:day,hebrewMonth:month});
+ }catch(e){return respond({error:'Could not add Meldatho: '+(e?.message||'Unknown error')},500)}
+}
+if(url.pathname==='/meldados/update'&&request.method==='POST'){
+let stage='parse request';
+try{
+const b=await request.json();
+stage='validate changes';
+if(typeof b.recordId!=='string'||b.recordId.length>150||typeof b.expectedSha!=='string')return respond({error:'Invalid record'},400);
+checkChanges(b.changes);
+stage='fetch memorial database';
+const file=await gh(env,'content/meldados.json');
+if(file.sha!==b.expectedSha)return respond({error:'Memorials changed since you loaded this page. Reload before saving.'},409);
+stage='decode memorial database';
+const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+stage='apply memorial changes';
+const person=doc.people.find(p=>p.id===b.recordId);
+if(!person)return respond({error:'Memorial not found'},404);
+if(role==='congregant'&&!['approved','published','stub'].includes(person.reviewStatus))return respond({error:'Record is not editable'},403);
+Object.assign(person,b.changes);
+stage='encode and publish memorial database';
+await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Update memorial information: '+person.id);
+return respond({ok:true,message:'Memorial changes published to GitHub'});
+}catch(e){return respond({error:'Memorial update failed at '+stage+': '+(e?.message||'Unknown error')},500)}
+}
+if(url.pathname==='/meldados/delete'&&request.method==='POST'){
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Only the rabbi or secretary may remove memorials'},403);
+ const b=await request.json();
+ if(typeof b.recordId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(b.recordId)||typeof b.expectedSha!=='string'||typeof b.confirmName!=='string')return respond({error:'Invalid removal request'},400);
+ const file=await gh(env,'content/meldados.json');
+ if(file.sha!==b.expectedSha)return respond({error:'Memorials changed since you loaded this page. Reload before removing.'},409);
+ const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ const index=doc.people.findIndex(p=>p.id===b.recordId);
+ if(index<0)return respond({error:'Memorial not found'},404);
+ const person=doc.people[index];
+ if(person.englishName.trim()!==b.confirmName.trim())return respond({error:'Confirmation name does not match'},400);
+ doc.people.splice(index,1);
+ await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Remove duplicate memorial: '+person.id+' ('+person.englishName+')');
+ return respond({ok:true,removedId:person.id});
+}
+if(url.pathname==='/meldados/portrait'&&request.method==='POST'){const b=await request.json();if(typeof b.recordId!=='string'||!b.recordId.match(/^[a-zA-Z0-9_-]{1,150}$/)||typeof b.image!=='string'||b.image.length>1400000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image))return respond({error:'Invalid portrait'},400);const file=await gh(env,'content/meldados.json');const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));const person=doc.people.find(p=>p.id===b.recordId);if(!person||role==='congregant'&&!['approved','published','stub'].includes(person.reviewStatus))return respond({error:'Memorial not editable'},403);const path='assets/images/meldados/portraits/'+b.recordId+'.jpg';let sha;try{sha=(await gh(env,path)).sha}catch(e){if(e.status!==404)throw e}await gh(env,path,'PUT',{message:'Update memorial portrait: '+b.recordId,content:b.image.split(',')[1],sha,branch:'main'});const fresh=await gh(env,'content/meldados.json');const current=JSON.parse(new TextDecoder().decode(un64(fresh.content.replace(/\s/g,''))));const p=current.people.find(x=>x.id===b.recordId);p.photo=path;await save(env,'content/meldados.json',JSON.stringify(current,null,2)+'\n',fresh.sha,'Publish memorial portrait: '+b.recordId);return respond({ok:true})}
+if(url.pathname==='/announcements/email'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const body=await request.json();
+ if(typeof body.announcement!=='string'||!body.announcement.trim()||body.announcement.length>1000)return respond({error:'Enter an announcement before sending email'},400);
+ if(!env.RESEND_API_KEY)return respond({error:'Email is not configured yet. The website announcement can still be published.'},503);
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Private mailing-list storage is not configured'},503);
+ const list=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
+ const checked=await Promise.all(list.filter(s=>typeof s==='string').map(async s=>({email:s.trim(),blocked:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+s.trim().toLowerCase()))})));
+ const recipients=checked.filter(s=>!s.blocked&&s.email).map(s=>s.email);
+ if(!recipients.length)return respond({error:'Test recipient list is not configured'},503);
+ if(recipients.some(s=>!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))))return respond({error:'Invalid recipient email configuration'},503);
+ const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
+ if(!sender||!/^([^<>]*<)?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>?$/.test(sender))return respond({error:'Sender address is not configured'},503);
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:recipients,subject:'CTI Service Announcement',text:body.announcement.trim()+'\\n\\nCongregation Tifereth Israel\\nhttps://bluetallitot-hub.github.io/cti-website/services.html'})});
+ const result=await response.json();
+ if(!response.ok)return respond({error:'Email was not sent: '+(result.message||response.status)},502);
+ return respond({ok:true,recipientCount:recipients.length});
+}
+if(url.pathname==='/newsletter/import-events'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();if(!Array.isArray(b.events)||b.events.length>100) return respond({error:'Invalid events'},400);
+ const file=await gh(env,'content/events.json');const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));let added=0;
+ for(const e of b.events){if(typeof e.title!=='string'||e.title.length>160||!/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)||typeof e.source!=='string')continue;if(doc.events.some(x=>x.date===e.date&&x.title===e.title))continue;doc.events.push({date:e.date,title:e.title,time:'',location:'',description:'',source:e.source});added++}
+ if(added)await save(env,'content/events.json',JSON.stringify(doc,null,2)+'\\n',file.sha,'Import newsletter events');return respond({ok:true,added});
+}
+if(url.pathname==='/newsletter/import-meldados'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();if(!Array.isArray(b.people)||b.people.length>150)return respond({error:'Invalid memorial entries'},400);
+ const file=await gh(env,'content/meldados.json'),doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));let added=0,updated=0,exceptions=[];
+ const norm=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+ for(const p of b.people){if(typeof p.name!=='string'||p.name.length>120||!Number.isInteger(p.day)||p.day<1||p.day>30||!months.has(p.month)||typeof p.source!=='string'||p.source.length>150)continue;
+ const sameName=doc.people.find(x=>norm(x.englishName)===norm(p.name));if(sameName){if(sameName.hebrewDay!==p.day||sameName.hebrewMonth!==p.month){exceptions.push(p.name+': memorial date differs');continue}if(p.rememberedBy&&typeof p.rememberedBy==='string'&&p.rememberedBy.length<=500){if(!sameName.rememberedBy){sameName.rememberedBy=p.rememberedBy;updated++}else if(sameName.rememberedBy.trim()!==p.rememberedBy.trim())exceptions.push(p.name+': Remembered By differs')}continue}
+ const match=doc.people.some(x=>x.hebrewDay===p.day&&x.hebrewMonth===p.month&&(norm(x.englishName)===norm(p.name)));if(match)continue;
+ doc.people.push({id:'newsletter-'+crypto.randomUUID(),englishName:p.name,hebrewName:'',hebrewDay:p.day,hebrewMonth:p.month,hebrewYearOfDeath:null,dateOfDeath:'',rememberedBy:typeof p.rememberedBy==='string'?p.rememberedBy.slice(0,500):'',biography:'',photo:'',source:p.source,reviewStatus:'approved',approved:true,notes:'Imported from newsletter; death year not supplied.'});added++}
+ if(Array.isArray(b.rememberedByUpdates)&&b.rememberedByUpdates.length<=150)for(const proposal of b.rememberedByUpdates){if(typeof proposal.recordId!=='string'||typeof proposal.name!=='string'||typeof proposal.rememberedBy!=='string'||!proposal.rememberedBy.trim()||proposal.rememberedBy.length>500)continue;const record=doc.people.find(x=>x.id===proposal.recordId&&norm(x.englishName)===norm(proposal.name));if(!record){exceptions.push(proposal.name+': memorial identity not confirmed');continue}if(record.rememberedBy){if(record.rememberedBy.trim()!==proposal.rememberedBy.trim())exceptions.push(proposal.name+': Remembered By differs');continue}record.rememberedBy=proposal.rememberedBy.trim();updated++}
+ if(added||updated)await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\\n',file.sha,'Import newsletter memorial records');return respond({ok:true,added,updated,exceptions});
+}
+const validEventDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number(d.slice(0,4))>=2000&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
+const validEventTime=t=>!t||/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:AM|PM)$/i.test(t);
+if(url.pathname==='/leadership/list'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+ return respond({leaders:(d.leaders||[]).map(p=>({id:p.id,name:p.name,types:p.types||[],role:p.role||'',serviceYears:p.serviceYears||'',bio:p.introduction||'',fullBio:p.biography||'',photo:p.photo||'',ctiId:p.ctiId||'',photoOriginals:p.photoOriginals||[]}))});
+}
+if(url.pathname==='/leadership/update'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.id!=='string'||!/^[a-z0-9-]+$/.test(b.id)||typeof b.bio!=='string'||typeof b.fullBio!=='string'||b.bio.length>500||b.fullBio.length>12000)return respond({error:'Check biography text and length'},400);
+ const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+ const person=d.leaders?.find(x=>x.id===b.id);if(!person)return respond({error:'Leader not found'},404);
+ person.introduction=b.bio.trim();person.biography=b.fullBio.trim();
+ await save(env,'content/leaders.json',JSON.stringify(d,null,2)+'\n',f.sha,'Update leadership biography: '+person.name);
+ return respond({ok:true});
+}
+if(url.pathname==='/leadership/photo'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+ if(typeof b.id!=='string'||!/^[a-z0-9-]+$/.test(b.id)||typeof b.thumbnail!=='string'||typeof b.original!=='string'||!formats[b.originalType]||b.thumbnail.length>3000000||b.original.length>11000000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(b.thumbnail))return respond({error:'Invalid photograph or file too large'},400);
+ const magic={'image/jpeg':/^\/9j\//,'image/png':/^iVBORw0KGgo/,'image/webp':/^UklGR/};
+ if(!magic[b.originalType].test(b.original)||!/^[A-Za-z0-9+/=]+$/.test(b.original))return respond({error:'Original image format does not match upload'},400);
+ const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+ const person=d.leaders?.find(x=>x.id===b.id);if(!person||!/^CTI-BIO-\d{3,}$/.test(person.ctiId||''))return respond({error:'CTI-BIO record not found'},404);
+ const prefix='assets/biographies/'+person.ctiId+'/'+person.ctiId;
+ const thumbPath=prefix+'-THM.jpg';
+ const originals=Array.isArray(person.photoOriginals)?person.photoOriginals.slice():[];
+ const existingNumbers=new Set(originals.map(x=>Number(x.number)).filter(Number.isInteger));
+ // Also inspect filenames in the actual repository, so missing database entries never cause an overwrite.
+ let next=1;
+ async function fileAt(path){try{return await gh(env,path)}catch(e){if(e.status===404)return null;throw e}}
+ let currentThumb=await fileAt(thumbPath);
+ if(!originals.length&&currentThumb){
+  const first=prefix+'-ORG-1.jpg';
+  const found=await fileAt(first);
+  if(!found){
+   await gh(env,first,'PUT',{message:'Preserve existing CTI-BIO thumbnail before replacement: '+person.ctiId,content:currentThumb.content.replace(/\s/g,''),branch:'main'});
+  }
+  originals.push({number:1,path:first});existingNumbers.add(1);
+ }
+ let originalPath;
+ for(;;){
+  while(existingNumbers.has(next))next++;
+  originalPath=prefix+'-ORG-'+next+'.'+formats[b.originalType];
+  const collisions=await Promise.all(['jpg','jpeg','png','webp'].map(ext=>fileAt(prefix+'-ORG-'+next+'.'+ext)));
+  if(!collisions.some(Boolean))break;
+  existingNumbers.add(next);next++;
+ }
+ await gh(env,originalPath,'PUT',{message:'Preserve CTI-BIO original: '+person.ctiId+' #'+next,content:b.original,branch:'main'});
+ originals.push({number:next,path:originalPath});
+ // Re-read the thumbnail SHA immediately before overwriting it.
+ currentThumb=await fileAt(thumbPath);
+ await gh(env,thumbPath,'PUT',{message:'Update CTI-BIO thumbnail: '+person.ctiId,content:b.thumbnail,...(currentThumb?{sha:currentThumb.sha}:{}),branch:'main'});
+ const fresh=await gh(env,'content/leaders.json'),latest=JSON.parse(new TextDecoder().decode(un64(fresh.content.replace(/\s/g,''))));
+ const target=latest.leaders?.find(x=>x.id===b.id);if(!target)return respond({error:'Photographs saved; database update requires attention'},409);
+ const merged=new Map((target.photoOriginals||[]).map(x=>[x.path,x]));
+ for(const item of originals)merged.set(item.path,item);
+ target.photoOriginals=[...merged.values()].sort((x,y)=>x.number-y.number);
+ target.originalPhoto=target.photoOriginals[0]?.path||'';
+ target.photo=thumbPath;
+ target.thumbnailStatus='published';
+ target.thumbnailSpecification={width:600,height:800,aspectRatio:'3:4',format:'jpeg',padding:true,backgroundExtensionAllowed:true};
+ await save(env,'content/leaders.json',JSON.stringify(latest,null,2)+'\n',fresh.sha,'Update CTI-BIO photograph inventory: '+person.ctiId);
+ return respond({ok:true,photo:thumbPath,originalPath,photoOriginals:target.photoOriginals});
+}
+if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));return respond({events:d.events||[]})}
+if(url.pathname==='/events/add'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||Number.isNaN(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'A valid event name and date are required'},400);
+ for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
+ if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));if(!Array.isArray(d.events))d.events=[];
+ if(d.events.some(e=>e.date===b.date&&e.title.toLowerCase().trim()===b.title.toLowerCase().trim()))return respond({error:'An event with that title and date already exists'},409);
+ d.events.push({id:'event-'+crypto.randomUUID(),title:b.title.trim(),date:b.date,time:b.time.trim(),endDate:b.endDate||'',endTime:b.endTime.trim(),location:b.location.trim(),description:b.description.trim()});
+ await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Add upcoming CTI event: '+b.title.trim());return respond({ok:true});
+}
+if(url.pathname==='/events/edit'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.id!=='string'||typeof b.originalDate!=='string'||typeof b.originalTitle!=='string'||typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||!Number.isFinite(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'Enter a valid event name and date'},400);
+ for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
+ if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+ const e=d.events.find(x=>x.id===b.id&&x.date===b.originalDate&&x.title===b.originalTitle);
+ if(!e)return respond({error:'Event changed since you opened it. Reload and try again.'},409);
+ if(d.events.some(x=>x.id!==b.id&&x.date===b.date&&x.title.toLowerCase().trim()===b.title.toLowerCase().trim()))return respond({error:'An event with that name and date already exists'},409);
+ Object.assign(e,{title:b.title.trim(),date:b.date,time:b.time.trim(),endDate:b.endDate||'',endTime:b.endTime.trim(),location:b.location.trim(),description:b.description.trim()});
+ await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Edit CTI event: '+e.title);
+ return respond({ok:true});
+}
+if(url.pathname==='/events/delete'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const b=await request.json();
+ if(typeof b.id!=='string'||typeof b.date!=='string'||typeof b.title!=='string')return respond({error:'Invalid event'},400);
+ if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const i=d.events.findIndex(e=>e.id===b.id&&e.date===b.date&&e.title===b.title);
+ if(i<0)return respond({error:'Event no longer exists. Reload the list.'},409);d.events.splice(i,1);
+ await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Remove CTI event: '+b.title);return respond({ok:true});
+}
+if(url.pathname==='/unsubscribe/request'&&request.method==='POST'){
+ if(!env.CTI_MAILING_LISTS||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Unsubscribe service is not configured'},503);
+ const body=await request.json();const email=String(body.email||'').trim().toLowerCase();
+ if(email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return respond({error:'Enter a valid email address'},400);
+ const lists=await Promise.all(['congregation','torah'].map(async key=>JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]')));
+ if(lists.some(list=>Array.isArray(list)&&list.some(s=>typeof s==='string'&&s.trim().toLowerCase()===email))){
+  const token=crypto.randomUUID()+crypto.randomUUID();
+  await env.CTI_MAILING_LISTS.put('unsubscribe-token:'+token,email,{expirationTtl:3600});
+  const link=site+'/unsubscribe.html?token='+encodeURIComponent(token);
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[email],subject:'Confirm your CTI email unsubscribe',text:'To unsubscribe from CTI congregational and D’var Torah emails, please confirm here:\n'+link+'\n\nThis does not affect individual Meldatho reminders. If you did not request this, ignore this message.'})});
+  if(!response.ok)return respond({error:'Unable to send confirmation email'},502);
+ }
+ return respond({ok:true,message:'If that address is subscribed, a confirmation link has been emailed.'});
+}
+if(url.pathname==='/unsubscribe/confirm'&&request.method==='POST'){
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Unsubscribe service is not configured'},503);
+ const body=await request.json();const token=String(body.token||'');
+ if(!/^[0-9a-f-]{72}$/.test(token))return respond({error:'Invalid or expired confirmation link'},400);
+ const key='unsubscribe-token:'+token;const email=await env.CTI_MAILING_LISTS.get(key);
+ if(!email)return respond({error:'Invalid or expired confirmation link'},400);
+ await env.CTI_MAILING_LISTS.put('unsubscribed:'+email,new Date().toISOString());
+ await env.CTI_MAILING_LISTS.delete(key);
+ return respond({ok:true,message:'You have been unsubscribed from CTI congregational and D’var Torah emails.'});
+}
+if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='POST')){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Private mailing-list storage is not configured'},503);
+ const key='congregation';
+ if(request.method==='GET'){
+  const emails=JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]');
+  const records=await Promise.all((Array.isArray(emails)?emails:[]).map(async email=>({email,doNotSend:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+email))})));
+  return respond({emails:Array.isArray(emails)?emails:[],records});
+ }
+ const body=await request.json();
+ if(body.confirm!==true||!Array.isArray(body.emails)||body.emails.length>10000)return respond({error:'Confirm a valid mailing list'},400);
+ const emails=[...new Set(body.emails.map(s=>typeof s==='string'?s.trim().toLowerCase():'').filter(Boolean))].sort();
+ if(emails.some(s=>s.length>254||!(/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(s))))return respond({error:'Invalid email address'},400);
+
+ await env.CTI_MAILING_LISTS.put(key,JSON.stringify(emails));
+ return respond({ok:true,emails});
+}
+// Unified email workflow. Sending is deliberately gated until domain verification and live testing.
+if(url.pathname==='/congregational-email'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage is not configured'},503);
+ const b=await request.json();
+ if(!['shabbat','newsletter','event','custom'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
+ if(!/^<div[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
+ let newsletterAttachment=null;
+ if(b.type==='newsletter'){
+  if(typeof b.issueUrl!=='string'||!/^assets\/newsletters\/[0-9]{4}\/[a-zA-Z0-9._-]+\.pdf$/.test(b.issueUrl))return respond({error:'Select a valid archived newsletter PDF'},400);
+  const archiveFile=await gh(env,'content/newsletters.json');
+  const archive=JSON.parse(new TextDecoder().decode(un64(archiveFile.content.replace(/\s/g,''))));
+  const issue=(archive.issues||[]).find(x=>x.url===b.issueUrl);
+  if(!issue)return respond({error:'Selected newsletter is not in the archive'},404);
+  const site=siteOrigin(env)+'/';
+  if(!b.html.includes(site+b.issueUrl))return respond({error:'Newsletter email must link to the same selected PDF that will be attached'},400);
+  if(b.action==='send'){
+   const pdf=await gh(env,b.issueUrl);
+   if(pdf.size>7*1024*1024)return respond({error:'Newsletter PDF exceeds the 7 MB attachment limit'},400);
+   const base64=pdf.content.replace(/\s/g,'');
+   if(!base64||pdf.encoding!=='base64')return respond({error:'Archived newsletter PDF is unavailable'},503);
+   newsletterAttachment={filename:b.issueUrl.split('/').pop(),content:base64};
+  }
+ }else if(b.issueUrl)return respond({error:'PDF archive selection is reserved for newsletter emails'},400);
+ if(b.type!=='custom'&&b.attachments?.length)return respond({error:'Direct attachments are available only for custom emails'},400);
+ if(b.type==='custom'&&b.attachments!==undefined){
+  if(!Array.isArray(b.attachments)||b.attachments.length>5)return respond({error:'Maximum 5 custom attachments'},400);
+  let total=0;
+  for(const file of b.attachments){
+   if(!file||typeof file.filename!=='string'||!(/^[a-zA-Z0-9 _().-]{1,120}\.(pdf|jpe?g|png|txt|docx?|xlsx|zip)$/i.test(file.filename))||typeof file.content!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(file.content))return respond({error:'Invalid custom attachment filename or content'},400);
+   const bytes=Math.floor(file.content.length*3/4)-(file.content.endsWith('==')?2:file.content.endsWith('=')?1:0);
+   if(bytes>7*1024*1024)return respond({error:'Custom attachment exceeds 7 MB'},400);
+   total+=bytes;
+  }
+  if(total>7*1024*1024)return respond({error:'Custom attachments exceed 7 MB total'},400);
+ }
+
+ const raw=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
+ const unique=[...new Set(raw.filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase()))];
+ const records=await Promise.all(unique.map(async email=>({email,doNotSend:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+email))})));
+ const recipients=records.filter(x=>!x.doNotSend&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)).map(x=>x.email);
+ const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
+ const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>x.doNotSend).length,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),attachmentCount:b.type==='custom'?(b.attachments||[]).length:b.type==='newsletter'?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
+ if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
+ if(!recipients.length)return respond({error:'No eligible recipients'},400);
+ if(recipients.length>50)return respond({error:'Sending is limited to 50 recipients per run pending a durable batch queue'},400);
+ const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
+ if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
+ const site=siteOrigin(env)+'/';
+ if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
+ const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(b.type+'|'+b.subject+'|'+b.html)))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ const cooldownKey='congregational-email-cooldown:'+b.type;
+ const cooldown=Number(await env.CTI_MAILING_LISTS.get(cooldownKey)||0);
+ const remaining=Math.ceil((cooldown+300000-Date.now())/1000);
+ if(remaining>0)return respond({error:'A '+b.type+' email was recently started. Wait '+Math.ceil(remaining/60)+' minute(s) before sending another of this type.',retryAfterSeconds:remaining},429);
+ const lockKey='congregational-email-sent:'+draftHash;
+ if(await env.CTI_MAILING_LISTS.get(lockKey))return respond({error:'This exact email already has a send attempt. Review delivery history before trying again.'},409);
+ // KV is not an atomic lock; production sending remains disabled until durable idempotency is implemented.
+ await env.CTI_MAILING_LISTS.put(cooldownKey,String(Date.now()),{expirationTtl:600});
+ await env.CTI_MAILING_LISTS.put(lockKey,JSON.stringify({status:'started',at:new Date().toISOString(),recipients:recipients.length}));
+ let sent=0;let failure=null;
+ for(const email of recipients){
+  try{
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
+   if(!response.ok){const detail=await response.text();failure='Provider rejected delivery at recipient '+(sent+1)+': '+detail.slice(0,250);break}
+   sent++;
+  }catch(e){failure='Provider request failed at recipient '+(sent+1)+': '+e.message;break}
+ }
+ const report={status:failure?'partial':'submitted',at:new Date().toISOString(),type:b.type,subject:b.subject,eligible:recipients.length,submitted:sent,error:failure};
+ await env.CTI_MAILING_LISTS.put(lockKey,JSON.stringify(report));
+ return respond({ok:!failure,...report},failure?502:200);
+}
+if(url.pathname==='/newsletter/email'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(typeof b.issueUrl!=='string'||b.confirm!==true)return respond({error:'Confirm the selected newsletter before emailing the congregation'},400);
+ if(!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Congregational email service is not configured'},503);
+ const file=await gh(env,'content/newsletters.json');
+ const archive=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ const issue=archive.issues.find(i=>i.url===b.issueUrl);
+ if(!issue)return respond({error:'Newsletter is not in the published archive'},404);
+ if(!/^assets\/newsletters\/[0-9]{4}\/[a-zA-Z0-9._-]+\.pdf$/.test(issue.url))return respond({error:'Invalid archived newsletter path'},400);
+ const list=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
+ const eligible=await Promise.all(list.filter(s=>typeof s==='string').map(async s=>({email:s.trim().toLowerCase(),blocked:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+s.trim().toLowerCase()))})));
+ const recipients=[...new Set(eligible.filter(s=>!s.blocked).map(s=>s.email).filter(s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)))];
+ if(!recipients.length)return respond({error:'Congregational newsletter mailing list is empty'},503);
+ const key='newsletter-sent:'+issue.url;
+ const prior=await env.CTI_MAILING_LISTS.get(key);
+ if(prior)return respond({error:'This newsletter has already been emailed to the congregation. Sent record: '+prior},409);
+ const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
+ const base=siteOrigin(env)+'/';
+ const link=base+issue.url;
+ const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const title=escape(issue.title);
+ const html='<div style="background:#f6f4ef;padding:30px 12px"><div style="max-width:620px;margin:auto;background:white;padding:32px;text-align:center;font-family:Georgia,serif;color:#193444"><img alt="Congregation Tifereth Israel" src="'+base+'assets/images/branding/CTI-logo-web.png" style="max-width:155px;width:100%"><h1 style="font-size:27px">Buen Shabbat!</h1><p style="font-size:18px">The latest news from Congregation Tifereth Israel</p><div style="border-top:2px solid #b28b4e;margin:24px 0"></div><h2>'+title+'</h2><p>We are pleased to share our congregational newsletter with you.</p><p style="margin:28px"><a href="'+link+'" style="background:#174a66;color:white;padding:13px 24px;text-decoration:none;border-radius:4px">Read the Newsletter</a></p><p style="font-size:13px">If the button does not work, visit <a href="'+link+'">the newsletter PDF</a>.</p><p style="border-top:1px solid #d8c8a8;padding-top:20px">Congregation Tifereth Israel · Peabody, Massachusetts</p></div></div>';
+ const textBody='Buen Shabbat!\n\n'+issue.title+'\n\nRead the Congregation Tifereth Israel newsletter:\n'+link+'\n\nWe know everyone receives more than enough email these days, and we do our best to keep our messages to a minimum. If you feel you are hearing from us too often, unsubscribe at '+base+'unsubscribe.html. We promise we will not take it personally!';
+ const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[sender],bcc:recipients,subject:'CTI — '+issue.title,html,text:textBody})});
+ const response=await result.json();
+ if(!result.ok)return respond({error:'Newsletter email failed: '+(response.message||result.status)},502);
+ await env.CTI_MAILING_LISTS.put(key,JSON.stringify({sentAt:new Date().toISOString(),recipientCount:recipients.length,resendId:response.id}));
+ return respond({ok:true,title:issue.title,recipientCount:recipients.length,sentAt:new Date().toISOString()});
+}
+if(url.pathname==='/newsletter/upload'&&request.method==='POST'){
+ if(!permitted(role,'history'))return respond({error:'Access not permitted'},403);
+ const b=await request.json();
+ if(typeof b.pdf!=='string'||b.pdf.length>10500000||!/^JVBERi0[A-Za-z0-9+/]*={0,2}$/.test(b.pdf))return respond({error:'Select a PDF smaller than 7 MB'},400);
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month||''))return respond({error:'Enter a valid publication month and year'},400);
+ const year=Number(b.month.slice(0,4)),volume=Number(b.volume),number=Number(b.issueNumber??b.number);
+ if(year<1900||year>2100||!Number.isInteger(volume)||volume<1||volume>9999||!Number.isInteger(number)||number<1||number>99)return respond({error:'Year, volume, and issue number are required'},400);
+ const bytes=un64(b.pdf);
+ if(bytes.length>7*1024*1024||bytes.length<5||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')return respond({error:'Invalid PDF file'},400);
+ const date=b.month+'-01',path='assets/newsletters/'+year+'/'+year+'-vol'+volume+'-issue'+number+'.pdf';
+ const title=new Date(date+'T12:00:00Z').toLocaleString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})+' Newsletter';
+ const index=await gh(env,'content/newsletters.json');
+ const data=JSON.parse(new TextDecoder().decode(un64(index.content.replace(/\s/g,''))));
+ if(!Array.isArray(data.issues))return respond({error:'Newsletter index is invalid'},503);
+ if(data.issues.some(x=>x.url===path||x.year===year&&x.issue===number&&Number(String(x.volume||'').match(/Volume\s+(\d+)/i)?.[1])===volume))return respond({error:'This volume and issue already exists. Existing newsletters cannot be overwritten.'},409);
+ let existing;
+ try{existing=await gh(env,path)}catch(e){if(e.status!==404)throw e}
+ if(existing)return respond({error:'The PDF already exists at this location. No files were changed.'},409);
+ await gh(env,path,'PUT',{message:'Archive newsletter '+year+' volume '+volume+' issue '+number,content:b.pdf,branch:'main'});
+ const issue={title,date,volume:'Volume '+volume+', No. '+number,year,issue:number,description:'CTI congregational newsletter.',url:path};
+ data.issues.push(issue);
+ data.issues.sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.issue||0)-Number(a.issue||0));
+ try{await save(env,'content/newsletters.json',JSON.stringify(data,null,2)+'\n',index.sha,'Index newsletter '+year+' volume '+volume+' issue '+number)}
+ catch(e){return respond({error:'PDF was saved, but the archive index could not be updated. Ask an administrator to reconcile '+path+'. '+e.message,path,indexPending:true},409)}
+ return respond({ok:true,title,path,issue});
+}
+
+const decodeCollection=f=>JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+const masterPath='content/collection-records.json';
+const canApproveArchive=role=>role==='rabbi'||role==='secretary';
+const masterFields={collection:12,status:20,title:180,date:100,caption:1500,description:10000,source:500,citation:3000,attribution:500,providedBy:500,archiveAcknowledgment:10000,transcript:150000,indexImage:500,archiveImage:500,restoredImage:500,thumbnailImage:500,pdf:500};
+if(url.pathname==='/master/list'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const f=await gh(env,masterPath);return respond(decodeCollection(f));
+}
+if(url.pathname==='/master/save'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json(),f=await gh(env,masterPath),d=decodeCollection(f);
+ const record=(d.items||[]).find(x=>x.id===b.id);
+ if(!record)return respond({error:'Unknown record number'},404);
+ if(typeof b.changes!=='object'||!b.changes||Array.isArray(b.changes))return respond({error:'Missing changes'},400);
+ if(!canApproveArchive(role)&&Object.prototype.hasOwnProperty.call(b.changes,'status'))return respond({error:'Only Rabbi or Secretary can change archive publication status'},403);
+ for(const [key,value] of Object.entries(b.changes)){
+  if(!(key in masterFields)||typeof value!=='string'||value.length>masterFields[key])return respond({error:'Invalid '+key},400);
+  if(key==='collection'&&!['gallery','archive'].includes(value))return respond({error:'Invalid collection'},400);
+  if(key==='status'&&!['active','inactive','unapproved'].includes(value))return respond({error:'Invalid status'},400);
+  if(['indexImage','archiveImage','restoredImage','thumbnailImage','pdf'].includes(key)&&value&&(!/^(assets\/|https:\/\/)/.test(value)||value.includes('..')))return respond({error:'Invalid file reference'},400);
+  record[key]=value;
+ }
+ await save(env,masterPath,JSON.stringify(d,null,2)+'\n',f.sha,'Update CTI master record '+b.id);
+ return respond({ok:true,id:b.id});
+}
+if(url.pathname==='/master/timeline'&&request.method==='POST'){
+ if(!permitted(role,'history'))return respond({error:'Access not permitted for this role'},403);
+ if(!canApproveArchive(role))return respond({error:'Timeline changes require Rabbi or Secretary access'},403);
+ const b=await request.json();
+ if(!Array.isArray(b.ids)||b.ids.length>2000||b.ids.some(id=>typeof id!=='string'||!/^CTI-\\d{3,}$/.test(id)))return respond({error:'Invalid timeline selection'},400);
+ const f=await gh(env,masterPath),d=decodeCollection(f),known=new Set((d.items||[]).map(x=>x.id));
+ if(b.ids.some(id=>!known.has(id)))return respond({error:'Unknown record in timeline selection'},400);
+ const selected=new Set(b.ids);
+ for(const record of d.items||[])record.showOnTimeline=selected.has(record.id);
+ await save(env,masterPath,JSON.stringify(d,null,2)+'\n',f.sha,'Update CTI historical timeline selections');
+ return respond({ok:true,count:selected.size});
+}
+if(url.pathname==='/master/upload'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json(),f=await gh(env,masterPath),d=decodeCollection(f),record=(d.items||[]).find(x=>x.id===b.id);
+ 
+ if(!record||!['originalImage','restoredImage','thumbnailImage','indexImage','archiveImage','pdf'].includes(b.slot))return respond({error:'Invalid record or file slot'},400);
+ if(typeof b.name!=='string'||typeof b.data!=='string'||b.data.length>10000000)return respond({error:'File too large or invalid'},400);
+ const ext=b.name.split('.').pop().toLowerCase();
+ if(!['jpg','jpeg','png','webp','pdf'].includes(ext)||(b.slot==='pdf'&&ext!=='pdf')||(b.slot!=='pdf'&&ext==='pdf')||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.data))return respond({error:'Invalid file type'},400);
+ const type=b.slot==='pdf'?'PDF':b.slot==='originalImage'?'ORG':b.slot==='thumbnailImage'||b.slot==='indexImage'?'THM':'IMG';
+ record.files=record.files||[];
+ const slotFiles=record.files.filter(x=>x.slot===b.slot);
+ const next=slotFiles.length+1;
+ if(b.slot==='originalImage'&&slotFiles.length)return respond({error:'Archival original is immutable; additional originals require a separate source accession'},409);
+ if(b.slot==='originalImage'&&typeof b.originalCaption!=='string')return respond({error:'Original caption transcription required; use an empty string if none'},400);
+ if(b.slot==='originalImage'&&b.originalCaption.length>5000)return respond({error:'Original caption too long'},400);
+ const path='assets/collections/'+record.id+'-'+type+'-'+'1'+(next>1?'-v'+next:'')+'.'+ext;
+ await gh(env,path,'PUT',{message:'Preserve CTI original '+record.id,content:b.data,branch:'main'});
+ const previous=record.files.findLast(x=>x.slot===b.slot&&x.active);
+ if(previous){previous.active=false;previous.superseded=true;}
+ record.files.push({slot:b.slot,path,originalName:b.name,active:true,version:next});
+ record[b.slot]=path;
+ if(b.slot==='originalImage'){record.originalImageCaption=b.originalCaption;record.preservationStatus='original-preserved';}
+ if(b.slot==='thumbnailImage')record.indexImage=path;
+ if(b.slot==='restoredImage')record.archiveImage=path;
+ await save(env,masterPath,JSON.stringify(d,null,2)+'\n',f.sha,'Attach CTI numbered asset '+record.id);
+ return respond({ok:true,path,id:record.id});
+}
+if(url.pathname==='/master/create'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(!['gallery','archive'].includes(b.collection))return respond({error:'Invalid collection'},400);
+ const f=await gh(env,masterPath),d=decodeCollection(f),number=d.nextRecordNumber||1;
+ const id='CTI-'+String(number).padStart(3,'0');
+ d.nextRecordNumber=number+1;d.items=d.items||[];
+ d.items.push({id,collection:b.collection,status:'unapproved',title:'New record',date:'',caption:'',description:'',source:'',citation:'',attribution:'',transcript:'',indexImage:'',archiveImage:'',originalImage:null,originalImageCaption:null,originalCaptionCorrections:[],restoredImage:null,thumbnailImage:null,preservationStatus:'awaiting-original-verification',imageVersions:[],thumbnailSpecification:{width:800,height:600,aspectRatio:'4:3',noAddedText:true,background:'appropriate neutral or complementary',retouched:true},pdf:null,sourcePage:null,originalFilenames:[],files:[]});
+ await save(env,masterPath,JSON.stringify(d,null,2)+'\n',f.sha,'Create CTI master record '+id);
+ return respond({ok:true,id});
+}
+const collectionPath='content/collection-submissions.json';
+
+if(url.pathname==='/collections/list'&&request.method==='GET'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const [index,gallery,archives]=await Promise.all([gh(env,collectionPath),gh(env,'content/gallery.json'),gh(env,'content/archive-additions.json')]);
+ const state=decodeCollection(index),g=decodeCollection(gallery),a=decodeCollection(archives);
+ return respond({items:state.items||[],visibility:state.visibility||{},gallery:g.items||[],archives:a.items||[]});
+}
+if(url.pathname==='/collections/edit'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(!['gallery','archive'].includes(b.collection)||typeof b.id!=='string'||b.id.length>500)return respond({error:'Invalid record'},400);
+ const fields={title:180,date:60,description:3000,caption:1500,attribution:500,source:400,citation:2000,transcript:100000};
+ const updates={};
+ for(const [key,value] of Object.entries(b.changes||{})){
+  if(!(key in fields)||typeof value!=='string'||value.length>fields[key])return respond({error:'Invalid field: '+key},400);
+  updates[key]=value;
+ }
+ if(!Object.keys(updates).length)return respond({error:'No changes'},400);
+ const f=await gh(env,collectionPath),d=decodeCollection(f);
+ const record=(d.items||[]).find(x=>x.id===b.id&&x.collection===b.collection);
+ if(record){Object.assign(record,updates);}
+ else {
+  const path=b.collection==='gallery'?'content/gallery.json':'content/archive-additions.json';
+  const legacy=await gh(env,path),entries=decodeCollection(legacy);
+  const item=(entries.items||[]).find(x=>(b.collection==='gallery'?x.image:x.id)===b.id);
+  if(!item)return respond({error:'This special or static archive page cannot be edited here'},404);
+  
+   Object.assign(item,updates);
+  await save(env,path,JSON.stringify(entries,null,2)+'\n',legacy.sha,'Update CTI collection record metadata');
+  return respond({ok:true});
+ }
+ await save(env,collectionPath,JSON.stringify(d,null,2)+'\n',f.sha,'Update CTI collection record metadata');
+ return respond({ok:true});
+}
+if(url.pathname==='/collections/status'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(!canApproveArchive(role))return respond({error:'Archive approval and deactivation require Rabbi or Secretary access'},403);
+ if(!['gallery','archive'].includes(b.collection)||typeof b.id!=='string'||!['active','inactive'].includes(b.status))return respond({error:'Invalid status request'},400);
+ const f=await gh(env,collectionPath),d=decodeCollection(f);d.visibility=d.visibility||{gallery:{},archive:{}};d.visibility.gallery=d.visibility.gallery||{};d.visibility.archive=d.visibility.archive||{};
+ const record=(d.items||[]).find(x=>x.id===b.id&&x.collection===b.collection);
+ let previous;
+ if(record){previous=record.status||'unapproved';}
+ else{
+  const path=b.collection==='gallery'?'content/gallery.json':'content/archive-additions.json';
+  const existing=decodeCollection(await gh(env,path));
+  const legacyArchive=new Set(['press-1972-golden-anniversary.html','archives/archive-1976-sephardic-jews.html','archives/archive-1979-joseph-gibely-address.html','press-1981-still-growing.html','press-1992-origins.html','archives/archive-1995-ashkenazi-sephardic-traditions.html','archives/archive-1997-75th-anniversary.html','archives/archive-2001-constantinople-to-peabody.html','press-2012-milestones.html','archives/archive-2018-hershoff-letter.html','archives/archive-2019-sephardic-traditions.html','press/press-2022-centennial.html']);
+  const found=(existing.items||[]).some(x=>(b.collection==='gallery'?x.image:x.id)===b.id)||(b.collection==='archive'&&legacyArchive.has(b.id));
+  if(!found)return respond({error:'Item not found'},404);
+  previous=d.visibility[b.collection][b.id]||'active';
+ }
+ if(!((previous==='unapproved'||previous==='inactive')&&b.status==='active'||previous==='active'&&b.status==='inactive'))return respond({error:'This status change is not allowed'},409);
+ if(record)record.status=b.status;else d.visibility[b.collection][b.id]=b.status;
+ await save(env,collectionPath,JSON.stringify(d,null,2)+'\n',f.sha,'Update CTI collection visibility');
+ return respond({ok:true});
+}
+if(url.pathname==='/collections/submit'&&request.method==='POST'){
+ if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ const b=await request.json();
+ if(!['gallery','archive'].includes(b.collection))return respond({error:'Select Gallery or Archive'},400);
+ for(const [key,max] of Object.entries({title:180,date:60,description:3000,source:400,citation:2000,attribution:500,caption:1500,transcript:100000}))
+  if(typeof b[key]!=='string'||b[key].length>max)return respond({error:'Invalid '+key},400);
+ if(!b.title.trim()||!b.caption.trim())return respond({error:'Title and caption are required'},400);
+ if(!Array.isArray(b.files)||b.files.length<1||b.files.length>6)return respond({error:'Select one to six files'},400);
+ if(b.collection==='archive'){
+  if(!b.fileRoles||b.fileRoles.index!==0||b.fileRoles.original!==1||!Number.isInteger(b.fileRoles.index)||!Number.isInteger(b.fileRoles.original)||b.files.length<2||b.files.length>3||!(b.fileRoles.pdf===null||(b.fileRoles.pdf===2&&b.files.length===3)))return respond({error:'Archive requires index and original pictures, with optional PDF'},400);
+  const image=/\\.(jpg|jpeg|png|webp)$/i;
+  if(!image.test(b.files[0].name)||!image.test(b.files[1].name)||(b.files.length===3&&!/\\.pdf$/i.test(b.files[2].name)))return respond({error:'Choose two images and an optional PDF'},400);
+ }
+
+ let total=0;
+ for(const file of b.files){
+  if(typeof file.name!=='string'||typeof file.data!=='string'||!/^[-a-zA-Z0-9_. ]{1,120}\.(jpg|jpeg|png|webp|pdf)$/i.test(file.name)||!(/^[A-Za-z0-9+/]+={0,2}$/.test(file.data)))return respond({error:'Invalid file'},400);
+  if(b.collection==='gallery'&&/\.pdf$/i.test(file.name))return respond({error:'Gallery accepts photographs only'},400);
+  total+=file.data.length;
+ }
+ if(total>10000000)return respond({error:'Total file size exceeds approximately 7 MB'},400);
+ const f=await gh(env,collectionPath),d=decodeCollection(f),id='cti-'+crypto.randomUUID(),paths=[];
+ for(let i=0;i<b.files.length;i++){
+  const ext=b.files[i].name.split('.').pop().toLowerCase(),path='assets/collections/'+id+'-'+(i+1)+'.'+ext;
+  await gh(env,path,'PUT',{message:'Preserve CTI collection original '+id,content:b.files[i].data,branch:'main'});
+  paths.push(path);
+ }
+ d.items=d.items||[];
+ d.items.push({id,collection:b.collection,status:'unapproved',title:b.title.trim(),date:b.date.trim(),description:b.description.trim(),source:b.source.trim(),citation:b.citation.trim(),attribution:b.attribution.trim(),caption:b.caption.trim(),transcript:b.transcript.trim(),image:b.collection==='archive'?paths[1]:paths[0],indexImage:b.collection==='archive'?paths[0]:null,archiveImage:b.collection==='archive'?paths[1]:null,pdf:b.collection==='archive'&&paths[2]?paths[2]:null,files:paths,submittedAt:new Date().toISOString()});
+ await save(env,collectionPath,JSON.stringify(d,null,2)+'\n',f.sha,'Queue CTI collection submission '+id);
+ return respond({ok:true,id,status:'unapproved'});
+}
+
+if(url.pathname==='/publish'&&request.method==='POST'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const b=await request.json();if(!adminFiles.has(b.path)||typeof b.content!=='string'||b.content.length>2000000||typeof b.expectedSha!=='string')return respond({error:'File or content not allowed'},400);if(!permitted(role,b.path==='content/services.json'?'schedule':'meldados'))return respond({error:'Access not permitted for this file'},403);JSON.parse(b.content);const file=await gh(env,b.path);if(file.sha!==b.expectedSha)return respond({error:'File changed since it was opened'},409);await save(env,b.path,b.content,file.sha,'CTI administration: update '+b.path);return respond({ok:true})}
+return respond({error:'Not found'},404)
+}catch(e){return respond({error:e.message||'Unexpected error'},e.status===409?409:e.status===404?404:400)}}};
