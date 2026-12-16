@@ -954,19 +954,18 @@
       "id": "ARC-0032",
       "collection": "ARC",
       "title": "cti october 1994 original blue",
-      "path": "assets/archive/originals/cti-october-1994-original-blue.jpg",
+      "path": null,
       "original_filename": "cti-october-1994-original-blue.jpg",
-      "source_reference": null,
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/archive/originals/cti-october-1994-original-blue.jpg",
       "source_drive_id": null,
       "legacy_paths": [
         "assets/archive/originals/cti-october-1994-original-blue.jpg"
       ],
       "roles": [],
-      "notes": "Unlinked by static audit; preserve until visual and archival review.",
+      "notes": "Superseded by standardized gallery original; exact Git blob verified in personal repository. Not an institutional asset.",
       "sha256": "36b416b9bbf2e70eae8849c94708fcf4c3d1f1e6ebc4e28c5e46218c549a760a",
       "bytes": 107002,
-      "status": "restored-to-archive",
-      "restored_path": "assets/archive/originals/cti-october-1994-original-blue.jpg"
+      "status": "retired-personal-repository"
     },
     {
       "id": "ARC-0034",
@@ -989,19 +988,18 @@
       "id": "ARC-0035",
       "collection": "ARC",
       "title": "cti september 1983 original blue",
-      "path": "assets/archive/originals/cti-september-1983-original-blue.jpg",
+      "path": null,
       "original_filename": "cti-september-1983-original-blue.jpg",
-      "source_reference": null,
+      "source_reference": "https://github.com/bluetallitot-hub/cti-website/blob/main/assets/archive/originals/cti-september-1983-original-blue.jpg",
       "source_drive_id": null,
       "legacy_paths": [
         "assets/archive/originals/cti-september-1983-original-blue.jpg"
       ],
       "roles": [],
-      "notes": "Unlinked by static audit; preserve until visual and archival review.",
+      "notes": "Superseded by standardized gallery original; exact Git blob verified in personal repository. Not an institutional asset.",
       "sha256": "e15008de94f6494c7aea6da016538249b4d853e924f4debb1e6b5af9dad52128",
       "bytes": 144655,
-      "status": "restored-to-archive",
-      "restored_path": "assets/archive/originals/cti-september-1983-original-blue.jpg"
+      "status": "retired-personal-repository"
     },
     {
       "id": "GAL-0035",
