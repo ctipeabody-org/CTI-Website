@@ -622,6 +622,15 @@
           "driveId": "1o5Alga9ViAJ6COnzFym7V8rsT19dvhyt",
           "driveUrl": "https://drive.google.com/file/d/1o5Alga9ViAJ6COnzFym7V8rsT19dvhyt/view",
           "status": "uploaded-to-google-drive"
+        },
+        {
+          "type": "PDF",
+          "version": 1,
+          "filename": "CTI-006-PDF-1.pdf",
+          "path": "assets/heritage/CTI-006/CTI-006-PDF-1.pdf",
+          "title": "100th Anniversary Dinner Program — June 12, 2022",
+          "status": "uploaded-to-github",
+          "verified": true
         }
       ],
       "publicationNotes": [
@@ -653,6 +662,11 @@
         {
           "title": "Legacy archival source",
           "path": "assets/archive/originals/cti-2022-centennial-article.jpg"
+        },
+        {
+          "title": "100th Anniversary Dinner Program — June 12, 2022",
+          "path": "assets/heritage/CTI-006/CTI-006-PDF-1.pdf",
+          "type": "PDF"
         }
       ]
     },
@@ -5053,52 +5067,60 @@
           "type": "PDF",
           "filename": "CTI-041-PDF-1.pdf",
           "path": "assets/heritage/CTI-041/CTI-041-PDF-1.pdf",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-1.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-1.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-2.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-2.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-3.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-3.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-4.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-4.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-5.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-5.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "IMG",
           "filename": "CTI-041-IMG-6.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-IMG-6.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         },
         {
           "type": "THM",
           "filename": "CTI-041-THM-1.jpg",
           "path": "assets/heritage/CTI-041/CTI-041-THM-1.jpg",
-          "status": "awaiting-upload"
+          "status": "uploaded-to-github",
+          "verified": true
         }
       ],
-      "editorialStatus": "awaiting-upload",
+      "editorialStatus": "assets-uploaded-awaiting-editorial-review",
       "preservationStatus": "awaiting-canonical-drive-and-github-upload",
       "notes": "Original captions preserved; Mark Messenger / Mark Messner spelling discrepancy unresolved. Advertised program not independently verified. Asset paths are planned, not uploaded."
     },
