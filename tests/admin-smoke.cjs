@@ -33,4 +33,18 @@ test('service calendar engine loads',()=>{
 });
 test('admin calendar editor uses shared engine',()=>{const s=read('admin/schedule.html');assert.match(s,/CTIServiceCalendar\.build/);assert.match(s,/overrides/);assert.match(s,/Download Newsletter Schedule/);assert.match(s,/CTIAuth\.api\('\/publish'/);assert.match(s,/expectedSha/)});
 test('Meldados editor uses authenticated API',()=>{const s=read('admin/meldados-editor.js');assert.match(s,/CTIAuth\.api/);assert.match(s,/expectedSha/)});
+test('Friday email preview generates portable absolute links',()=>{
+ const src=read('admin/torah-publisher.js');
+ const start=src.indexOf('function updatePreviews(){'),end=src.indexOf("$('openEmailWindow').addEventListener",start);
+ assert.ok(start>=0&&end>start);
+ const fields={reader:{value:'# Fixture'},email:{value:'Fixture'},scheduleDate:{value:'2026-12-18'},scheduleStatus:{textContent:'Friday services scheduled'},readerPreview:{},emailPreview:{}};
+ const sandbox={source:{title:'Fixture'},$:id=>fields[id],CTITorahMarkdown:{render:()=>'<a href="https://bluetallitot-hub.github.io/cti-website/dvar-torah.html?id=fixture">Reader</a><a href="https://rss.com/podcasts/the-blue-thread/123">Podcast</a><a href="../services.html">Services</a>'},escapeHtml:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),URL,location:{href:'https://ctipeabody-org.github.io/CTI-Website/admin/torah-studio.html'},currentEmailHtml:''};
+ vm.runInNewContext(src.slice(start,end)+'\\nupdatePreviews();',sandbox);
+ const html=fields.emailPreview.srcdoc;
+ assert.ok(html.includes('https://ctipeabody-org.github.io/CTI-Website/dvar-torah.html?id=fixture'));
+ assert.ok(html.includes('https://rss.com/podcasts/the-blue-thread/123'));
+ assert.ok(html.includes('https://ctipeabody-org.github.io/CTI-Website/services.html'));
+ assert.doesNotMatch(html,/href="\.\.\//);
+ assert.doesNotMatch(html,/bluetallitot-hub\.github\.io/);
+});
 console.log('Completed',checks,'admin checks;',failures,'failures');process.exitCode=failures?1:0;
