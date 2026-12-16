@@ -1,0 +1,3 @@
+# CTI institutional backend
+
+Initial deployment uses bootstrap.js only. The preserved legacy cti-admin-api.js is not active. Review authentication, duplicate Zoom routes, origin configuration, repository permissions and private KV migration before changing Wrangler main. No cron triggers initially. Keep secrets in the provider secret store, never Git. Required bindings: CTI_MELDATHO_SUBSCRIPTIONS, CTI_TORAH_QUEUE, CTI_MAILING_LISTS. Required configuration includes SITE_ORIGIN, GITHUB_REPOSITORY (ctipeabody-org/CTI-Website), GITHUB_TOKEN, SESSION_SECRET, role passwords, Zoom settings, RESEND_API_KEY and sender addresses. Public website hosting remains independent. Export private KV data securely before cutover. Health endpoint: /health.
