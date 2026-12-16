@@ -39,7 +39,7 @@ test('Friday email preview generates portable absolute links',()=>{
  assert.ok(start>=0&&end>start);
  const fields={reader:{value:'# Fixture'},email:{value:'Fixture'},scheduleDate:{value:'2026-12-18'},scheduleStatus:{textContent:'Friday services scheduled'},readerPreview:{},emailPreview:{}};
  const sandbox={source:{title:'Fixture'},$:id=>fields[id],CTITorahMarkdown:{render:()=>'<a href="https://bluetallitot-hub.github.io/cti-website/dvar-torah.html?id=fixture">Reader</a><a href="https://rss.com/podcasts/the-blue-thread/123">Podcast</a><a href="../services.html">Services</a>'},escapeHtml:s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),URL,location:{href:'https://ctipeabody-org.github.io/CTI-Website/admin/torah-studio.html'},currentEmailHtml:''};
- vm.runInNewContext(src.slice(start,end)+'\\nupdatePreviews();',sandbox);
+ vm.runInNewContext(src.slice(start,end)+'\nupdatePreviews();',sandbox);
  const html=fields.emailPreview.srcdoc;
  assert.ok(html.includes('https://ctipeabody-org.github.io/CTI-Website/dvar-torah.html?id=fixture'));
  assert.ok(html.includes('https://rss.com/podcasts/the-blue-thread/123'));
