@@ -5175,8 +5175,8 @@
       "editorialStatus": "website-transcription-preserved-inscription-review-pending",
       "preservationStatus": "source-files-preserved",
       "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Existing IMG-1 source photograph retained and assigned as original per operator confirmation; legacy filename retained to match verified repository asset.",
-      "transcriptSource": "archive-founders.html",
-      "transcriptProvenance": "Transcribed from previous website leadership page; not verified against physical plaque inscription."
+      "transcriptSource": "Retired development-preview page: archive-founders.html",
+      "transcriptProvenance": "Transcribed from development-preview website leadership page; not verified against physical plaque inscription."
     },
     {
       "id": "CTI-043",
@@ -5290,8 +5290,8 @@
       "editorialStatus": "website-transcription-preserved-inscription-review-pending",
       "preservationStatus": "source-files-preserved",
       "notes": "Dedicated thumbnail present. Prepared image inscription may differ from historical website list. Original photograph supplied by user, converted from WebP to PNG.",
-      "transcriptSource": "archive-presidents.html",
-      "transcriptProvenance": "Transcribed from previous website leadership page; not verified against physical plaque inscription."
+      "transcriptSource": "Retired development-preview page: archive-presidents.html",
+      "transcriptProvenance": "Transcribed from development-preview website leadership page; not verified against physical plaque inscription."
     },
     {
       "id": "CTI-044",
