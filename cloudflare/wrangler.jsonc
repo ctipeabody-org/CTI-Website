@@ -16,6 +16,10 @@
     {
       "binding": "CTI_TORAH_QUEUE",
       "id": "d4a72dab436a403e917f88b64734b2b6"
+    },
+    {
+      "binding": "CTI_PRIVATE_SETTINGS",
+      "id": "1fe8d6d53ae14eea83dd3551d640e1df"
     }
   ],
   "vars": {
