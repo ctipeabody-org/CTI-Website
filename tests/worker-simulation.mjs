@@ -97,3 +97,23 @@ assert.equal(record.originalImage,'assets/collections/CTI-999-ORG-1.png');
 assert.equal(record.originalImageCaption,'Fixture caption');
 assert.ok(files.has(record.originalImage));
 console.log('PASS schedule writes, stale revision rejection, archive editing and approval roles, upload registration and original preservation');
+
+const state=JSON.parse(files.get(master).text);state.nextRecordNumber=1000;files.set(master,{sha:'creation-fixture',text:JSON.stringify(state)});
+assert.equal((await request('/master/create',{collection:'archive'},sessions.congregant)).status,403);
+assert.equal((await request('/master/create',{collection:'invalid'},sessions.rabbi)).status,400);
+for(const [collection,role,id] of [['archive','board','CTI-1000'],['gallery','secretary','CTI-1001']]){
+ const res=await request('/master/create',{collection},sessions[role]);assert.equal(res.status,200);assert.equal((await res.json()).id,id);
+ const doc=JSON.parse(files.get(master).text);const created=doc.items.find(x=>x.id===id);assert.equal(created.status,'unapproved');assert.equal(created.collection,collection);assert.equal(created.thumbnailSpecification.aspectRatio,'4:3');
+}
+assert.equal(JSON.parse(files.get(master).text).nextRecordNumber,1002);
+const mail=new Map([['congregation',JSON.stringify(['one@example.invalid','ONE@example.invalid','two@example.invalid','invalid'])],['unsubscribed:two@example.invalid','true']]);
+env.CTI_MAILING_LISTS={async get(k){return mail.get(k)||null},async put(){throw Error('Unexpected mailing list write')}};
+env.RESEND_API_KEY='fixture-only';
+const draft={type:'custom',subject:'Fixture',html:'<div><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></div>',text:'Fixture',action:'preflight'};
+for(const role of ['board','congregant'])assert.equal((await request('/congregational-email',draft,sessions[role])).status,403);
+for(const role of ['rabbi','secretary']){
+ const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,200);const d=await res.json();assert.equal(d.total,3);assert.equal(d.suppressed,1);assert.equal(d.eligible,1);assert.equal(d.enabled,false);
+}
+assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing unsubscribe</div>'},sessions.rabbi)).status,400);
+assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
+console.log('PASS archive creation and numbering, email preflight, deduplication, suppression and delivery lock');
