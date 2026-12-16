@@ -2635,7 +2635,7 @@
       "originalImageCaption": null,
       "originalCaptionCorrections": [],
       "restoredImage": null,
-      "thumbnailImage": "assets/heritage/CTI-018/CTI-018-THM-2.png",
+      "thumbnailImage": "assets/heritage/CTI-002/CTI-002-THM-1.png",
       "preservationStatus": "original-and-enhanced-staged-pending-publication",
       "imageVersions": [
         {
@@ -2656,9 +2656,9 @@
         {
           "type": "THM",
           "version": 2,
-          "path": "assets/heritage/CTI-018/CTI-018-THM-2.png",
+          "path": "assets/heritage/CTI-002/CTI-002-THM-1.png",
           "derivedFrom": "assets/heritage/CTI-002/CTI-002-THM-1.png",
-          "method": "Exact copy of existing Gallery thumbnail; original CTI-018 thumbnail preserved"
+          "method": "Shared canonical Gallery thumbnail; original CTI-018 thumbnail preserved"
         }
       ],
       "thumbnailSpecification": {
