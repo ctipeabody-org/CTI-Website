@@ -216,12 +216,6 @@
           },
           "note": "User-approved enhanced color photograph, staged for GitHub publication",
           "path": "assets/heritage/CTI-002/CTI-002-ENH-1.png"
-        },
-        {
-          "type": "ORG",
-          "version": 2,
-          "path": "assets/archive/originals/cti-september-1983-original-blue.jpg",
-          "note": "Distinct legacy scan retained; relative scan quality and provenance not yet visually verified."
         }
       ],
       "captionProvenance": {
@@ -264,12 +258,6 @@
           "type": "ORG",
           "version": 1,
           "path": "assets/heritage/CTI-002/CTI-002-ORG-1.png",
-          "status": "verified-github"
-        },
-        {
-          "type": "ORG",
-          "version": 2,
-          "path": "assets/archive/originals/cti-september-1983-original-blue.jpg",
           "status": "verified-github"
         },
         {
@@ -332,12 +320,6 @@
           },
           "note": "User-approved enhanced color photograph, staged for GitHub publication",
           "path": "assets/heritage/CTI-003/CTI-003-ENH-1.png"
-        },
-        {
-          "type": "ORG",
-          "version": 2,
-          "path": "assets/archive/originals/cti-october-1994-original-blue.jpg",
-          "note": "Distinct legacy scan retained; relative scan quality and provenance not yet visually verified."
         }
       ],
       "captionProvenance": {
@@ -381,12 +363,6 @@
           "type": "ORG",
           "version": 1,
           "path": "assets/heritage/CTI-003/CTI-003-ORG-1.png",
-          "status": "verified-github"
-        },
-        {
-          "type": "ORG",
-          "version": 2,
-          "path": "assets/archive/originals/cti-october-1994-original-blue.jpg",
           "status": "verified-github"
         },
         {
