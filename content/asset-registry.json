@@ -113,11 +113,13 @@
       "id": "ARC-0008",
       "collection": "ARC",
       "title": "cti 1979 gibely address original page",
-      "path": "assets/archive/originals/cti-1979-gibely-address-original-page.jpg",
+      "path": "assets/heritage/CTI-016/CTI-016-ORG-1.jpg",
       "original_filename": "cti-1979-gibely-address-original-page.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-1979-gibely-address-original-page.jpg"
+      ],
       "roles": [],
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "509f8dafaeb669b9ae392f7b0cd24d9c079f7720fd623ab1991053d0bbb3fd58",
@@ -128,11 +130,13 @@
       "id": "ARC-0009",
       "collection": "ARC",
       "title": "cti 1979 joseph gibely address",
-      "path": "assets/archive/originals/cti-1979-joseph-gibely-address.pdf",
+      "path": "assets/heritage/CTI-016/CTI-016-PDF-1.pdf",
       "original_filename": "cti-1979-joseph-gibely-address.pdf",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-1979-joseph-gibely-address.pdf"
+      ],
       "roles": [],
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "81cf537e8da07ea3aff7a933e493ca114dd1ad719fad7fc26128c9da8fa063d9",
@@ -175,11 +179,13 @@
       "id": "ARC-0012",
       "collection": "ARC",
       "title": "cti 1997 75th anniversary invitation",
-      "path": "assets/archive/originals/cti-1997-75th-anniversary-invitation.jpg",
+      "path": "assets/heritage/CTI-022/CTI-022-ORG-2.jpg",
       "original_filename": "cti-1997-75th-anniversary-invitation.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-1997-75th-anniversary-invitation.jpg"
+      ],
       "roles": [],
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "bf4d1ea78979ae35e9344f5f374a24b8c1dedcdeb1c611b9c9ddaf601f4313fb",
@@ -190,11 +196,13 @@
       "id": "ARC-0013",
       "collection": "ARC",
       "title": "cti 1997 75th anniversary program web",
-      "path": "assets/archive/originals/cti-1997-75th-anniversary-program-web.pdf",
+      "path": "assets/heritage/CTI-022/CTI-022-PDF-1.pdf",
       "original_filename": "cti-1997-75th-anniversary-program-web.pdf",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-1997-75th-anniversary-program-web.pdf"
+      ],
       "roles": [],
       "notes": "Imported from existing repository; provenance and identity require review.",
       "sha256": "bed3866d966ce9becfb8876c42d36bec50ed172bbad1bc0d8e850d7a73f3dfc8",
@@ -938,12 +946,13 @@
       "id": "ARC-0030",
       "collection": "ARC",
       "title": "cti elliot hershoff obituary display",
-      "path": "assets/archive/originals/cti-elliot-hershoff-obituary-original.jpg",
+      "path": "assets/heritage/CTI-044/CTI-044-ORG-1.jpg",
       "original_filename": "cti-elliot-hershoff-obituary-display.jpg",
       "source_reference": null,
       "source_drive_id": null,
       "legacy_paths": [
-        "assets/archive/originals/cti-elliot-hershoff-obituary-display.jpg"
+        "assets/archive/originals/cti-elliot-hershoff-obituary-display.jpg",
+        "assets/archive/originals/cti-elliot-hershoff-obituary-original.jpg"
       ],
       "roles": [],
       "notes": "Unlinked by static audit; preserve until visual and archival review. Original preserved unchanged; cleaned derivative and verified transcription pending.",
@@ -1239,11 +1248,13 @@
       "id": "AST-0037",
       "collection": "AST",
       "title": "Cti 2024 Elliot Hershoff Obituary Clipping",
-      "path": "assets/archive/originals/cti-2024-elliot-hershoff-obituary-clipping.png",
+      "path": "assets/heritage/CTI-044/CTI-044-DOC-1.png",
       "original_filename": "cti-2024-elliot-hershoff-obituary-clipping.png",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-2024-elliot-hershoff-obituary-clipping.png"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "7cc4c1f031db20ef8004bc78f451a91009573b29a96f3965c3fa02ee31661f37",
@@ -1395,11 +1406,13 @@
       "id": "AST-0048",
       "collection": "AST",
       "title": "Cti 1986 Leo Gibely Newspaper Original",
-      "path": "assets/archive/originals/cti-1986-leo-gibely-newspaper-original.jpg",
+      "path": "assets/heritage/CTI-018/CTI-018-ORG-2.jpg",
       "original_filename": "cti-1986-leo-gibely-newspaper-original.jpg",
       "source_reference": null,
       "source_drive_id": null,
-      "legacy_paths": [],
+      "legacy_paths": [
+        "assets/archive/originals/cti-1986-leo-gibely-newspaper-original.jpg"
+      ],
       "roles": [],
       "notes": "Discovered during Phase 3 registry reconciliation; provenance not independently reviewed.",
       "sha256": "cc087354f55846c66c995f9fdb9d9b4e7f21503ce613ab58f444027ff5c45e16",
