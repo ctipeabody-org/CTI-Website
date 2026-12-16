@@ -176,7 +176,7 @@
       "source": "Congregation Tifereth Israel 75th Anniversary Program (May 18, 1997)",
       "citation": "75th Anniversary Program, historical photograph caption; September 1983",
       "attribution": "Congregation Tifereth Israel 75th Anniversary Program",
-      "originalImage": null,
+      "originalImage": "assets/heritage/CTI-002/CTI-002-ORG-1.png",
       "restoredImage": "assets/images/gallery/cti-september-1983-ai-enhanced-colorized.jpg",
       "indexImage": "assets/images/gallery/cti-september-1983-ai-enhanced-colorized.jpg",
       "archiveImage": "assets/images/gallery/cti-september-1983-ai-enhanced-colorized.jpg",
@@ -191,7 +191,8 @@
             "driveUrl": "https://drive.google.com/file/d/1tZq-Kya-lMDoWgDaMhlK89DKoKE9hOSg/view"
           },
           "dimensions": "846x658",
-          "note": "User-provided historical program scan; original photograph negative/print not verified"
+          "note": "User-provided historical program scan; original photograph negative/print not verified",
+          "path": "assets/heritage/CTI-002/CTI-002-ORG-1.png"
         },
         {
           "type": "THM",
@@ -202,7 +203,8 @@
             "driveFileId": "10L0Pp7eMy_GAG1psfSE8X7uC1cQAqYTZ",
             "driveUrl": "https://drive.google.com/file/d/10L0Pp7eMy_GAG1psfSE8X7uC1cQAqYTZ/view"
           },
-          "note": "800×600 center-cropped from user-supplied enhanced color image; replacement uploaded in place to existing Google Drive file ID"
+          "note": "800×600 center-cropped from user-supplied enhanced color image; replacement uploaded in place to existing Google Drive file ID",
+          "path": "assets/heritage/CTI-002/CTI-002-THM-1.png"
         },
         {
           "type": "ENH",
@@ -212,7 +214,14 @@
             "driveFileId": "1TUE2VkYAT6VI4sfvpJWidtElAa9p-6Ho",
             "driveUrl": "https://drive.google.com/file/d/1TUE2VkYAT6VI4sfvpJWidtElAa9p-6Ho/view"
           },
-          "note": "User-approved enhanced color photograph, staged for GitHub publication"
+          "note": "User-approved enhanced color photograph, staged for GitHub publication",
+          "path": "assets/heritage/CTI-002/CTI-002-ENH-1.png"
+        },
+        {
+          "type": "ORG",
+          "version": 2,
+          "path": "assets/archive/originals/cti-september-1983-original-blue.jpg",
+          "note": "Distinct legacy scan retained; relative scan quality and provenance not yet visually verified."
         }
       ],
       "captionProvenance": {
@@ -220,8 +229,8 @@
         "verbatimOriginalCaption": true
       },
       "enhancementDisclosure": "Enhanced and colorized by AI from the original 1997 program photograph.",
-      "originalStatus": "user-provided-program-scan-preserved-in-google-drive",
-      "thumbnailStatus": "800x600-enhanced-image-thumbnail-replaced-in-place-in-google-drive; github-publication-pending",
+      "originalStatus": "user-provided-program-scan-preserved-in-google-drive-and-github",
+      "thumbnailStatus": "verified-github",
       "relatedRecords": [
         "CTI-022"
       ],
@@ -239,7 +248,7 @@
         ],
         "sourceVerification": "User-provided program scan saved in Google Drive staging; no separate original photographic print verified"
       },
-      "recordReviewStatus": "original-enhanced-and-final-thumbnail-staged; github-publication-pending",
+      "recordReviewStatus": "original-enhanced-and-thumbnail-present-in-github",
       "files": [
         {
           "type": "enhanced",
@@ -249,6 +258,24 @@
         {
           "type": "thumbnail-display-fallback",
           "path": "assets/images/gallery/cti-september-1983-ai-enhanced-colorized.jpg",
+          "status": "verified-github"
+        },
+        {
+          "type": "ORG",
+          "version": 1,
+          "path": "assets/heritage/CTI-002/CTI-002-ORG-1.png",
+          "status": "verified-github"
+        },
+        {
+          "type": "ORG",
+          "version": 2,
+          "path": "assets/archive/originals/cti-september-1983-original-blue.jpg",
+          "status": "verified-github"
+        },
+        {
+          "type": "THM",
+          "version": 1,
+          "path": "assets/heritage/CTI-002/CTI-002-THM-1.png",
           "status": "verified-github"
         }
       ],
@@ -265,7 +292,7 @@
       "source": "Congregation Tifereth Israel 75th Anniversary Program (May 18, 1997)",
       "citation": "75th Anniversary Program, historical photograph caption; October 1994",
       "attribution": "Congregation Tifereth Israel 75th Anniversary Program",
-      "originalImage": null,
+      "originalImage": "assets/heritage/CTI-003/CTI-003-ORG-1.png",
       "restoredImage": "assets/images/gallery/cti-october-1994-ai-enhanced-colorized.jpg",
       "indexImage": "assets/images/gallery/cti-october-1994-ai-enhanced-colorized.jpg",
       "archiveImage": "assets/images/gallery/cti-october-1994-ai-enhanced-colorized.jpg",
@@ -280,7 +307,8 @@
             "driveUrl": "https://drive.google.com/file/d/186MAFk_RJSp89ja9E7rXKQR_dFbyZW0B/view"
           },
           "dimensions": "844x514",
-          "note": "User-provided historical program scan; original photograph negative/print not verified"
+          "note": "User-provided historical program scan; original photograph negative/print not verified",
+          "path": "assets/heritage/CTI-003/CTI-003-ORG-1.png"
         },
         {
           "type": "THM",
@@ -291,7 +319,8 @@
             "driveFileId": "1bffKswn0EBaSWkjKbP5nGWL-PGKqzD5E",
             "driveUrl": "https://drive.google.com/file/d/1bffKswn0EBaSWkjKbP5nGWL-PGKqzD5E/view"
           },
-          "note": "800×600 center-cropped from user-supplied enhanced color image; replacement uploaded in place to existing Google Drive file ID"
+          "note": "800×600 center-cropped from user-supplied enhanced color image; replacement uploaded in place to existing Google Drive file ID",
+          "path": "assets/heritage/CTI-003/CTI-003-THM-1.png"
         },
         {
           "type": "ENH",
@@ -301,7 +330,14 @@
             "driveFileId": "15YrhQ4MCXQut3b8CUBuHhyR9fouRHZo7",
             "driveUrl": "https://drive.google.com/file/d/15YrhQ4MCXQut3b8CUBuHhyR9fouRHZo7/view"
           },
-          "note": "User-approved enhanced color photograph, staged for GitHub publication"
+          "note": "User-approved enhanced color photograph, staged for GitHub publication",
+          "path": "assets/heritage/CTI-003/CTI-003-ENH-1.png"
+        },
+        {
+          "type": "ORG",
+          "version": 2,
+          "path": "assets/archive/originals/cti-october-1994-original-blue.jpg",
+          "note": "Distinct legacy scan retained; relative scan quality and provenance not yet visually verified."
         }
       ],
       "captionProvenance": {
@@ -309,8 +345,8 @@
         "verbatimOriginalCaption": true
       },
       "enhancementDisclosure": "Enhanced and colorized by AI from the original 1997 program photograph.",
-      "originalStatus": "user-provided-program-scan-preserved-in-google-drive",
-      "thumbnailStatus": "800x600-enhanced-image-thumbnail-replaced-in-place-in-google-drive; github-publication-pending",
+      "originalStatus": "user-provided-program-scan-preserved-in-google-drive-and-github",
+      "thumbnailStatus": "verified-github",
       "relatedRecords": [
         "CTI-022",
         "CTI-038"
@@ -329,7 +365,7 @@
         ],
         "sourceVerification": "User-provided program scan saved in Google Drive staging; no separate original photographic print verified"
       },
-      "recordReviewStatus": "original-enhanced-and-final-thumbnail-staged; github-publication-pending",
+      "recordReviewStatus": "original-enhanced-and-thumbnail-present-in-github",
       "files": [
         {
           "type": "enhanced",
@@ -339,6 +375,24 @@
         {
           "type": "thumbnail-display-fallback",
           "path": "assets/images/gallery/cti-october-1994-ai-enhanced-colorized.jpg",
+          "status": "verified-github"
+        },
+        {
+          "type": "ORG",
+          "version": 1,
+          "path": "assets/heritage/CTI-003/CTI-003-ORG-1.png",
+          "status": "verified-github"
+        },
+        {
+          "type": "ORG",
+          "version": 2,
+          "path": "assets/archive/originals/cti-october-1994-original-blue.jpg",
+          "status": "verified-github"
+        },
+        {
+          "type": "THM",
+          "version": 1,
+          "path": "assets/heritage/CTI-003/CTI-003-THM-1.png",
           "status": "verified-github"
         }
       ],
