@@ -12,16 +12,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-002",
-      "path": "admin/archive-add.html",
-      "title": "archive add",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-003",
       "path": "admin/archive-editor.html",
       "title": "archive editor",
@@ -85,16 +75,6 @@
       "id": "CTI-PAGE-009",
       "path": "admin/events.html",
       "title": "events",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-010",
-      "path": "admin/gallery.html",
-      "title": "gallery",
       "visibility": "admin",
       "purpose": null,
       "navigation_section": null,
@@ -202,16 +182,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-021",
-      "path": "admin/newsletter.html",
-      "title": "newsletter",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-022",
       "path": "admin/schedule.html",
       "title": "schedule",
@@ -246,16 +216,6 @@
       "path": "admin/torah-studio.html",
       "title": "torah studio",
       "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-028",
-      "path": "ask-the-rabbi.html",
-      "title": "ask the rabbi",
-      "visibility": "public",
       "purpose": null,
       "navigation_section": null,
       "dependencies": null,
@@ -315,16 +275,6 @@
       "id": "CTI-PAGE-034",
       "path": "give.html",
       "title": "give",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-035",
-      "path": "historical-record.html",
-      "title": "historical record",
       "visibility": "public",
       "purpose": null,
       "navigation_section": null,
@@ -522,26 +472,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-055",
-      "path": "press.html",
-      "title": "press",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-056",
-      "path": "rabbi-bio.html",
-      "title": "rabbi bio",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-057",
       "path": "resources.html",
       "title": "resources",
@@ -592,16 +522,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-062",
-      "path": "torah.html",
-      "title": "torah",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-063",
       "path": "unsubscribe.html",
       "title": "unsubscribe",
@@ -616,16 +536,6 @@
       "path": "website-admin.html",
       "title": "website admin",
       "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-065",
-      "path": "weekly-zoom-discussion.html",
-      "title": "weekly zoom discussion",
-      "visibility": "public",
       "purpose": null,
       "navigation_section": null,
       "dependencies": null,
