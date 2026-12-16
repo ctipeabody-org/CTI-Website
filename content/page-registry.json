@@ -252,30 +252,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-026",
-      "path": "archive-founders.html",
-      "title": "archive founders",
-      "visibility": "public",
-      "purpose": "Legacy URL compatibility only; content consolidated under Leadership.",
-      "navigation_section": null,
-      "dependencies": [
-        "leadership.html?view=founders"
-      ],
-      "status": "redirect"
-    },
-    {
-      "id": "CTI-PAGE-027",
-      "path": "archive-presidents.html",
-      "title": "archive presidents",
-      "visibility": "public",
-      "purpose": "Legacy URL compatibility only; content consolidated under Leadership.",
-      "navigation_section": null,
-      "dependencies": [
-        "leadership.html?view=past"
-      ],
-      "status": "redirect"
-    },
-    {
       "id": "CTI-PAGE-028",
       "path": "ask-the-rabbi.html",
       "title": "ask the rabbi",
