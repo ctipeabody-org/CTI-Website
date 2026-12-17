@@ -344,6 +344,16 @@ async function databaseManagement(request,env,respond){
   await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'membership-edit',JSON.stringify(old),JSON.stringify({membership_status:b.membership}),role)]);
   return respond({ok:true});
  }
+ if(action==='meldathos-crosscheck'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const file=await gh(env,'content/meldados.json'),data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+  if(!Array.isArray(data.people))return respond({error:'Invalid memorial source'},409);
+  const normalize=x=>String(x||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^(rabbi|dr|mr|mrs|ms|miss) /,'');
+  const memorials=data.people.filter(m=>normalize(m.englishName));
+  const people=(await db.prepare("SELECT p.person_id,p.display_name,p.life_status,EXISTS(SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND lower(c.method_type)='email' AND instr(c.value,'@')>1) AS has_email FROM persons p").all()).results;
+  const matches=[];for(const p of people){const name=normalize(p.display_name),tokens=name.split(' ');if(tokens.length<2)continue;for(const m of memorials){const mn=normalize(m.englishName),mt=mn.split(' ');const exact=name===mn,possible=!exact&&mt.length>=2&&tokens[0]===mt[0]&&tokens.at(-1)===mt.at(-1);if(exact||possible)matches.push({...p,match:exact?'exact':'possible',memorialId:m.id,memorialName:m.englishName,deathDate:m.dateOfDeath||null,approved:m.approved===true})}}
+  return respond({ok:true,readOnly:true,peopleChecked:people.length,memorialsChecked:memorials.length,matchedPeople:new Set(matches.map(m=>m.person_id)).size,matches});
+ }
  if(action==='confirm-living'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
