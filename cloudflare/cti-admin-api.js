@@ -1157,6 +1157,9 @@ if(url.pathname==='/master/create'&&request.method==='POST'){
  await save(env,masterPath,JSON.stringify(d,null,2)+'\n',f.sha,'Create CTI master record '+id);
  return respond({ok:true,id});
 }
+if(['/collections/list','/collections/edit','/collections/status','/collections/submit'].includes(url.pathname)){
+ return respond({error:'Legacy collection API retired; use the consolidated master collection administration.'},410);
+}
 const collectionPath='content/collection-submissions.json';
 
 if(url.pathname==='/collections/list'&&request.method==='GET'){
