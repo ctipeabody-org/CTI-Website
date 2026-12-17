@@ -328,7 +328,7 @@ async function databaseManagement(request,env,respond){
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
   const b=await request.json(),table=action==='person-create'?'persons':'contact_methods';
   const info=(await db.prepare('PRAGMA table_info('+table+')').all()).results;
-  const values=action==='person-create'?{person_id:'P'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>String(x).padStart(3,'0')).join(''),display_name:typeof b.name==='string'?b.name.trim():'',identity_status:'confirmed_by_user',life_status:'unknown'}:{contact_id:'C-'+crypto.randomUUID(),person_id:b.personId,method_type:'email',value:typeof b.email==='string'?b.email.trim():'',normalized_value:typeof b.email==='string'?b.email.trim().toLowerCase():'',review_status:'confirmed_by_user'};
+  const values=action==='person-create'?{person_id:'P'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>String(x).padStart(3,'0')).join(''),display_name:typeof b.name==='string'?b.name.trim():'',identity_status:'confirmed_by_user',life_status:'living'}:{contact_id:'C-'+crypto.randomUUID(),person_id:b.personId,method_type:'email',value:typeof b.email==='string'?b.email.trim():'',normalized_value:typeof b.email==='string'?b.email.trim().toLowerCase():'',review_status:'confirmed_by_user'};
   if(action==='person-create'){if(!values.display_name||values.display_name.length>200)return respond({error:'Invalid name'},400);const matches=(await db.prepare('SELECT person_id,display_name FROM persons WHERE lower(trim(display_name))=lower(?)').bind(values.display_name).all()).results;if(matches.length&&b.confirmDuplicate!==true)return respond({error:'Matching name exists; review directory before creating'},409)}
   else{if(typeof b.personId!=='string'||!/^P[0-9]+$/.test(b.personId)||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(b.personId).first())return respond({error:'Invalid person'},400);if(values.value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.value))return respond({error:'Invalid email'},400);if(await db.prepare("SELECT contact_id FROM contact_methods WHERE person_id=? AND lower(method_type)='email' AND lower(trim(value))=lower(?)").bind(b.personId,values.value).first())return respond({error:'Email already exists for this person'},409)}
   const keys=Object.keys(values);if(!keys.every(k=>info.some(c=>c.name===k))||info.some(c=>c.notnull&&c.dflt_value===null&&!keys.includes(c.name)))return respond({error:'Existing schema requires explicit field mapping before creation'},409);
@@ -343,6 +343,13 @@ async function databaseManagement(request,env,respond){
   if(old.membership_status!==b.expected)return respond({error:'Record changed; reload'},409);
   await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'membership-edit',JSON.stringify(old),JSON.stringify({membership_status:b.membership}),role)]);
   return respond({ok:true});
+ }
+ if(action==='confirm-living'&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
+  const rows=(await db.prepare("SELECT person_id,life_status,death_date FROM persons WHERE life_status='unknown' AND death_date IS NULL").all()).results;
+  let updated=0;for(let i=0;i<rows.length;i+=25){const group=rows.slice(i,i+25);await db.batch(group.flatMap(p=>[db.prepare("INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT person_id,?,?,?,? FROM persons WHERE person_id=? AND life_status='unknown' AND death_date IS NULL").bind('bulk-confirm-living',JSON.stringify({life_status:p.life_status}),JSON.stringify({life_status:'living'}),role,p.person_id),db.prepare("UPDATE persons SET life_status='living' WHERE person_id=? AND life_status='unknown' AND death_date IS NULL").bind(p.person_id)]));updated+=group.length}
+  return respond({ok:true,updated,remaining:(await db.prepare("SELECT COUNT(*) AS n FROM persons WHERE life_status='unknown'").first()).n});
  }
  if(action==='person-death'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
