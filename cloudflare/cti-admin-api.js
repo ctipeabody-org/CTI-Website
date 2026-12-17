@@ -181,6 +181,19 @@ async function databaseManagement(request,env,respond){
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
+ if(action==='person-model-schema'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const cols=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name);
+  if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);
+   const existing=await cols(),statements=[];
+   if(!existing.includes('life_status'))statements.push(db.prepare("ALTER TABLE persons ADD COLUMN life_status TEXT NOT NULL DEFAULT 'unknown' CHECK(life_status IN ('unknown','living','deceased'))"));
+   if(!existing.includes('death_date'))statements.push(db.prepare('ALTER TABLE persons ADD COLUMN death_date TEXT'));
+   if(!existing.includes('life_status')&&await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_person_status' AND type='table'").first())statements.push(db.prepare("UPDATE persons SET life_status=COALESCE((SELECT life_status FROM comm_person_status WHERE person_id=persons.person_id),'unknown')"));
+   if(statements.length)await db.batch(statements);
+  }
+  const c=await cols(),relationships=(await db.prepare('PRAGMA table_info(relationships)').all()).results;
+  return respond({ok:true,installed:c.includes('life_status')&&c.includes('death_date'),relationshipColumns:relationships.map(x=>({name:x.name,type:x.type,required:!!x.notnull,primaryKey:!!x.pk})),deliveryEnabled:false});
+ }
  if(action==='person-edit'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
