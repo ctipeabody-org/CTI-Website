@@ -1244,15 +1244,15 @@
       "hebrewName": "",
       "hebrewDay": 9,
       "hebrewMonth": "Cheshvan",
-      "hebrewYearOfDeath": null,
-      "dateOfDeath": "",
+      "hebrewYearOfDeath": 5764,
+      "dateOfDeath": "2003-11-04",
       "rememberedBy": "",
-      "biography": "",
+      "biography": "Joseph Gibely II served as president of Congregation Tifereth Israel from 1972 to 2003. He died in 2003.",
       "photo": "assets/biographies/CTI-BIO-026/CTI-BIO-026-ORG-1.png",
       "source": "CTI Yahrzeit–Meldathos newsletter lists, July–August and September–October 2026 (scans supplied October 20, 2026)",
       "reviewStatus": "approved",
       "approved": true,
-      "notes": "Memorial day and month transcribed from CTI newsletter; death year and Hebrew name not supplied.  2026-11-01 human reconciliation requested: candidate civil death 2003-11-04 corresponds to 9 Cheshvan 5764; suffix II confirmed by CTI rabbi on 2026-11-03; candidate civil death date remains unverified. Preserve CTI date and existing photo; do not publish candidate civil death date until its attribution to Joseph Gibely II is verified. 2026-11-03: CTI rabbi explicitly approved memorial record for publication; civil death-date attribution remains a future research task."
+      "notes": "Memorial day and month transcribed from CTI newsletter; death year and Hebrew name not supplied.  2026-11-01 human reconciliation requested: candidate civil death 2003-11-04 corresponds to 9 Cheshvan 5764; suffix II confirmed by CTI rabbi on 2026-11-03; candidate civil death date remains unverified. Preserve CTI date and existing photo; do not publish candidate civil death date until its attribution to Joseph Gibely II is verified. 2026-11-03: CTI rabbi explicitly approved memorial record for publication; civil death-date attribution remains a future research task. 2026-12-17: Rabbi-supplied identity reconciliation supersedes earlier conflicting year/name information. Civil death year 2003 and 9 Cheshvan confirmed; civil date is calendar-derived (daytime equivalent), not independently documented."
     },
     {
       "id": "newsletter-libby-gans-cheshvan",
@@ -2008,19 +2008,19 @@
     },
     {
       "id": "yahrzeit-josephgibeleyi-nissan-9",
-      "englishName": "Joseph Gibeley, I",
+      "englishName": "Joseph Gibeley I",
       "hebrewName": "",
       "hebrewDay": 9,
       "hebrewMonth": "Nissan",
-      "hebrewYearOfDeath": null,
-      "dateOfDeath": "",
+      "hebrewYearOfDeath": 5749,
+      "dateOfDeath": "1989-04-14",
       "rememberedBy": "",
-      "biography": "",
+      "biography": "Joseph Gibeley I served as president of Congregation Tifereth Israel from 1955 to 1972. He died in 1989.",
       "photo": "",
       "source": "CTI Yahrzeit master list (uploaded October 21, 2026)",
       "reviewStatus": "approved",
       "approved": true,
-      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied."
+      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied. 2026-12-17: Rabbi-supplied identity reconciliation supersedes earlier conflicting year/name information. Civil death year 1989 and 9 Nissan confirmed; civil date is calendar-derived (daytime equivalent), not independently documented."
     },
     {
       "id": "yahrzeit-davidmiller-iyar-6",
@@ -2137,19 +2137,19 @@
     },
     {
       "id": "yahrzeit-josephgibelyiii-iyar-7",
-      "englishName": "Joseph Gibely, III",
+      "englishName": "Joseph Gibely III",
       "hebrewName": "",
       "hebrewDay": 7,
       "hebrewMonth": "Iyar",
-      "hebrewYearOfDeath": 1990,
-      "dateOfDeath": "",
+      "hebrewYearOfDeath": 5750,
+      "dateOfDeath": "1990-05-02",
       "rememberedBy": "",
       "biography": "",
       "photo": "",
       "source": "CTI Yahrzeit master list (uploaded October 21, 2026)",
       "reviewStatus": "approved",
       "approved": true,
-      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied."
+      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied. 2026-12-17: Rabbi-supplied identity reconciliation supersedes earlier conflicting year/name information. Civil death year 1990 and 7 Iyar confirmed; civil date is calendar-derived (daytime equivalent), not independently documented."
     },
     {
       "id": "yahrzeit-estherscourtis-sivan-5",
@@ -2746,7 +2746,7 @@
       "hebrewName": "",
       "hebrewDay": 12,
       "hebrewMonth": "Tevet",
-      "hebrewYearOfDeath": 1931,
+      "hebrewYearOfDeath": null,
       "dateOfDeath": "",
       "rememberedBy": "",
       "biography": "",
@@ -2754,7 +2754,7 @@
       "source": "CTI Yahrzeit master list (uploaded October 21, 2026)",
       "reviewStatus": "approved",
       "approved": true,
-      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied."
+      "notes": "Name and Hebrew memorial date transcribed from CTI Yahrzeit list; death year and Hebrew name not supplied. 2026-12-17: Rabbi-supplied identity reconciliation supersedes earlier conflicting year/name information. Civil death year 1931 confirmed; 12 Tevet corresponds to either 1931-01-01 (5691) or 1931-12-22 (5692); exact date unresolved."
     },
     {
       "id": "yahrzeit-joshuaeskenazi-shevat-11",
