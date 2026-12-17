@@ -540,6 +540,46 @@
       "navigation_section": null,
       "dependencies": null,
       "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-065",
+      "path": "admin/communications.html",
+      "title": "Communications administration",
+      "visibility": "admin",
+      "purpose": "Communications administration",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-066",
+      "path": "admin/contacts.html",
+      "title": "Contact administration",
+      "visibility": "admin",
+      "purpose": "Contact administration",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-067",
+      "path": "admin/database-management.html",
+      "title": "Private database management",
+      "visibility": "admin",
+      "purpose": "Private database management",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-068",
+      "path": "admin/mailing-reconciliation.html",
+      "title": "Mailing-list reconciliation",
+      "visibility": "admin",
+      "purpose": "Mailing-list reconciliation",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "review-required"
     }
   ]
 }
