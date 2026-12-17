@@ -196,6 +196,31 @@ async function databaseManagement(request,env,respond){
   const c=await cols(),relationships=(await db.prepare('PRAGMA table_info(relationships)').all()).results;
   return respond({ok:true,installed:c.includes('life_status')&&c.includes('death_date'),relationshipColumns:relationships.map(x=>({name:x.name,type:x.type,required:!!x.notnull,primaryKey:!!x.pk})),deliveryEnabled:false});
  }
+ if(action==='person-relationships'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+  const b=request.method==='POST'?await request.json():null,id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Person not found'},404);
+  const read=async()=>(await db.prepare('SELECT r.*,p.display_name AS other_name FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id').bind(id,id,id).all()).results;
+  if(b){const before=await read();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
+   let stmt,old=null,after;
+   if(b.operation==='add'){
+    const other=b.otherId,type=b.type;if(typeof other!=='string'||!/^P[0-9]+$/.test(other)||other===id||!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type))return respond({error:'Invalid relationship'},400);
+    if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(other).first())return respond({error:'Related person not found'},404);
+    const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;
+    const symmetric=['spouse','former_spouse','sibling','other'].includes(canonical);if(symmetric&&a>c)[a,c]=[c,a];
+    if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
+    after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user'};
+    stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status);
+   }else if(b.operation==='review'){
+    old=before.find(r=>r.relationship_id===b.relationshipId);if(!old||!['confirmed_by_user','proposed','rejected'].includes(b.status))return respond({error:'Invalid relationship review'},400);
+    after={...old,status:b.status};stmt=db.prepare('UPDATE relationships SET status=? WHERE relationship_id=? AND status=?').bind(b.status,old.relationship_id,old.status);
+   }else return respond({error:'Unsupported relationship operation'},400);
+   await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'relationship-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)]);
+  }
+  const relationships=await read();return respond({ok:true,relationships,expected:JSON.stringify(relationships)});
+ }
  if(action==='person-edit'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
