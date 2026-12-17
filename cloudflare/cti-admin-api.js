@@ -128,6 +128,18 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(action==='export'&&request.method==='GET'){
+  const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
+  const q=new URL(request.url).searchParams,table=q.get('table');
+  if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:manifest.tables,counts:await counts(),schema,importState:{completedAt:s.completed_at,total:s.total}})}
+  if(!config.tables.includes(table))return respond({error:'Unknown table'},400);
+  const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
+  const info=(await db.prepare('PRAGMA table_info("'+table+'")').all()).results;
+  const columns=info.map(c=>c.name),pk=info.filter(c=>c.pk).sort((a,b)=>a.pk-b.pk).map(c=>'"'+c.name+'"');
+  const order=pk.length?pk.join(','):'rowid';
+  const rows=(await db.prepare('SELECT * FROM "'+table+'" ORDER BY '+order+' LIMIT 20 OFFSET ?').bind(offset).all()).results;
+  return respond({ok:true,table,columns,offset,rows:rows.map(r=>columns.map(c=>r[c])),next:rows.length===20?offset+20:null});
+ }
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  if(Number(request.headers.get('content-length')||0)>300000)return respond({error:'Batch too large'},413);
  const raw=await request.text();if(raw.length>300000)return respond({error:'Batch too large'},413);const b=JSON.parse(raw);
