@@ -183,6 +183,13 @@ async function databaseManagement(request,env,respond){
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
+ if(action==='integrity-diagnostics'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const integrity=(await db.prepare('PRAGMA quick_check').all()).results;
+  const foreignKeys=(await db.prepare('PRAGMA foreign_key_check').all()).results;
+  const schema=(await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND name IN ('persons','contact_methods','relationships','anniversaries','person_associations') ORDER BY name").all()).results;
+  return respond({ok:true,readOnly:true,integrity,foreignKeyViolationCount:foreignKeys.length,schema,deliveryEnabled:false});
+ }
  if(action==='contact-associations'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const exists=async()=>!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_associations'").first();
@@ -324,7 +331,7 @@ async function databaseManagement(request,env,respond){
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
-  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit'].includes(n));const exportTables=[...config.tables,...extras];
+  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations'].includes(n));const exportTables=[...config.tables,...extras];
   if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:[...manifest.tables,...extras.map(name=>({name}))],counts:Object.fromEntries(await Promise.all(exportTables.map(async name=>[name,(await db.prepare('SELECT COUNT(*) AS n FROM "'+name+'"').first()).n]))),schema,importState:{completedAt:s.completed_at,total:s.total}})}
   if(!exportTables.includes(table))return respond({error:'Unknown table'},400);
   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
