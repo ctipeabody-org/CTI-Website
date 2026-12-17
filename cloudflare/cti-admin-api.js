@@ -290,7 +290,7 @@ async function databaseManagement(request,env,respond){
   if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Person not found'},404);
   const read=async()=>(await db.prepare('SELECT r.*,p.display_name AS other_name FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id').bind(id,id,id).all()).results;
   if(b){const before=await read();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
-   let stmt,old=null,after;
+   let stmt,old=null,after;const extra=[];let anniversaryAudit=null;
    if(b.operation==='add'){
     const other=b.otherId,type=b.type;if(typeof other!=='string'||!/^P[0-9]+$/.test(other)||other===id||!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type))return respond({error:'Invalid relationship'},400);
     if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(other).first())return respond({error:'Related person not found'},404);
@@ -299,6 +299,8 @@ async function databaseManagement(request,env,respond){
     if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
     after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user'};
     stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status);
+   }else if(b.operation==='anniversary'){
+    old=before.find(r=>r.relationship_id===b.relationshipId&&r.relationship_type==='spouse');if(!old)return respond({error:'Spouse relationship not found'},404);after=old;stmt=db.prepare('SELECT relationship_id FROM relationships WHERE relationship_id=?').bind(old.relationship_id);
    }else if(b.operation==='remove'){
     old=before.find(r=>r.relationship_id===b.relationshipId);if(!old)return respond({error:'Relationship not found'},404);after=null;stmt=db.prepare('DELETE FROM relationships WHERE relationship_id=?').bind(old.relationship_id);
    }else if(b.operation==='review'){
@@ -310,9 +312,16 @@ async function databaseManagement(request,env,respond){
     const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,c=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
     const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return respond({error:'Relationship would create circular ancestry'},409);if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}
    }
-   await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'relationship-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)]);
+   if(b.anniversary!=null){
+    if(after?.relationship_type!=='spouse'||!['add','anniversary'].includes(b.operation))return respond({error:'Anniversary requires spouse relationship'},400);
+    const {month:m,day:d,year:y}=b.anniversary;if(!Number.isInteger(m)||m<1||m>12||!Number.isInteger(d)||d<1||d>new Date(Date.UTC(y||2000,m,0)).getUTCDate()||!(y===null||Number.isInteger(y)&&y>=1800&&y<=new Date().getFullYear()))return respond({error:'Invalid anniversary date'},400);
+    const a=after.person_id_1,c=after.person_id_2;const matches=(await db.prepare('SELECT * FROM anniversaries WHERE (person_id_1=? AND person_id_2=?) OR (person_id_1=? AND person_id_2=?)').bind(a,c,c,a).all()).results;if(matches.length>1)return respond({error:'Multiple existing anniversaries require reconciliation'},409);const prev=matches[0]||null;if(prev&&b.operation==='add'&&(prev.month!==m||prev.day!==d||(y!==null&&prev.year!==y)))return respond({error:'Existing anniversary differs; create relationship without date and edit existing anniversary'},409);if(b.operation==='anniversary'&&JSON.stringify(prev)!==b.anniversaryExpected)return respond({error:'Anniversary changed; reload'},409);
+    const next={anniversary_id:prev?.anniversary_id||'A-'+crypto.randomUUID(),person_id_1:prev?.person_id_1||a,person_id_2:prev?.person_id_2||c,month:m,day:d,year:y??(b.operation==='add'?prev?.year??null:null),review_status:'confirmed_by_user'};
+    extra.push(prev?db.prepare('UPDATE anniversaries SET month=?,day=?,year=?,review_status=? WHERE anniversary_id=?').bind(m,d,next.year,next.review_status,next.anniversary_id):db.prepare('INSERT INTO anniversaries(anniversary_id,person_id_1,person_id_2,month,day,year,review_status) VALUES(?,?,?,?,?,?,?)').bind(next.anniversary_id,a,c,m,d,next.year,next.review_status));anniversaryAudit=db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'anniversary-save',JSON.stringify(prev),JSON.stringify(next),role);
+   }else if(b.operation==='anniversary')return respond({error:'Anniversary date required'},400);
+   await db.batch([stmt,...extra,...(anniversaryAudit?[anniversaryAudit]:[]),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'relationship-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)]);
   }
-  const relationships=await read();return respond({ok:true,relationships,expected:JSON.stringify(relationships)});
+  const relationships=await read();const anniversaries=(await db.prepare('SELECT * FROM anniversaries WHERE person_id_1=? OR person_id_2=? ORDER BY anniversary_id').bind(id,id).all()).results;return respond({ok:true,relationships,anniversaries,expected:JSON.stringify(relationships)});
  }
  if(['person-create','person-email-add'].includes(action)&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
