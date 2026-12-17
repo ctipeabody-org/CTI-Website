@@ -128,6 +128,20 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(action==='mailing-reconciliation'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage unavailable'},503);
+  const q=new URL(request.url).searchParams,offset=Number(q.get('offset')||0);
+  if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
+  const lists={};for(const key of ['congregation','torah']){const raw=JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]');if(!Array.isArray(raw))return respond({error:'Invalid mailing list format'},409);lists[key]=new Set(raw.filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase()).filter(Boolean))}
+  const info=(await db.prepare('PRAGMA table_info("contact_methods")').all()).results.map(x=>x.name);
+  if(!['person_id','value'].every(x=>info.includes(x)))return respond({error:'Contact schema requires review'},409);
+  const contacts=(await db.prepare("SELECT person_id,value FROM contact_methods WHERE instr(value,'@')>0").all()).results;
+  const byEmail=new Map();for(const c of contacts){const email=String(c.value).trim().toLowerCase();if(!byEmail.has(email))byEmail.set(email,new Set());byEmail.get(email).add(c.person_id)}
+  const emails=[...new Set([...lists.congregation,...lists.torah,...byEmail.keys()])].sort();
+  const rows=await Promise.all(emails.slice(offset,offset+20).map(async email=>({email,personIds:[...(byEmail.get(email)||[])],congregation:lists.congregation.has(email),torah:lists.torah.has(email),suppressed:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+email))})));
+  return respond({ok:true,counts:{congregation:lists.congregation.size,torah:lists.torah.size,contactEmails:byEmail.size,uniqueEmails:emails.length},rows,next:offset+20<emails.length?offset+20:null});
+ }
  if(action==='schema-audit'&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const definitions=(await db.prepare("SELECT name,type,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name").all()).results.filter(x=>config.tables.includes(x.tbl_name));
