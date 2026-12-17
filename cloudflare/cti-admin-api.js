@@ -187,8 +187,13 @@ async function databaseManagement(request,env,respond){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const integrity=(await db.prepare('PRAGMA quick_check').all()).results;
   const foreignKeys=(await db.prepare('PRAGMA foreign_key_check').all()).results;
-  const schema=(await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND name IN ('persons','contact_methods','relationships','anniversaries','person_associations') ORDER BY name").all()).results;
-  return respond({ok:true,readOnly:true,integrity,foreignKeyViolationCount:foreignKeys.length,schema,deliveryEnabled:false});
+  const objects=(await db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all()).results;
+  const schema=objects.filter(x=>x.type==='table');
+  const safe=schema.filter(x=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(x.name));
+  const totals=await db.batch(safe.map(x=>db.prepare('SELECT COUNT(*) AS n FROM "'+x.name+'"')));
+  const tableCounts=Object.fromEntries(safe.map((x,i)=>[x.name,totals[i].results[0].n]));
+  const registered=new Set([...config.tables,'_cti_import','_cti_import_receipts','comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations']);
+  return respond({ok:true,readOnly:true,integrity,foreignKeyViolationCount:foreignKeys.length,schema,objects,tableCounts,unregisteredTables:schema.filter(x=>!registered.has(x.name)).map(x=>x.name),missingOriginalTables:config.tables.filter(n=>!schema.some(x=>x.name===n)),deliveryEnabled:false});
  }
  if(action==='contact-associations'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
