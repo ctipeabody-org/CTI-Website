@@ -181,6 +181,24 @@ async function databaseManagement(request,env,respond){
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
+ if(action==='person-edit'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+  const b=request.method==='POST'?await request.json():null,id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  const cols=(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name);
+  const fields=['display_name','birth_month','birth_day','birth_year'];if(!fields.every(k=>cols.includes(k)))return respond({error:'Person schema requires review'},409);
+  const read=async()=>{const person=await db.prepare('SELECT person_id,display_name,birth_month,birth_day,birth_year FROM persons WHERE person_id=?').bind(id).first();if(!person)return null;const emails=(await db.prepare("SELECT contact_id,value,review_status FROM contact_methods WHERE person_id=? AND lower(method_type)='email' ORDER BY contact_id").bind(id).all()).results;return {person,emails}};
+  const before=await read();if(!before)return respond({error:'Person not found'},404);
+  if(b){if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload before saving'},409);
+   const name=typeof b.name==='string'?b.name.trim():'',m=b.month,d=b.day,y=b.year;
+   if(!name||name.length>200||!(m===null||Number.isInteger(m)&&m>=1&&m<=12)||!(d===null||Number.isInteger(d)&&d>=1&&d<=31)||!(y===null||Number.isInteger(y)&&y>=1800&&y<=new Date().getFullYear())||(m!==null&&d!==null&&d>new Date(Date.UTC(y||2000,m,0)).getUTCDate()))return respond({error:'Invalid name or birthday'},400);
+   if(!Array.isArray(b.emails)||b.emails.length!==before.emails.length)return respond({error:'Only existing email methods can be edited'},400);
+   const updates=[];for(const old of before.emails){const item=b.emails.find(e=>e.contact_id===old.contact_id);if(!item||typeof item.value!=='string'||item.value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.value.trim()))return respond({error:'Invalid email correction'},400);if(item.value.trim()!==old.value)updates.push(db.prepare('UPDATE contact_methods SET value=? WHERE contact_id=? AND person_id=?').bind(item.value.trim(),old.contact_id,id))}
+   await db.batch([db.prepare('UPDATE persons SET display_name=?,birth_month=?,birth_day=?,birth_year=? WHERE person_id=?').bind(name,m,d,y,id),...updates,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'person-edit',JSON.stringify(before),JSON.stringify({name,month:m,day:d,year:y,emails:b.emails}),role)]);
+  }
+  const data=await read();return respond({ok:true,...data,expected:JSON.stringify(data)});
+ }
  if(action==='communications-preview'&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,c.value AS email,c.review_status FROM persons p LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.display_name,p.person_id").all()).results;
