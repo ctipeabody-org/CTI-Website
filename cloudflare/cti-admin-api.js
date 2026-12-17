@@ -141,6 +141,19 @@ async function databaseManagement(request,env,respond){
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
   return respond({ok:true,version:1,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
+ if(action==='communications-person'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_audit' AND type='table'").first();if(!installed)return respond({error:'Install communications schema first'},409);
+  const b=request.method==='POST'?await request.json():null,id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  const read=async()=>{const person=await db.prepare('SELECT person_id,display_name,membership_status FROM persons WHERE person_id=?').bind(id).first();if(!person)return null;const status=await db.prepare('SELECT life_status FROM comm_person_status WHERE person_id=?').bind(id).first();const preferences=(await db.prepare('SELECT category,preference FROM comm_preferences WHERE person_id=?').bind(id).all()).results;return {...person,lifeStatus:status?.life_status||'unknown',preferences:Object.fromEntries(preferences.map(p=>[p.category,p.preference]))}};
+  const before=await read();if(!before)return respond({error:'Person not found'},404);
+  if(b){const categories=['newsletter','torah','service','event','birthday','anniversary','meldatho'];if(!['Current','Former','Future',null].includes(b.membership)||!['unknown','living','deceased'].includes(b.lifeStatus)||!b.preferences||categories.some(k=>!['default','subscribed','unsubscribed'].includes(b.preferences[k])))return respond({error:'Invalid classification or preferences'},400);
+   if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload before saving'},409);
+   await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_person_status(person_id,life_status) VALUES(?,?) ON CONFLICT(person_id) DO UPDATE SET life_status=excluded.life_status,updated_at=CURRENT_TIMESTAMP').bind(id,b.lifeStatus),...categories.map(k=>db.prepare('INSERT INTO comm_preferences(person_id,category,preference) VALUES(?,?,?) ON CONFLICT(person_id,category) DO UPDATE SET preference=excluded.preference,updated_at=CURRENT_TIMESTAMP').bind(id,k,b.preferences[k])),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'communications-edit',JSON.stringify(before),JSON.stringify({membership:b.membership,lifeStatus:b.lifeStatus,preferences:b.preferences}),role)]);
+  }
+  const person=await read();return respond({ok:true,person,expected:JSON.stringify(person)});
+ }
  if(action==='communications-preview'&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,c.value AS email,c.review_status FROM persons p LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.display_name,p.person_id").all()).results;
@@ -185,8 +198,9 @@ async function databaseManagement(request,env,respond){
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
-  if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:manifest.tables,counts:await counts(),schema,importState:{completedAt:s.completed_at,total:s.total}})}
-  if(!config.tables.includes(table))return respond({error:'Unknown table'},400);
+  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit'].includes(n));const exportTables=[...config.tables,...extras];
+  if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:[...manifest.tables,...extras.map(name=>({name}))],counts:Object.fromEntries(await Promise.all(exportTables.map(async name=>[name,(await db.prepare('SELECT COUNT(*) AS n FROM "'+name+'"').first()).n]))),schema,importState:{completedAt:s.completed_at,total:s.total}})}
+  if(!exportTables.includes(table))return respond({error:'Unknown table'},400);
   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
   const info=(await db.prepare('PRAGMA table_info("'+table+'")').all()).results;
   const columns=info.map(c=>c.name),pk=info.filter(c=>c.pk).sort((a,b)=>a.pk-b.pk).map(c=>'"'+c.name+'"');
