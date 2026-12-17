@@ -116,7 +116,54 @@ await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'publishe
 }catch(e){await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'failed',error:e.message,failedAt:new Date().toISOString()}));throw e}}
 async function torahRunQueue(env){if(!env.CTI_TORAH_QUEUE)return;let cursor;do{const page=await env.CTI_TORAH_QUEUE.list({prefix:'reader:',cursor});for(const key of page.keys){const item=await env.CTI_TORAH_QUEUE.get(key.name,'json');if(item?.status==='pending'&&Date.parse(item.releaseAt)<=Date.now())try{await torahRelease(env,item)}catch(e){console.error('Reader release failed',item.recordId,e.message)}}cursor=page.list_complete?undefined:page.cursor}while(cursor)}
 
+
+/* Private database management v1: fixed registry, pinned schema, parameterized initial import. */
+const databaseRegistry={contacts:{binding:'CTI_CONTACTS_DB',schemaHash:'71a5b99f819461d3428546a20be48f5512bc496f950146324396be9d5fc52341',tables:'source_files newsletter_issues newsletter_pages persons households household_members contact_methods relationships anniversaries memorial_links source_facts intake_rows change_log newsletter_blocks newsletter_mentions reconciliation_candidates newsletter_calendar_entries calendar_identity_matches contact_identity_candidates proposed_calendar_matches tiered_calendar_matches newsletter_birthday_evidence person_identity_aliases identity_review_decisions'.split(' ')}};
+const dbDigest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,'0')).join('');
+async function databaseManagement(request,env,respond){
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);
+ const parts=new URL(request.url).pathname.split('/'),config=databaseRegistry[parts[2]],action=parts[3];
+ if(!config||!Object.hasOwn(databaseRegistry,parts[2]))return respond({error:'Unknown database'},404);
+ const db=env[config.binding];if(!db)return respond({error:'Database binding unavailable'},503);
+ const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
+ const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
+ if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ if(Number(request.headers.get('content-length')||0)>300000)return respond({error:'Batch too large'},413);
+ const raw=await request.text();if(raw.length>300000)return respond({error:'Batch too large'},413);const b=JSON.parse(raw);
+ if(action==='initialize'){
+  if(!Array.isArray(b.schema)||await dbDigest(b.schema)!==config.schemaHash)return respond({error:'Unapproved schema'},400);
+  if(!Array.isArray(b.tables)||b.tables.length!==config.tables.length||b.tables.some((t,i)=>t.name!==config.tables[i]||!Number.isSafeInteger(t.count)||t.count<0||!Array.isArray(t.columns)||t.columns.some(c=>typeof c!=='string'||!/^\w+$/.test(c))))return respond({error:'Invalid manifest'},400);
+  if(!Array.isArray(b.hashes)||!b.hashes.length||b.hashes.length>1000||b.hashes.some(h=>typeof h!=='string'||! /^[a-f0-9]{64}$/.test(h)))return respond({error:'Invalid batch manifest'},400);
+  const packageId=await dbDigest([b.tables,b.hashes]);const old=await state();if(old)return old.package_id===packageId?respond({ok:true,next:old.next,complete:!!old.complete}):respond({error:'A different import already exists; no overwrite allowed'},409);
+  const existing=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").all();if(existing.results.length)return respond({error:'Database is not empty'},409);
+  await db.batch([...b.schema.map(s=>db.prepare(s)),db.prepare('CREATE TABLE _cti_import (id INTEGER PRIMARY KEY CHECK(id=1),package_id TEXT NOT NULL,manifest TEXT NOT NULL,next INTEGER NOT NULL,total INTEGER NOT NULL,complete INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,completed_at TEXT)'),db.prepare('CREATE TABLE _cti_import_receipts (batch_no INTEGER PRIMARY KEY, digest TEXT NOT NULL, imported_at TEXT NOT NULL)'),db.prepare('INSERT INTO _cti_import(id,package_id,manifest,next,total,created_at) VALUES(1,?,?,0,?,?)').bind(packageId,JSON.stringify({tables:b.tables,hashes:b.hashes}),b.hashes.length,new Date().toISOString())]);
+  return respond({ok:true,next:0,packageId});
+ }
+ const s=await state();if(!s)return respond({error:'Initialize first'},409);if(s.complete)return respond({error:'Import already finalized'},409);
+ const manifest=JSON.parse(s.manifest);
+ if(action==='batch'){
+  if(!Number.isInteger(b.index)||b.index<0||b.index>=s.total||!b.batch||await dbDigest(b.batch)!==manifest.hashes[b.index])return respond({error:'Batch digest mismatch'},400);
+  if(b.index<s.next)return respond({ok:true,next:s.next});if(b.index!==s.next)return respond({error:'Batch out of sequence'},409);
+  const t=manifest.tables.find(t=>t.name===b.batch.table);const rows=b.batch.rows;
+  if(!t||!Array.isArray(rows)||!rows.length||rows.length>20||rows.some(r=>!Array.isArray(r)||r.length!==t.columns.length||r.some(v=>v!==null&&typeof v!=='string'&&!(typeof v==='number'&&Number.isFinite(v)))))return respond({error:'Invalid rows'},400);
+  const columns=(await db.prepare('PRAGMA table_info("'+t.name+'")').all()).results.map(x=>x.name);
+  if(JSON.stringify(columns)!==JSON.stringify(t.columns))return respond({error:'Column mismatch'},400);
+  const sql='INSERT INTO "'+t.name+'" ('+columns.map(c=>'"'+c+'"').join(',')+') VALUES ('+columns.map(()=>'?').join(',')+')';
+  await db.batch([db.prepare('INSERT INTO _cti_import_receipts VALUES (?,?,?)').bind(b.index,manifest.hashes[b.index],new Date().toISOString()),...rows.map(r=>db.prepare(sql).bind(...r)),db.prepare('UPDATE _cti_import SET next=next+1 WHERE id=1 AND next=?').bind(b.index)]);
+  return respond({ok:true,next:b.index+1});
+ }
+ if(action==='finalize'){
+  if(s.next!==s.total)return respond({error:'Import incomplete'},409);const actual=await counts();
+  if(manifest.tables.some(t=>actual[t.name]!==t.count))return respond({error:'Record counts differ',counts:actual},409);
+  const fk=await db.prepare('PRAGMA foreign_key_check').all();if(fk.results.length)return respond({error:'Foreign key violations'},409);
+  await db.prepare('UPDATE _cti_import SET complete=1,completed_at=? WHERE id=1').bind(new Date().toISOString()).run();return respond({ok:true,complete:true,counts:actual});
+ }
+ return respond({error:'Unknown operation'},404);
+}
+
 export default {async scheduled(event,env,ctx){if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
+if(url.pathname.startsWith('/database/')){try{return await databaseManagement(request,env,respond)}catch{return respond({error:'Database operation failed; check status before retrying'},400)}}
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
 if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const body=await request.json().catch(()=>null);
