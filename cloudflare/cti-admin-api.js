@@ -227,6 +227,7 @@ async function databaseManagement(request,env,respond){
   const read=async()=>await db.prepare('SELECT opted_in,consent_at FROM person_directory_preferences WHERE person_id=?').bind(id).first()||{opted_in:0,consent_at:null};
   const before=await read();
   if(b){
+   if(b.optedIn===true)return respond({error:'Directory enrollment is disabled until directory activation is approved'},409);
    if(typeof b.optedIn!=='boolean'||b.expected!==JSON.stringify(before))return respond({error:'Invalid or stale consent record'},409);
    const after={opted_in:b.optedIn?1:0,consent_at:b.optedIn?new Date().toISOString():null};
    if(before.opted_in!==after.opted_in)await db.batch([db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,after.opted_in,after.consent_at),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'directory-consent',JSON.stringify(before),JSON.stringify(after),role)]);
