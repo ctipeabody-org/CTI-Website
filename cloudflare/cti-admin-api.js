@@ -217,6 +217,11 @@ async function databaseManagement(request,env,respond){
     old=before.find(r=>r.relationship_id===b.relationshipId);if(!old||!['confirmed_by_user','proposed','rejected'].includes(b.status))return respond({error:'Invalid relationship review'},400);
     after={...old,status:b.status};stmt=db.prepare('UPDATE relationships SET status=? WHERE relationship_id=? AND status=?').bind(b.status,old.relationship_id,old.status);
    }else return respond({error:'Unsupported relationship operation'},400);
+   if(after.status==='confirmed_by_user'&&['parent','grandparent'].includes(after.relationship_type)){
+    const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id).all()).results;
+    const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,c=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
+    const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return respond({error:'Relationship would create circular ancestry'},409);if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}
+   }
    await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'relationship-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)]);
   }
   const relationships=await read();return respond({ok:true,relationships,expected:JSON.stringify(relationships)});
