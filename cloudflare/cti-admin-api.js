@@ -307,8 +307,8 @@ async function databaseManagement(request,env,respond){
   const lists={};for(const key of ['congregation','torah']){const raw=JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]');if(!Array.isArray(raw))return respond({error:'Invalid mailing list format'},409);lists[key]=new Set(raw.filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase()).filter(Boolean))}
   const info=(await db.prepare('PRAGMA table_info("contact_methods")').all()).results.map(x=>x.name);
   if(!['person_id','value'].every(x=>info.includes(x)))return respond({error:'Contact schema requires review'},409);
-  const contacts=(await db.prepare("SELECT person_id,value FROM contact_methods WHERE instr(value,'@')>0").all()).results;
-  const byEmail=new Map();for(const c of contacts){const email=String(c.value).trim().toLowerCase();if(!byEmail.has(email))byEmail.set(email,new Set());byEmail.get(email).add(c.person_id)}
+  const contacts=(await db.prepare("SELECT person_id,value FROM contact_methods WHERE lower(method_type)='email' AND person_id IS NOT NULL AND instr(value,'@')>0").all()).results;
+  const byEmail=new Map();for(const c of contacts){const email=String(c.value).trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;if(!byEmail.has(email))byEmail.set(email,new Set());byEmail.get(email).add(c.person_id)}
   const emails=[...new Set([...lists.congregation,...lists.torah,...byEmail.keys()])].sort();
   const rows=await Promise.all(emails.slice(offset,offset+20).map(async email=>({email,personIds:[...(byEmail.get(email)||[])],congregation:lists.congregation.has(email),torah:lists.torah.has(email),suppressed:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+email))})));
   return respond({ok:true,counts:{congregation:lists.congregation.size,torah:lists.torah.size,contactEmails:byEmail.size,uniqueEmails:emails.length},rows,next:offset+20<emails.length?offset+20:null});
