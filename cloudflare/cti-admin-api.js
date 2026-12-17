@@ -178,8 +178,9 @@ async function databaseManagement(request,env,respond){
    if(!addresses.has(email))addresses.set(email,[]);addresses.get(email).push(person);
   }
   for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
+  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
   const all=[...addresses.keys()].sort(),result=[];
-  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),eligible=!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
+  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
@@ -191,7 +192,7 @@ async function databaseManagement(request,env,respond){
   try{objects=(await db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all()).results;inventoryComplete=true}catch{warnings.push('Full schema inventory unavailable');objects=(await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND name IN ('persons','contact_methods','relationships','anniversaries','person_associations') ORDER BY name").all()).results.map(x=>({...x,type:'table'}))}
   const schema=objects.filter(x=>x.type==='table'),tableCounts={},countFailures=[];
   for(const x of schema){if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(x.name)){countFailures.push(x.name);continue}try{const row=await db.prepare('SELECT COUNT(*) AS n FROM "'+x.name+'"').first();tableCounts[x.name]=row.n}catch{countFailures.push(x.name)}}
-  const registered=new Set([...config.tables,'_cti_import','_cti_import_receipts','comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations']);
+  const registered=new Set([...config.tables,'_cti_import','_cti_import_receipts','comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations','email_verification']);
   return respond({ok:true,readOnly:true,integrity,foreignKeyViolationCount:foreignKeys.length,schema,objects,tableCounts,countFailures,inventoryComplete,warnings,unregisteredTables:schema.filter(x=>!registered.has(x.name)).map(x=>x.name),missingOriginalTables:inventoryComplete?config.tables.filter(n=>!schema.some(x=>x.name===n)):null,deliveryEnabled:false});
  }
  if(action==='contact-associations'&&['GET','POST'].includes(request.method)){
@@ -362,13 +363,34 @@ async function databaseManagement(request,env,respond){
   let updated=0;for(let i=0;i<rows.length;i+=25){const group=rows.slice(i,i+25);await db.batch(group.flatMap(p=>[db.prepare("INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT person_id,?,?,?,? FROM persons WHERE person_id=? AND life_status='unknown' AND death_date IS NULL AND person_id NOT IN ('P00040','P00122','P00142','P00166','P00177','P00179','P00229','P00232','P00252')").bind('bulk-confirm-living',JSON.stringify({life_status:p.life_status}),JSON.stringify({life_status:'living'}),role,p.person_id),db.prepare("UPDATE persons SET life_status='living' WHERE person_id=? AND life_status='unknown' AND death_date IS NULL AND person_id NOT IN ('P00040','P00122','P00142','P00166','P00177','P00179','P00229','P00232','P00252')").bind(p.person_id)]));updated+=group.length}
   return respond({ok:true,updated,remaining:(await db.prepare("SELECT COUNT(*) AS n FROM persons WHERE life_status='unknown'").first()).n});
  }
+ if(action==='review-list'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const people=(await db.prepare("SELECT * FROM persons ORDER BY family_name COLLATE NOCASE,given_name COLLATE NOCASE,display_name COLLATE NOCASE,person_id").all()).results;
+  const contacts=(await db.prepare("SELECT contact_id,person_id,method_type,value FROM contact_methods").all()).results;
+  const relationships=(await db.prepare("SELECT relationship_id,person_id_1,person_id_2,relationship_type,status FROM relationships").all()).results;
+  const installed=!!await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first();
+  const verification=installed?(await db.prepare("SELECT email,status FROM email_verification").all()).results:[];
+  return respond({ok:true,people,contacts,relationships,verification,installed});
+ }
+ if(action==='email-verification'&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!['unverified','verified','invalid','temporary_failure'].includes(b.status)||b.confirm!==true||typeof (b.evidence??'')!=='string'||(b.evidence||'').length>30000)return respond({error:'Invalid verification request'},400);
+  const contacts=(await db.prepare("SELECT DISTINCT person_id FROM contact_methods WHERE lower(method_type)='email' AND lower(trim(value))=?").bind(email).all()).results;
+  if(!contacts.length)return respond({error:'Email not found'},404);
+  await db.prepare("CREATE TABLE IF NOT EXISTS email_verification(email TEXT PRIMARY KEY,status TEXT NOT NULL CHECK(status IN ('unverified','verified','invalid','temporary_failure')),updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const old=await db.prepare("SELECT status FROM email_verification WHERE email=?").bind(email).first();
+  if((old?.status||'unverified')!==b.expected)return respond({error:'Verification changed; reload'},409);
+  await db.batch([db.prepare("INSERT INTO email_verification(email,status) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET status=excluded.status,updated_at=CURRENT_TIMESTAMP").bind(email,b.status),...contacts.map(c=>db.prepare("INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)").bind(c.person_id,'email-verification',JSON.stringify({email,status:old?.status||'unverified'}),JSON.stringify({email,status:b.status,evidence:b.evidence||''}),role))]);
+  return respond({ok:true,email,status:b.status});
+ }
  if(action==='person-death'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
-  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['mark','correct','date'].includes(b.operation)||b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
+  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['mark','correct','date','living','unknown'].includes(b.operation)||b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
   const old=await db.prepare('SELECT life_status,death_date FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
   if(JSON.stringify(old)!==b.expected)return respond({error:'Record changed; reload'},409);
-  if((b.operation==='mark')===(old.life_status==='deceased'))return respond({error:'Invalid status transition'},409);
-  const life=b.operation==='correct'?'unknown':'deceased',death=b.operation==='correct'?null:b.deathDate||null;
+  if(!['living','unknown'].includes(b.operation)&&(b.operation==='mark')===(old.life_status==='deceased'))return respond({error:'Invalid status transition'},409);
+  const life=['living','unknown'].includes(b.operation)?b.operation:b.operation==='correct'?(b.lifeStatus==='living'?'living':'unknown'):'deceased',death=life!=='deceased'?null:b.deathDate||null;
   if(death!==null&&(typeof death!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(death)||!Number.isFinite(Date.parse(death))||new Date(death).toISOString().slice(0,10)!==death||death>new Date().toISOString().slice(0,10)))return respond({error:'Invalid death date'},400);
   const after={life_status:life,death_date:death};const statements=[db.prepare('UPDATE persons SET life_status=?,death_date=? WHERE person_id=?').bind(life,death,id),db.prepare('INSERT INTO comm_person_status(person_id,life_status) VALUES(?,?) ON CONFLICT(person_id) DO UPDATE SET life_status=excluded.life_status,updated_at=CURRENT_TIMESTAMP').bind(id,life),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'death-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)];
   if(life==='deceased'&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first())statements.push(db.prepare('UPDATE person_directory_preferences SET opted_in=0,consent_at=NULL WHERE person_id=?').bind(id));
@@ -439,7 +461,7 @@ async function databaseManagement(request,env,respond){
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
-  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations'].includes(n));const exportTables=[...config.tables,...extras];
+  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations','email_verification'].includes(n));const exportTables=[...config.tables,...extras];
   if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:[...manifest.tables,...extras.map(name=>({name}))],counts:Object.fromEntries(await Promise.all(exportTables.map(async name=>[name,(await db.prepare('SELECT COUNT(*) AS n FROM "'+name+'"').first()).n]))),schema,importState:{completedAt:s.completed_at,total:s.total}})}
   if(!exportTables.includes(table))return respond({error:'Unknown table'},400);
   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
