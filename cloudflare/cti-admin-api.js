@@ -183,6 +183,29 @@ async function databaseManagement(request,env,respond){
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
+ if(action==='contact-associations'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const exists=async()=>!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_associations'").first();
+  const b=request.method==='POST'?await request.json():null;
+  if(b?.operation==='install'){
+   if(b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
+   await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS person_associations(person_id TEXT NOT NULL REFERENCES persons(person_id), association TEXT NOT NULL CHECK(association IN ('torah_study','rabbinical_colleague','friend','clergy','staff')), PRIMARY KEY(person_id,association))")]);
+  }
+  if(!await exists())return respond({ok:true,installed:false});
+  const id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(!id)return respond({ok:true,installed:true});
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Invalid person'},400);
+  const read=async()=>(await db.prepare('SELECT association FROM person_associations WHERE person_id=? ORDER BY association').bind(id).all()).results.map(x=>x.association);
+  if(b&&b.operation!=='install'){
+   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+   if(!['add','remove'].includes(b.operation)||!['torah_study','rabbinical_colleague','friend','clergy','staff'].includes(b.association))return respond({error:'Invalid association operation'},400);
+   const before=await read();if(b.expected!==JSON.stringify(before))return respond({error:'Associations changed; reload'},409);
+   const stmt=b.operation==='add'?db.prepare('INSERT INTO person_associations(person_id,association) VALUES(?,?)').bind(id,b.association):db.prepare('DELETE FROM person_associations WHERE person_id=? AND association=?').bind(id,b.association);
+   if((b.operation==='add')===before.includes(b.association))return respond({error:'Association already in requested state'},409);
+   await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'association-'+b.operation,JSON.stringify(before),JSON.stringify({association:b.association,operation:b.operation}),role)]);
+  }
+  const associations=await read();return respond({ok:true,installed:true,associations,expected:JSON.stringify(associations)});
+ }
  if(action==='person-model-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const cols=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name);
