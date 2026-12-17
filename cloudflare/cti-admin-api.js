@@ -128,6 +128,20 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(parts[2]==='contacts'&&['people','person'].includes(action)&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const q=new URL(request.url).searchParams;
+  if(action==='people'){
+   const term=(q.get('q')||'').trim();if(term.length>120)return respond({error:'Search too long'},400);
+   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return respond({error:'Invalid offset'},400);
+   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status FROM persons p WHERE instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(term,term,term,offset).all();
+   return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null});
+  }
+  const id=q.get('id')||'';if(!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  const person=await db.prepare('SELECT * FROM persons WHERE person_id=?').bind(id).first();if(!person)return respond({error:'Person not found'},404);
+  const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
+  return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
+ }
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
