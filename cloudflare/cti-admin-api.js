@@ -217,6 +217,30 @@ async function databaseManagement(request,env,respond){
   }
   const associations=await read();return respond({ok:true,installed:true,associations,expected:JSON.stringify(associations)});
  }
+ if(action==='person-directory'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first();
+  if(!installed)return respond({ok:true,installed:false});
+  const b=request.method==='POST'?await request.json():null,id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Person not found'},404);
+  const read=async()=>await db.prepare('SELECT opted_in,consent_at FROM person_directory_preferences WHERE person_id=?').bind(id).first()||{opted_in:0,consent_at:null};
+  const before=await read();
+  if(b){
+   if(typeof b.optedIn!=='boolean'||b.expected!==JSON.stringify(before))return respond({error:'Invalid or stale consent record'},409);
+   const after={opted_in:b.optedIn?1:0,consent_at:b.optedIn?new Date().toISOString():null};
+   if(before.opted_in!==after.opted_in)await db.batch([db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,after.opted_in,after.consent_at),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'directory-consent',JSON.stringify(before),JSON.stringify(after),role)]);
+  }
+  const data=await read();return respond({ok:true,installed:true,...data,expected:JSON.stringify(data)});
+ }
+ if(action==='person-directory-schema'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);
+   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+   await db.prepare('CREATE TABLE IF NOT EXISTS person_directory_preferences (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), opted_in INTEGER NOT NULL DEFAULT 0 CHECK(opted_in IN (0,1)), consent_at TEXT)').run();
+  }
+  return respond({ok:true,installed:!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first(),deliveryEnabled:false});
+ }
  if(action==='person-title-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const installed=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='title');
