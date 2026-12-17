@@ -4919,6 +4919,45 @@
       "bytes": 574936,
       "git_blob_sha": "2a5e55c9b1b68151b7585e895c4c74ccbfbd809a",
       "status": "retired-personal-repository"
+    },
+    {
+      "id": "CTI-INV-0206",
+      "path": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+      "original_filename": "CTI-010-ORG-1.png",
+      "git_blob_sha": "787d6d9d132935167c1d7f00a0b74670210ea798",
+      "bytes": 372263,
+      "status": "canonical-dependency-review",
+      "canonical_candidate": null,
+      "purpose": "ORG for CTI-010",
+      "asset_family": "historical",
+      "record_id": "CTI-010",
+      "asset_role": "ORG"
+    },
+    {
+      "id": "CTI-INV-0207",
+      "path": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+      "original_filename": "CTI-010-ENH-1.png",
+      "git_blob_sha": "22a96e99bd31318954f5214b41817434a4205636",
+      "bytes": 2879431,
+      "status": "canonical-dependency-review",
+      "canonical_candidate": null,
+      "purpose": "ENH for CTI-010",
+      "asset_family": "historical",
+      "record_id": "CTI-010",
+      "asset_role": "ENH"
+    },
+    {
+      "id": "CTI-INV-0208",
+      "path": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+      "original_filename": "CTI-010-THM-1.png",
+      "git_blob_sha": "bf8134ebf62e3b895dacd11625720968a4954fdc",
+      "bytes": 763747,
+      "status": "canonical-dependency-review",
+      "canonical_candidate": null,
+      "purpose": "THM for CTI-010",
+      "asset_family": "historical",
+      "record_id": "CTI-010",
+      "asset_role": "THM"
     }
   ]
 }

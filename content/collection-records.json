@@ -1154,8 +1154,8 @@
       "citation": "",
       "attribution": "Courtesy of Congregation Tifereth Israel",
       "transcript": "",
-      "indexImage": "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
-      "archiveImage": "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
+      "indexImage": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+      "archiveImage": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
       "pdf": null,
       "sourcePage": null,
       "originalFilenames": [
@@ -1183,13 +1183,31 @@
           "filename": "CTI-010-ORG-1.png",
           "driveId": "1O6YZaxri5FtIA_I0GGTRDDOkBMO6tUIY",
           "url": "https://drive.google.com/file/d/1O6YZaxri5FtIA_I0GGTRDDOkBMO6tUIY/view?usp=drivesdk"
+        },
+        {
+          "type": "ORG",
+          "version": 1,
+          "path": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+          "filename": "CTI-010-ORG-1.png"
+        },
+        {
+          "type": "ENH",
+          "version": 1,
+          "path": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+          "filename": "CTI-010-ENH-1.png"
+        },
+        {
+          "type": "THM",
+          "version": 3,
+          "path": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+          "filename": "CTI-010-THM-3.png"
         }
       ],
-      "originalImage": "CTI-010-ORG-1.png",
+      "originalImage": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
       "originalImageCaption": "Joint Ladies Auxiliary brunch with Temple Emanu-El of Marblehead, April 7, 2024 (event description from existing CTI catalog; not an inscription on the photograph).",
       "originalCaptionCorrections": [],
-      "restoredImage": "CTI-010-ENH-1.png",
-      "thumbnailImage": "assets/heritage/CTI-010/CTI-010-THM-1.png",
+      "restoredImage": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+      "thumbnailImage": "assets/heritage/CTI-010/CTI-010-THM-3.png",
       "preservationStatus": "original-preserved-in-google-drive",
       "imageVersions": [
         {
@@ -1222,6 +1240,29 @@
           "driveId": "1-lnSYB0jVF89T6dTmAMIYeGRPlgyK7Ix",
           "derivedFrom": "CTI-010-ENH-1.png",
           "method": "AI-assisted landscape thumbnail"
+        },
+        {
+          "type": "ORG",
+          "version": 1,
+          "path": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+          "filename": "CTI-010-ORG-1.png",
+          "source": "operator upload 2026-12-17"
+        },
+        {
+          "type": "ENH",
+          "version": 1,
+          "path": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+          "filename": "CTI-010-ENH-1.png",
+          "source": "operator upload 2026-12-17"
+        },
+        {
+          "type": "THM",
+          "version": 3,
+          "path": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+          "filename": "CTI-010-THM-3.png",
+          "source": "operator upload 2026-12-17",
+          "derivedFrom": "assets/heritage/CTI-010/CTI-010-THM-1.png",
+          "method": "standardized thumbnail supplied by operator"
         }
       ],
       "thumbnailSpecification": {
@@ -1235,21 +1276,26 @@
         "dimensionsVerified": false
       },
       "existingImageCandidate": "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
-      "thumbnailStatus": "filename-matched-thumbnail-present-in-google-drive-dimensions-not-independently-verified",
+      "thumbnailStatus": "standardized-thumbnail-uploaded-dimensions-pending-independent-verification",
       "originalStatus": "filename-matched-original-present-in-google-drive-content-not-independently-verified",
       "assetInventory": {
         "sourceFiles": [
-          "CTI-010-ORG-1.png"
+          "assets/heritage/CTI-010/CTI-010-ORG-1.png"
         ],
         "presentationFiles": [
           "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
           "assets/heritage/CTI-010/CTI-010-THM-2.png",
           "CTI-010-ENH-1.png",
-          "assets/heritage/CTI-010/CTI-010-THM-1.png"
+          "assets/heritage/CTI-010/CTI-010-THM-1.png",
+          "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+          "assets/heritage/CTI-010/CTI-010-THM-3.png"
         ],
         "fileReferences": [
           "assets/images/gallery/cti-2024-ladies-auxiliary-temple-emanu-el-brunch.jpg",
-          "assets/heritage/CTI-010/CTI-010-THM-2.png"
+          "assets/heritage/CTI-010/CTI-010-THM-2.png",
+          "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+          "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+          "assets/heritage/CTI-010/CTI-010-THM-3.png"
         ],
         "sourceVerification": "user-provided original uploaded to Drive staging",
         "captionVerification": "existing CTI event identification retained; individual names not verified"
@@ -1269,8 +1315,8 @@
       "editorialStatus": "approved",
       "editorialStatusLabel": "Approved — Photo Collection Complete",
       "editorialApproval": "approved",
-      "publicationStatus": "pending-final-asset-upload",
-      "publicationNotes": "Original, AI-enhanced derivative, and landscape thumbnail saved in Google Drive staging. Publish using approved gallery renderer after final GitHub upload. Do not infer or publish individual identifications from generated name-tag details.",
+      "publicationStatus": "assets-uploaded-render-verification-pending",
+      "publicationNotes": "Original, AI-enhanced derivative, and landscape thumbnail saved in Google Drive staging. Publish using approved gallery renderer after final GitHub upload. Do not infer or publish individual identifications from generated name-tag details.\n2026-12-17: operator uploaded original, enhanced and standardized thumbnail. Earlier derivatives retained; new thumbnail assigned version 3. Rendering verification pending.",
       "galleryMetadata": {
         "event": "Joint Ladies Auxiliary brunch",
         "partnerOrganization": "Temple Emanu-El of Marblehead",
@@ -1279,9 +1325,9 @@
         "imageCount": 1,
         "additionalPhotos": "Not yet located or verified",
         "transcriptionRequired": false,
-        "primaryImage": "CTI-010-ENH-1.png",
-        "thumbnail": "assets/heritage/CTI-010/CTI-010-THM-1.png",
-        "original": "CTI-010-ORG-1.png"
+        "primaryImage": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+        "thumbnail": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+        "original": "assets/heritage/CTI-010/CTI-010-ORG-1.png"
       },
       "driveImageInventory": [
         {
