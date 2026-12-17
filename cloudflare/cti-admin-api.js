@@ -336,6 +336,14 @@ async function databaseManagement(request,env,respond){
   await db.batch([insert,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(values.person_id,action,null,JSON.stringify(values),role)]);
   return respond({ok:true,personId:values.person_id});
  }
+ if(action==='person-membership'&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['Current','Former','Future',null].includes(b.membership))return respond({error:'Invalid membership'},400);
+  const old=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
+  if(old.membership_status!==b.expected)return respond({error:'Record changed; reload'},409);
+  await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'membership-edit',JSON.stringify(old),JSON.stringify({membership_status:b.membership}),role)]);
+  return respond({ok:true});
+ }
  if(action==='person-death'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['mark','correct','date'].includes(b.operation)||b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
@@ -400,8 +408,9 @@ async function databaseManagement(request,env,respond){
   if(action==='people'){
    const term=(q.get('q')||'').trim();if(term.length>120)return respond({error:'Search too long'},400);
    const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return respond({error:'Invalid offset'},400);
+   const membership=q.get('membership')||'members';if(!['members','associates','all'].includes(membership))return respond({error:'Invalid membership filter'},400);
    const filter=q.get('life')||'living';if(!['living','deceased','all'].includes(filter))return respond({error:'Invalid life filter'},400);
-   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status FROM persons p WHERE (?='all' OR (?='living' AND p.life_status<>'deceased') OR (?='deceased' AND p.life_status='deceased')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0)) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(filter,filter,filter,term,term,term,offset).all();
+   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status FROM persons p WHERE (?='all' OR (?='living' AND p.life_status<>'deceased') OR (?='deceased' AND p.life_status='deceased')) AND (?='all' OR (?='members' AND p.membership_status='Current') OR (?='associates' AND COALESCE(p.membership_status,'')<>'Current')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0)) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(filter,filter,filter,membership,membership,membership,term,term,term,offset).all();
    return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null});
   }
   const id=q.get('id')||'';if(!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
