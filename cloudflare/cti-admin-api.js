@@ -261,6 +261,27 @@ async function databaseManagement(request,env,respond){
   const c=await cols(),relationships=(await db.prepare('PRAGMA table_info(relationships)').all()).results;
   return respond({ok:true,installed:c.includes('life_status')&&c.includes('death_date'),relationshipColumns:relationships.map(x=>({name:x.name,type:x.type,required:!!x.notnull,primaryKey:!!x.pk})),deliveryEnabled:false});
  }
+ if(action==='person-contact-methods'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+  const b=request.method==='POST'?await request.json():null,id=b?.personId||new URL(request.url).searchParams.get('id');
+  if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Invalid person'},400);
+  const read=async()=>(await db.prepare('SELECT * FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results;
+  if(b){const rows=await read();if(b.expected!==JSON.stringify(rows))return respond({error:'Contacts changed; reload'},409);
+   const old=rows.find(x=>x.contact_id===b.contactId)||null;let stmt,after=null;
+   if(b.operation==='remove'){if(!old)return respond({error:'Contact not found'},404);stmt=db.prepare('DELETE FROM contact_methods WHERE contact_id=? AND person_id=?').bind(old.contact_id,id);}
+   else if(['add','edit'].includes(b.operation)){
+    if(b.operation==='edit'&&!old)return respond({error:'Contact not found'},404);
+    const type=old?.method_type||b.type,value=typeof b.value==='string'?b.value.trim():'';
+    if(!['email','phone','telephone'].includes(type)||!value||value.length>254||(type==='email'?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value):!/^\+?[0-9().\s-]{7,40}$/.test(value)))return respond({error:'Invalid contact method'},400);
+    const normalized=type==='email'?value.toLowerCase():value.replace(/[^0-9+]/g,'');
+    if(rows.some(x=>x.contact_id!==old?.contact_id&&x.method_type===type&&(x.normalized_value===normalized||x.value===value)))return respond({error:'Duplicate contact method'},409);
+    after={...old,contact_id:old?.contact_id||'C-'+crypto.randomUUID(),person_id:id,method_type:type,value,normalized_value:normalized,review_status:'confirmed_by_user'};
+    stmt=old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE contact_id=? AND person_id=?').bind(value,normalized,after.review_status,old.contact_id,id):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(after.contact_id,id,type,value,normalized,after.review_status);
+   }else return respond({error:'Unsupported operation'},400);
+   await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'contact-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)]);
+  }const contacts=await read();return respond({ok:true,contacts,expected:JSON.stringify(contacts)});
+ }
  if(action==='person-relationships'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
@@ -278,11 +299,13 @@ async function databaseManagement(request,env,respond){
     if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
     after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user'};
     stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status);
+   }else if(b.operation==='remove'){
+    old=before.find(r=>r.relationship_id===b.relationshipId);if(!old)return respond({error:'Relationship not found'},404);after=null;stmt=db.prepare('DELETE FROM relationships WHERE relationship_id=?').bind(old.relationship_id);
    }else if(b.operation==='review'){
     old=before.find(r=>r.relationship_id===b.relationshipId);if(!old||!['confirmed_by_user','proposed','rejected'].includes(b.status))return respond({error:'Invalid relationship review'},400);
     after={...old,status:b.status};stmt=db.prepare('UPDATE relationships SET status=? WHERE relationship_id=? AND status=?').bind(b.status,old.relationship_id,old.status);
    }else return respond({error:'Unsupported relationship operation'},400);
-   if(after.status==='confirmed_by_user'&&['parent','grandparent'].includes(after.relationship_type)){
+   if(after?.status==='confirmed_by_user'&&['parent','grandparent'].includes(after.relationship_type)){
     const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id).all()).results;
     const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,c=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
     const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return respond({error:'Relationship would create circular ancestry'},409);if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}
