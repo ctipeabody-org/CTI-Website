@@ -128,6 +128,12 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(action==='schema-audit'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const definitions=(await db.prepare("SELECT name,type,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name").all()).results.filter(x=>config.tables.includes(x.tbl_name));
+  const fk=await db.batch(config.tables.map(t=>db.prepare('PRAGMA foreign_key_list("'+t+'")')));
+  return respond({ok:true,database:parts[2],definitions,foreignKeys:Object.fromEntries(config.tables.map((t,i)=>[t,fk[i].results])),counts:await counts()});
+ }
  if(parts[2]==='contacts'&&['people','person'].includes(action)&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams;
