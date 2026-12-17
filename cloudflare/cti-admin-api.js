@@ -221,6 +221,19 @@ async function databaseManagement(request,env,respond){
   }
   const relationships=await read();return respond({ok:true,relationships,expected:JSON.stringify(relationships)});
  }
+ if(['person-create','person-email-add'].includes(action)&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
+  const b=await request.json(),table=action==='person-create'?'persons':'contact_methods';
+  const info=(await db.prepare('PRAGMA table_info('+table+')').all()).results;
+  const values=action==='person-create'?{person_id:'P'+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>String(x).padStart(3,'0')).join(''),display_name:typeof b.name==='string'?b.name.trim():'',identity_status:'confirmed_by_user',life_status:'unknown'}:{contact_id:'C-'+crypto.randomUUID(),person_id:b.personId,method_type:'email',value:typeof b.email==='string'?b.email.trim():'',review_status:'confirmed_by_user'};
+  if(action==='person-create'){if(!values.display_name||values.display_name.length>200)return respond({error:'Invalid name'},400);const matches=(await db.prepare('SELECT person_id,display_name FROM persons WHERE lower(trim(display_name))=lower(?)').bind(values.display_name).all()).results;if(matches.length&&b.confirmDuplicate!==true)return respond({error:'Matching name exists; review directory before creating'},409)}
+  else{if(typeof b.personId!=='string'||!/^P[0-9]+$/.test(b.personId)||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(b.personId).first())return respond({error:'Invalid person'},400);if(values.value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.value))return respond({error:'Invalid email'},400);if(await db.prepare("SELECT contact_id FROM contact_methods WHERE person_id=? AND lower(method_type)='email' AND lower(trim(value))=lower(?)").bind(b.personId,values.value).first())return respond({error:'Email already exists for this person'},409)}
+  const keys=Object.keys(values);if(!keys.every(k=>info.some(c=>c.name===k))||info.some(c=>c.notnull&&c.dflt_value===null&&!keys.includes(c.name)))return respond({error:'Existing schema requires explicit field mapping before creation'},409);
+  const insert=db.prepare('INSERT INTO '+table+' ('+keys.join(',')+') VALUES ('+keys.map(()=>'?').join(',')+')').bind(...keys.map(k=>values[k]));
+  await db.batch([insert,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(values.person_id,action,null,JSON.stringify(values),role)]);
+  return respond({ok:true,personId:values.person_id});
+ }
  if(action==='person-edit'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
