@@ -128,6 +128,19 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(action==='communications-schema'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const definitions=[
+   "CREATE TABLE IF NOT EXISTS comm_person_status (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), life_status TEXT NOT NULL DEFAULT 'unknown' CHECK(life_status IN ('unknown','living','deceased')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+   "CREATE TABLE IF NOT EXISTS comm_preferences (person_id TEXT NOT NULL REFERENCES persons(person_id), category TEXT NOT NULL CHECK(category IN ('newsletter','torah','service','event','birthday','anniversary','meldatho')), preference TEXT NOT NULL CHECK(preference IN ('default','subscribed','unsubscribed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(person_id,category))",
+   "CREATE TABLE IF NOT EXISTS comm_delivery_history (delivery_id TEXT PRIMARY KEY, category TEXT NOT NULL, recipient TEXT NOT NULL, occurrence_key TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','sent','failed','uncertain')), provider_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(category,recipient,occurrence_key))",
+   "CREATE TABLE IF NOT EXISTS comm_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, person_id TEXT REFERENCES persons(person_id), action TEXT NOT NULL, before_json TEXT, after_json TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+  ];
+  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_audit'];
+  if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);await db.batch(definitions.map(sql=>db.prepare(sql)))}
+  const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
+  return respond({ok:true,version:1,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
+ }
  if(action==='communications-preview'&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,c.value AS email,c.review_status FROM persons p LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.display_name,p.person_id").all()).results;
