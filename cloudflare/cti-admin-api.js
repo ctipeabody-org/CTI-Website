@@ -128,6 +128,13 @@ async function databaseManagement(request,env,respond){
  const state=async()=>{const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_cti_import'").first();return exists?await db.prepare('SELECT * FROM _cti_import WHERE id=1').first():null};
  const counts=async()=>{const results=await db.batch(config.tables.map(t=>db.prepare('SELECT COUNT(*) AS n FROM "'+t+'"')));return Object.fromEntries(config.tables.map((t,i)=>[t,results[i].results[0].n]))};
  if(action==='status'&&request.method==='GET'){const s=await state();return respond({ok:true,initialized:!!s,complete:!!s?.complete,next:s?.next||0,total:s?.total||0,packageId:s?.package_id||null,counts:s?await counts():null})}
+ if(action==='communications-preview'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,c.value AS email,c.review_status FROM persons p LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.display_name,p.person_id").all()).results;
+  const people=new Map(),addresses=new Map();
+  for(const r of rows){if(!people.has(r.person_id))people.set(r.person_id,{personId:r.person_id,name:r.display_name,membership:r.membership_status,emails:[]});const email=String(r.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;people.get(r.person_id).emails.push(email);if(!addresses.has(email))addresses.set(email,new Set());addresses.get(email).add(r.person_id)}
+  return respond({ok:true,previewOnly:true,people:[...people.values()],counts:{people:people.size,withEmail:[...people.values()].filter(p=>p.emails.length).length,unclassified:[...people.values()].filter(p=>!p.membership).length,current:[...people.values()].filter(p=>p.membership==='Current').length,uniqueEmails:addresses.size,sharedEmails:[...addresses.values()].filter(x=>x.size>1).length},deliveryEnabled:false});
+ }
  if(action==='mailing-reconciliation'&&request.method==='GET'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage unavailable'},503);
