@@ -426,5 +426,22 @@
       "type": "THM",
       "number": 1
     }
+  ],
+  "CTI-010": [
+    {
+      "path": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+      "type": "ORG",
+      "number": 1
+    },
+    {
+      "path": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+      "type": "ENH",
+      "number": 1
+    },
+    {
+      "path": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+      "type": "THM",
+      "number": 3
+    }
   ]
 }
