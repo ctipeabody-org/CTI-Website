@@ -232,7 +232,7 @@ async function databaseManagement(request,env,respond){
    const after={opted_in:b.optedIn?1:0,consent_at:b.optedIn?new Date().toISOString():null};
    if(before.opted_in!==after.opted_in)await db.batch([db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,after.opted_in,after.consent_at),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'directory-consent',JSON.stringify(before),JSON.stringify(after),role)]);
   }
-  const data=await read();return respond({ok:true,installed:true,...data,expected:JSON.stringify(data)});
+  const data=await read();const person=await db.prepare('SELECT life_status FROM persons WHERE person_id=?').bind(id).first();return respond({ok:true,installed:true,...data,directoryEligible:person.life_status!=='deceased',expected:JSON.stringify(data)});
  }
  if(action==='person-directory-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
@@ -336,6 +336,18 @@ async function databaseManagement(request,env,respond){
   await db.batch([insert,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(values.person_id,action,null,JSON.stringify(values),role)]);
   return respond({ok:true,personId:values.person_id});
  }
+ if(action==='person-death'&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['mark','correct','date'].includes(b.operation)||b.confirm!==true)return respond({error:'Explicit confirmation required'},400);
+  const old=await db.prepare('SELECT life_status,death_date FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
+  if(JSON.stringify(old)!==b.expected)return respond({error:'Record changed; reload'},409);
+  if((b.operation==='mark')===(old.life_status==='deceased'))return respond({error:'Invalid status transition'},409);
+  const life=b.operation==='correct'?'unknown':'deceased',death=b.operation==='correct'?null:b.deathDate||null;
+  if(death!==null&&(typeof death!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(death)||!Number.isFinite(Date.parse(death))||new Date(death).toISOString().slice(0,10)!==death||death>new Date().toISOString().slice(0,10)))return respond({error:'Invalid death date'},400);
+  const after={life_status:life,death_date:death};const statements=[db.prepare('UPDATE persons SET life_status=?,death_date=? WHERE person_id=?').bind(life,death,id),db.prepare('INSERT INTO comm_person_status(person_id,life_status) VALUES(?,?) ON CONFLICT(person_id) DO UPDATE SET life_status=excluded.life_status,updated_at=CURRENT_TIMESTAMP').bind(id,life),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'death-'+b.operation,JSON.stringify(old),JSON.stringify(after),role)];
+  if(life==='deceased'&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first())statements.push(db.prepare('UPDATE person_directory_preferences SET opted_in=0,consent_at=NULL WHERE person_id=?').bind(id));
+  await db.batch(statements);return respond({ok:true,...after});
+ }
  if(action==='person-edit'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
@@ -349,7 +361,7 @@ async function databaseManagement(request,env,respond){
    const name=typeof b.name==='string'?b.name.trim():'',m=b.month,d=b.day,y=b.year;
    if(!name||name.length>200||!(m===null||Number.isInteger(m)&&m>=1&&m<=12)||!(d===null||Number.isInteger(d)&&d>=1&&d<=31)||!(y===null||Number.isInteger(y)&&y>=1800&&y<=new Date().getFullYear())||(m!==null&&d!==null&&d>new Date(Date.UTC(y||2000,m,0)).getUTCDate()))return respond({error:'Invalid name or birthday'},400);
    if(!Array.isArray(b.emails)||b.emails.length!==before.emails.length)return respond({error:'Only existing email methods can be edited'},400);
-   const life=b.lifeStatus,death=b.deathDate||null;if(!['unknown','living','deceased'].includes(life)||(death!==null&&(life!=='deceased'||typeof death!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(death)||!Number.isFinite(Date.parse(death))||new Date(death).toISOString().slice(0,10)!==death||death>new Date().toISOString().slice(0,10))))return respond({error:'Invalid life status or death date'},400);const updates=[];for(const old of before.emails){const item=b.emails.find(e=>e.contact_id===old.contact_id);if(!item||typeof item.value!=='string'||item.value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.value.trim()))return respond({error:'Invalid email correction'},400);if(item.value.trim()!==old.value)updates.push(db.prepare('UPDATE contact_methods SET value=?,normalized_value=? WHERE contact_id=? AND person_id=?').bind(item.value.trim(),item.value.trim().toLowerCase(),old.contact_id,id))}
+   const life=before.person.life_status,death=before.person.death_date||null;if((b.lifeStatus!==undefined&&b.lifeStatus!==life)||(b.deathDate!==undefined&&(b.deathDate||null)!==death))return respond({error:'Use dedicated deceased action'},409);if(!['unknown','living','deceased'].includes(life)||(death!==null&&(life!=='deceased'||typeof death!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(death)||!Number.isFinite(Date.parse(death))||new Date(death).toISOString().slice(0,10)!==death||death>new Date().toISOString().slice(0,10))))return respond({error:'Invalid life status or death date'},400);const updates=[];for(const old of before.emails){const item=b.emails.find(e=>e.contact_id===old.contact_id);if(!item||typeof item.value!=='string'||item.value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.value.trim()))return respond({error:'Invalid email correction'},400);if(item.value.trim()!==old.value)updates.push(db.prepare('UPDATE contact_methods SET value=?,normalized_value=? WHERE contact_id=? AND person_id=?').bind(item.value.trim(),item.value.trim().toLowerCase(),old.contact_id,id))}
    const nameParts=[];for(const key of ['given_name','family_name',...(cols.includes('title')?['title']:[])]){if(!Object.hasOwn(b,key))continue;const value=b[key];if(typeof value!=='string'||value.trim().length>100)return respond({error:'Invalid structured name'},400);nameParts.push(db.prepare('UPDATE persons SET '+key+'=? WHERE person_id=?').bind(value.trim()||null,id))}
    await db.batch([db.prepare('UPDATE persons SET display_name=?,birth_month=?,birth_day=?,birth_year=?,life_status=?,death_date=? WHERE person_id=?').bind(name,m,d,y,life,death,id),...updates,...nameParts,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'person-edit',JSON.stringify(before),JSON.stringify({name,title:cols.includes('title')?(b.title??before.person.title):undefined,given_name:b.given_name??before.person.given_name,family_name:b.family_name??before.person.family_name,month:m,day:d,year:y,lifeStatus:life,deathDate:death,emails:b.emails}),role)]);
   }
@@ -388,7 +400,8 @@ async function databaseManagement(request,env,respond){
   if(action==='people'){
    const term=(q.get('q')||'').trim();if(term.length>120)return respond({error:'Search too long'},400);
    const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return respond({error:'Invalid offset'},400);
-   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status FROM persons p WHERE instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(term,term,term,offset).all();
+   const filter=q.get('life')||'living';if(!['living','deceased','all'].includes(filter))return respond({error:'Invalid life filter'},400);
+   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status FROM persons p WHERE (?='all' OR (?='living' AND p.life_status<>'deceased') OR (?='deceased' AND p.life_status='deceased')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0)) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(filter,filter,filter,term,term,term,offset).all();
    return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null});
   }
   const id=q.get('id')||'';if(!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
