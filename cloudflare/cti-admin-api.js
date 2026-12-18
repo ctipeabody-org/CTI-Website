@@ -596,6 +596,22 @@ if(url.pathname==='/email-templates'){
  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email template '+id);
  return respond({ok:true});
 }
+if(url.pathname==='/settings/automatic-communications'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);
+ const key='communications:automatic',ids=['birthday','anniversary','meldatho'];
+ const stored=await env.CTI_PRIVATE_SETTINGS.get(key,'json');
+ const settings=Object.fromEntries(ids.map(id=>[id,stored?.[id]===true]));
+ if(request.method==='GET')return respond({settings,deliveryEnabled:false,activationAvailable:false});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const body=await request.json().catch(()=>null);
+ if(!body||!ids.includes(body.id)||body.enabled!==false)return respond({error:'Activation is locked until delivery verification is complete'},400);
+ settings[body.id]=false;
+ await env.CTI_PRIVATE_SETTINGS.put(key,JSON.stringify({...settings,updatedAt:new Date().toISOString(),updatedBy:role}));
+ return respond({settings,deliveryEnabled:false,activationAvailable:false});
+}
 if(url.pathname==='/settings/congregation/zoom'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
