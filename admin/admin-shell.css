@@ -52,3 +52,13 @@ body:has(.cti-admin-header) main>p:first-child:has(a[href='index.html']):not(:ha
 #admin-content>h1{font-size:36px;margin-top:10px}
 @media(max-width:700px){#admin-content{grid-template-columns:1fr}.cti-admin-branding img{width:70px;height:50px}.cti-admin-brand strong{font-size:20px}}
 @media(max-width:600px){.cti-admin-brand{padding:12px}.cti-admin-nav a,.cti-admin-nav .cti-nav-disabled{padding:9px}.cti-admin-subnav{padding:8px}}
+
+/* Opt-in common module layout and controls. */
+.cti-module{margin:0;background:var(--site-background,#fffdf8);color:var(--ink,#1f2a2a);font:15px var(--font-body,Inter,system-ui,sans-serif)}
+.cti-module [hidden]{display:none!important}
+.cti-module main{max-width:var(--module-width,1100px);margin:24px auto;padding:20px;box-sizing:border-box}
+.cti-module main section{background:var(--site-card-background,#fff);border:1px solid var(--line,#ded8cc);border-radius:10px;padding:20px;margin:16px 0}
+.cti-module main :is(input,select,textarea,button){font:inherit;color:inherit;border:1px solid var(--line,#ded8cc);border-radius:6px;padding:8px;max-width:100%;box-sizing:border-box;background:var(--site-card-background,#fff)}
+.cti-module main button{cursor:pointer;font-weight:600}.cti-module main button:hover:not(:disabled){background:var(--site-background-alt,#f7f3eb)}
+.cti-module main table{width:100%;border-collapse:collapse}.cti-module main :is(td,th){text-align:left;padding:8px;border-bottom:1px solid var(--line,#ded8cc);vertical-align:top}
+@media(max-width:700px){.cti-module main{padding:12px;margin:0 auto}.cti-module main section{padding:12px}}
