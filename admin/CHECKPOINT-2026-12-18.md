@@ -55,3 +55,6 @@ Persons navigation now contains only Person Browser (existing contacts.html). Me
 
 
 Navigation refinement approved with permissions unchanged: Archives nested under Items as Archive Browser; Directory read-only preview (enrollment disabled, no records displayed); all existing personal/contact/consent editing moved into Person Browser alongside membership/relationships. Household Browser deferred. No backend permission changes, data changes or historical migration. Syntax checks passed, browser deployment not verified. Directory remains closed until approved enrollment and consent-filtered read-only listing are implemented.
+
+
+Communications/template completion pass: confirmed existing email.html modal markup and handler present; updated preview-first instructions and editor cache version. Email Templates now uses shared modal, text preview, explicit name/subject validation and public-content confirmation reset after editing. Shared modal guards duplicate saves and restores focus. Syntax checks passed. Template preview is text-only, not yet common letterhead renderer; Word/Markdown import, automatic templates/switches, browser/integration testing remain pending. No delivery, permission or database changes.
