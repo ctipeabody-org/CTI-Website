@@ -81,3 +81,6 @@ Archives and Items created/uploaded by an administrator explicitly authorized to
 
 ### Uploader provenance
 Every Item and Archive must have an Uploader field linked to the submitting/creating Person's permanent ID, populated from authenticated identity and preserved across edits/approval. Record creation timestamp, approving person/time/method, and modification audit metadata. Distinguish uploader from historical source, donor/acknowledgment and photographer/author. Legacy unknown uploader remains unknown; do not fabricate attribution. Implementation deferred.
+
+### Mandatory Uploader–Person relationship
+Every new Item and Archive uploader must be an existing Person in the Persons Database, referenced by permanent Person ID, not free text or account username. Authenticated account must resolve to a valid Person before creation/upload; membership is not required. Enforce referential integrity. Legacy unidentified uploader attribution is an unresolved migration exception, not grounds to invent a Person. Implementation deferred.
