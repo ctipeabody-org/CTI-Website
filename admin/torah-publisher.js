@@ -54,7 +54,7 @@ function updatePreviews(mode, draft){
  content.style.cssText='text-align:left;font:17px/1.75 Georgia,serif;color:#244642';
  article.querySelector('footer').style.cssText='border-top:1px solid #d8c8a8;padding-top:20px;margin-top:24px;font-size:13px';
  for(const link of article.querySelectorAll('a.link'))link.style.cssText='display:inline-block;background:#174a66;color:white;text-decoration:none;padding:13px 24px;border-radius:4px';
- const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+article.outerHTML+'</body></html>';
+ const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
  if(mode==='email')return email;
  currentEmailHtml=email;
  $('readerPreview').srcdoc=reader;$('emailPreview').srcdoc=email;
