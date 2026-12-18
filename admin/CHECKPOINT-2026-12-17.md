@@ -84,3 +84,6 @@ Every Item and Archive must have an Uploader field linked to the submitting/crea
 
 ### Mandatory Uploader–Person relationship
 Every new Item and Archive uploader must be an existing Person in the Persons Database, referenced by permanent Person ID, not free text or account username. Authenticated account must resolve to a valid Person before creation/upload; membership is not required. Enforce referential integrity. Legacy unidentified uploader attribution is an unresolved migration exception, not grounds to invent a Person. Implementation deferred.
+
+### Existing image uploader migration rule
+User confirms all existing images were uploaded by Phillip Blue. During future migration assign their Item uploader to Phillip Blue's verified permanent Person ID in Persons Database. Original/enhanced/thumbnail assets inherit Item uploader attribution; preserve historical sources, creators, donors and acknowledgments independently. This instruction covers existing images, not automatically all existing Archive or non-image records. Implementation deferred.
