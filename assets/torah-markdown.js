@@ -2,12 +2,11 @@
 (function(root){'use strict';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function inline(value){
- let s=esc(value);
- s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
- s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_\n]+)__/g,'<strong>$1</strong>');
- s=s.replace(/\*([^*\n]+)\*/g,'<em>$1</em>').replace(/_([^_\n]+)_/g,'<em>$1</em>');
- s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
- return s;
+ const source=String(value);
+ const pattern=/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_|`([^`\n]+)`/g;
+ let out='',last=0;
+ for(const m of source.matchAll(pattern)){out+=esc(source.slice(last,m.index));if(m[1]!==undefined)out+='<a href="'+esc(m[2])+'" target="_blank" rel="noopener noreferrer">'+esc(m[1])+'</a>';else if(m[3]!==undefined||m[4]!==undefined)out+='<strong>'+esc(m[3]??m[4])+'</strong>';else if(m[5]!==undefined||m[6]!==undefined)out+='<em>'+esc(m[5]??m[6])+'</em>';else out+='<code>'+esc(m[7])+'</code>';last=m.index+m[0].length}
+ return out+esc(source.slice(last));
 }
 function render(source){
  const lines=String(source||'').replace(/\r\n?/g,'\n').split('\n');let out=[],i=0;
