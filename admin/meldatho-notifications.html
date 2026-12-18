@@ -3,8 +3,8 @@
 <title>CTI Meldatho Notification Administration</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#193444;background:#f5f7f8}body{margin:0}main{max-width:1100px;margin:32px auto;padding:20px}h1{margin-bottom:8px}h2{font-size:1.3rem}p{line-height:1.5}.panel{background:#fff;border:1px solid #d9e0e4;border-radius:12px;padding:22px;margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.stat{background:#eaf1f4;padding:16px;border-radius:9px}.stat strong{display:block;font-size:2rem}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:left;border-bottom:1px solid #e4e8ea}th{background:#f1f5f6}section{overflow-x:auto}input,button{font:inherit;padding:10px}input{max-width:350px;width:100%;box-sizing:border-box}button{background:#174a66;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}a{color:#145674}small{color:#52636d}#status{font-weight:600}details{margin-top:16px}summary{cursor:pointer;font-weight:600}
-</style><link rel="stylesheet" href="admin-shell.css?v=3"></head>
-<body><main id="content" hidden>
+</style><link rel="stylesheet" href="admin-shell.css?v=8"><style>body.cti-module{--module-width:1100px}.cti-module main .stat{background:var(--site-background-alt,#f7f3eb)}.cti-module main .panel>section{border:0;padding:0;margin:0;background:transparent}</style></head>
+<body class="cti-module"><main id="content" hidden>
 <p><a href="index.html">← Back to Administration</a></p>
 <h1>Meldatho Notification Administration</h1>
 <p>Review confirmed subscriptions, upcoming Hebrew anniversaries, and reminder activity. Subscriber information is private and available only to administrators.</p>
@@ -24,4 +24,4 @@ function fill(id,items,columns){const body=el(id);body.replaceChildren();if(!ite
 async function refresh(){el('status').textContent='Loading…';try{const d=await CTIAuth.api('/meldathos/reminder-dashboard');el('subscriber-count').textContent=d.subscriberCount;el('memorial-count').textContent=d.memorials.length;el('delivery-count').textContent=d.historyCount;fill('upcoming',d.upcoming.map(x=>[x.date,x.hebrewDate,x.name,x.subscriberCount,x.reminderDate]),5);fill('memorials',d.memorials.map(x=>[x.name,x.hebrewDay+' '+x.hebrewMonth,x.subscriberCount]),3);fill('history',d.history.map(x=>[x.sentAt,x.date,x.memorialCount]),3);fill('subscribers',d.subscribers.map(x=>[x.name,x.email,x.memorialCount,x.confirmedAt]),4);el('status').textContent='Updated '+new Date().toLocaleString()}catch(e){el('status').textContent='Unable to load: '+e.message}}
 CTIAuth.requireRole(true).then(()=>{el('content').hidden=false;refresh()}).catch(()=>{});
 el('test-form').addEventListener('submit',async e=>{e.preventDefault();const b=el('send-test');b.disabled=true;el('test-status').textContent='Sending…';try{await CTIAuth.api('/meldathos/reminder-test',{email:el('test-email').value.trim()});el('test-status').textContent='Test email accepted by Resend. Check your inbox and Resend logs.'}catch(err){el('test-status').textContent='Test failed: '+err.message}finally{b.disabled=false}});
-</script><script src="admin-shell.js?v=3"></script></body></html>
+</script><script src="admin-shell.js?v=8"></script></body></html>
