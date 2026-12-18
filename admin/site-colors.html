@@ -6,7 +6,7 @@
  .preview{font-family:var(--font-body,system-ui,sans-serif)}.preview h2,.preview h3{font-family:var(--font-heading,Georgia,serif)}.controls select{max-width:100%;min-width:0;padding:8px}.controls label{flex-wrap:wrap}button:disabled{opacity:.45;cursor:not-allowed}
 .preview header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.preview-nav{display:flex;gap:16px;flex-wrap:wrap;font-size:.9rem;font-weight:500}.preview-hebrew{font-family:var(--font-hebrew,"Noto Serif Hebrew",serif);font-size:1.5rem;line-height:1.9;unicode-bidi:isolate;text-align:right}.preview-button{font-family:var(--font-body,system-ui,sans-serif);background:var(--primary);color:white;border-radius:7px}.preview .sample p:not(.preview-hebrew){font-family:var(--font-body,system-ui,sans-serif)}@media(max-width:600px){main{padding:12px;margin:12px auto}.panel{padding:16px}.preview header,.hero,.sample,.preview footer{padding:16px}}
 .adjust-subheading{font-size:1rem;margin:20px 0 10px}.adjust-subheading:first-of-type{margin-top:8px}.panel .controls label{min-width:0}.restore-code{margin-top:22px}
-</style><link rel="stylesheet" href="admin-shell.css?v=2"></head>
+</style><link rel="stylesheet" href="admin-shell.css?v=9"></head>
 <body><main id="content" hidden><p><a href="index.html">← Back to Administration</a></p><h1>Adjust Site Appearance</h1><p class="note">Adjust colors and typography together, then preview the complete appearance below. Proposals can be emailed for review; publishing is currently disabled.</p>
 <section class="panel" aria-label="Appearance adjustments"><h2>Colors and Typography</h2><p class="note">Choose all six appearance settings. The preview below updates immediately.</p><h3 class="adjust-subheading">Colors</h3><div class="controls"><label>Primary <input id="primary" type="color" value="#244642"></label><label>Background <input id="background" type="color" value="#fffdf8"></label><label>Accent <input id="accent" type="color" value="#a78042"></label></div><h3 class="adjust-subheading">Typography</h3><div class="controls"><label>Heading font <select id="font-heading"><option value="Georgia,serif">Georgia (CTI default)</option><option value="'Palatino Linotype',Palatino,serif">Palatino</option><option value="Arial,sans-serif">Arial</option></select></label>
 <label>Body font <select id="font-body"><option value="Inter,system-ui,sans-serif">Inter / System (CTI default)</option><option value="Arial,sans-serif">Arial</option><option value="Georgia,serif">Georgia</option></select></label>
@@ -114,4 +114,4 @@ document.getElementById("reset-fonts").addEventListener("click",()=>{
  refreshFonts();refresh();
 });
 refreshFonts();
-</script><script src="admin-shell.js?v=2"></script></body></html>
+</script><script src="admin-shell.js?v=9"></script></body></html>
