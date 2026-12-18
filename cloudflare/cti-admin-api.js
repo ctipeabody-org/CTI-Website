@@ -579,6 +579,23 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const link=settings?.url||'';
  return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
 }
+if(url.pathname==='/email-templates'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const path='templates/email/index.json';
+ const file=await gh(env,path);
+ const catalog=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+ if(request.method==='GET')return respond({catalog,sha:file.sha});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const body=await request.json().catch(()=>null);
+ if(!body||body.sha!==file.sha)return respond({error:'Reload templates before saving changes'},409);
+ const {id,label,subject,heading,message}=body;
+ if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id)||typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000||body.confirm!==true)return respond({error:'Invalid template or missing public-content confirmation'},400);
+ catalog.templates[id]={label:label.trim(),subject,heading,message};
+ await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email template '+id);
+ return respond({ok:true});
+}
 if(url.pathname==='/settings/congregation/zoom'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
