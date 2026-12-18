@@ -63,3 +63,6 @@ An Item enters the canonical database immediately upon upload with a permanent I
 
 ### Item upload — optional enhanced version
 Initial Item upload interface must offer required original and optional enhanced file in the same operation, both assigned to one permanent Item ID. Automatically generate thumbnail from enhanced if present, otherwise original. Permit enhanced version to be added or replaced later, regenerating thumbnail; if enhanced presentation is withdrawn, fall back to original and regenerate. Preserve immutable originals and version history. Enhancement not required for approval; manual thumbnail upload not required. New Item remains pending/not displayed until approval. Interface design and implementation deferred.
+
+### Upload form versus editorial approval
+Do not include Show in Gallery in initial Item upload form. Keep that field in database and editorial approval/editing interface; initial upload is pending and publicly invisible. Upload form must allow optional selection of existing Archive(s) to link the new Item immediately, consistent with many-to-many model. Pending associations are available for authorized editorial preparation only, with public visibility gated by approval. Original required, enhanced optional, thumbnail automatic. Implementation deferred.
