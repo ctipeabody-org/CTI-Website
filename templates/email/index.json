@@ -21,6 +21,24 @@
       "subject": "A Message from CTI",
       "heading": "Congregation Tifereth Israel",
       "message": ""
+    },
+    "automatic-birthday": {
+      "label": "Birthday Greeting",
+      "subject": "Felicidades! Happy Birthday from CTI",
+      "heading": "Felicidades, [First Name]!",
+      "message": "On your birthday, your CTI family wishes you many good years ahead, filled with happiness, love, and good health.\n\nAños munchos y buenos, con salud buena!\n\nMay the coming year bring you joy, peace, and every blessing."
+    },
+    "automatic-anniversary": {
+      "label": "Wedding Anniversary",
+      "subject": "Happy Anniversary from CTI",
+      "heading": "Happy Anniversary, [Names]!",
+      "message": "Your CTI family wishes you many more years together filled with love, happiness, and good health."
+    },
+    "automatic-meldatho": {
+      "label": "Meldatho Reminder",
+      "subject": "Upcoming Meldatho Observance",
+      "heading": "Dear [First Name],",
+      "message": "We join you in remembering [Remembered Person] on the upcoming Meldatho, [Observance Date]. May their memory be a blessing."
     }
   }
 }
