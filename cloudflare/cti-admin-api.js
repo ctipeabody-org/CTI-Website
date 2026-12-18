@@ -342,23 +342,21 @@ async function databaseManagement(request,env,respond){
  if(action==='person-id-repair'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const candidates=(await db.prepare("SELECT person_id,display_name FROM persons WHERE length(person_id)<>6 ORDER BY display_name").all()).results;
-  if(request.method==='GET')return respond({ok:true,candidates});
-  const b=await request.json();const p=candidates.find(x=>x.person_id===b.oldId&&x.display_name===b.name);
-  if(!p||b.confirm!==true||!/^P[0-9]+$/.test(p.person_id))return respond({error:'Review exact record before repair'},400);
-  const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()).results;
-  const refs=[],quote=x=>'"'+x.replace(/"/g,'""')+'"';
-  for(const {name} of tables){if(name==='persons'||name.startsWith('_cf_'))continue;
+  const tables=(await db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()).results;
+  const refs=[],quote=x=>'"'+x.replace(/"/g,'""')+'"',inventory=[];
+  for(const {name,sql} of tables){if(name.startsWith('_cf_'))continue;
    const cols=(await db.prepare('PRAGMA table_info('+quote(name)+')').all()).results;
    const fk=(await db.prepare('PRAGMA foreign_key_list('+quote(name)+')').all()).results;
-   for(const c of cols){if(/^person_id(?:_[0-9]+)?$/.test(c.name)||fk.some(f=>f.table==='persons'&&f.from===c.name)||/(?:^|_)person_id$/.test(c.name))refs.push([name,c.name]);}
+   inventory.push({name,sql,columns:cols.map(c=>c.name),foreignKeys:fk});
+   if(name==='persons')continue;
+   for(const c of cols){if(/(^|_)person_id($|_)/.test(c.name)||fk.some(f=>f.table==='persons'&&f.from===c.name))refs.push([name,c.name]);}
   }
-  const old=p.person_id;let id;
-  for(let n=1;n<=99999;n++){const candidate='P'+String(n).padStart(5,'0');if(n===1){const all=(await db.prepare('SELECT person_id FROM persons').all()).results;const used=new Set(all.map(x=>x.person_id));for(let k=1;k<=99999;k++){const x='P'+String(k).padStart(5,'0');if(!used.has(x)){id=x;break}}break}}
-  if(!id)return respond({error:'No available compact ID'},409);
-  const cols=(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name).filter(c=>c!=='person_id').map(quote).join(',');
-  const statements=[db.prepare('INSERT INTO persons(person_id,'+cols+') SELECT ?,'+cols+' FROM persons WHERE person_id=?').bind(id,old),...refs.map(([t,c])=>db.prepare('UPDATE '+quote(t)+' SET '+quote(c)+'=? WHERE '+quote(c)+'=?').bind(id,old)),db.prepare('DELETE FROM persons WHERE person_id=?').bind(old),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'person-id-repair',JSON.stringify(p),JSON.stringify({person_id:id,display_name:p.display_name}),role)];
-  await db.batch(statements);
-  return respond({ok:true,oldId:old,newId:id,name:p.display_name});
+  if(request.method==='GET'){
+   const integrity=(await db.prepare('PRAGMA foreign_key_check').all()).results;
+   return respond({ok:true,candidates,inventory,references:refs,foreignKeyViolationCount:integrity.length,repairEnabled:false});
+  }
+  return respond({error:'ID repair paused pending review of live schema and reference inventory'},409);
+
  }
  if(action==='person-portrait-import'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
