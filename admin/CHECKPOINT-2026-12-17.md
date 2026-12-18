@@ -19,3 +19,6 @@ See admin/PERMISSIONS-ROADMAP.md. Rabbi retains existing control. Future multi-r
 
 ## Boundaries
 No new dues, banking, auctions, governance, directory or permissions expansion now. No production records or email delivery settings intentionally changed by administration redesign. GitHub commits exist; live deployment and regression testing not independently confirmed. Shared shell is not a substitute for backend authorization.
+
+## Separate archive development workstream
+User identified archive administration as requiring substantial further work. Shared shell integration is not archive completion. Begin with read-only audit of existing archive/gallery schemas, editors, assets, original documents, thumbnails, enhanced images, captions, source acknowledgments, newsletter inventory, and links to people and leadership. Preserve established archive index title -> archive entry and thumbnail -> gallery entry -> original photograph navigation. Prefer reusable database-driven templates and permanent IDs; preserve originals and existing records. Evaluate document intake, linked historical entities, search, asset reconciliation and unified editors as proposed scope, subject to review before implementation. Keep this distinct from immediate email readiness work.
