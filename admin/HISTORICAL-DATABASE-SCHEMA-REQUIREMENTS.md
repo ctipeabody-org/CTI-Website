@@ -1,0 +1,43 @@
+# CTI Historical Database — Authoritative Schema Requirements
+2026-12-17 | Design baseline | Implementation on hold
+
+This consolidated specification supersedes conflicting historical-design proposals in CHECKPOINT-2026-12-17.md. Logical requirements, not approved physical DDL. Do not implement, migrate, delete assets or change permissions until explicitly reopened.
+
+## 1. Entities and integrity
+- Persons is the central permanent identity register, including historical persons and Meldathos. Complete/reconcile it before completing the historical database. Unknown photograph positions may remain unresolved. Never infer membership, living status or email eligibility from historical associations.
+- Archive: permanent ID, title, contextual description, date/date range, cover Item reference, Show Archive boolean, approval and uploader metadata. An Archive is an ordered collection; no separate album entity.
+- Item: permanent ID, type (Photograph, Article, Document, Object), title, date, source, acknowledgment, creator where known, original and corrected text as applicable, Show in Gallery boolean, approval and uploader metadata. Photograph text is caption; Article text is transcription, no mandatory separate caption. Preserve verbatim text separately from corrections; article publication/byline/page metadata as applicable.
+- Archive–Item junction: many-to-many, ordered per Archive; Item may belong to zero or multiple Archives. Unlinking never deletes Item. Cover must reference an associated Item; reuse its canonical thumbnail, may be shared and need not appear in Gallery. Pending Item cannot serve as public cover. Default cover fallback not decided.
+- Item–Person junction: permanent Person references, photograph position and role as appropriate. Position 1 is viewer's leftmost; sequential left-to-right; support at least 30 people without fixed columns. Unknown placeholders retain position, not fabricated Persons. Multirow, face recognition and coordinate tagging deferred. Article author/subject/mentioned roles proposed.
+- Gallery is a filtered presentation of Items, not separate canonical records. Whether nonphotographic types may appear remains open.
+
+## 2. Assets
+Required immutable original; optional enhanced version offered at initial upload and later editing. Automatically generate thumbnail from enhanced if present, otherwise original. Default presentation enhanced if available, otherwise original; thumbnail opens default presentation, displayed image opens original. Retain approved thumbnails, existing 800x600 4:3 standard without distortion. Adding/replacing/withdrawing enhancement updates derivative thumbnail; preserve originals and version history. No mandatory manual thumbnail upload. Preserve complete original clipping even when photographs separately cataloged. Multipage and crop/page selection details unresolved.
+
+## 3. Creation and editorial workflow
+Separate Create Archive and Create Item operations. Empty draft Archives and standalone Items allowed. Archive creation supports title/context/date, existing Item selection/order/cover. Item upload supports original, optional enhanced, metadata and optional selection of one or more existing Archives. Add New Item from Archive reuses same upload workflow with Archive preselected. Create canonical permanent record immediately, not a separate temporary Item database. Pending associations usable privately. Show in Gallery is NOT on initial upload form; belongs in editorial approval/editing. Proposed safe default for both display flags is No; exact administrator publishing UX to review.
+Shared Historical Item Editor and Archive Editor, with horizontal scrolling thumbnail selector, stationary editor, search/filter, unsaved-change warning; link existing or create new, unlink without deletion. Specialized editor implementation deferred.
+
+## 4. Approval and visibility — controlling rules
+Both Archives and Items require approval before any public exposure. Creation by administrator explicitly authorized to approve historical content may be automatically approved; other administrators and congregants default pending. Enforce permissions server-side; record automatic/manual approval, reviewer and time. No new permissions granted by this document. Approval and display flags are independent. Archive Show Archive and Item Show in Gallery are separate booleans. Proposed status labels Pending approval, Approved, Withheld; exact representation open.
+- Public Archive = approved AND Show Archive.
+- Public Gallery Item = approved AND Show in Gallery (and eligible type, once type policy decided).
+- Public Archive member = approved Item AND associated public Archive. Gallery flag irrelevant to Archive membership.
+- Pending/withheld records never publicly exposed, including direct URLs, search, Person Lookup, relationship links, cover and asset access. Authorized editorial access remains possible.
+- Approval of Archive does not approve Items, and vice versa. Hiding Archive does not alter Item approval, Gallery flag or other Archive links. Hidden Archives must not leak through Item links.
+- Approved Item with Gallery No and no visible Archive remains retained but not publicly listed; public lookup must not bypass visibility restrictions. Item public presentation links to all visible associated Archives.
+- Automatic approval is not automatic publication; display controls remain independent.
+
+## 5. Uploader and audit
+Mandatory Uploader for each new Item and Archive is an existing Person in Persons Database, via permanent Person ID, never free text, username or email. Authenticated account resolves to valid Person before creation; membership not required. Populate automatically; preserve original uploader through edits and approval. Record creation time, approver Person ID/time/method, last editor/time and audit history. Uploader distinct from source, creator, donor and acknowledgment. Enforce referential integrity. Legacy unidentified uploader is unresolved migration exception, never fictitious Person.
+Explicit migration rule: ALL existing images were uploaded by Phillip Blue. Assign verified permanent Person ID for Phillip Blue to existing image Items, including Gallery and Archive photographs. Original/enhanced/thumbnail inherit Item attribution. Preserve historical provenance. Existing Archive and non-image uploader attribution not yet explicitly established.
+
+## 6. Person lookup and contributions
+Reciprocal Person–Item navigation: photograph displays identified persons; Person Lookup dynamically displays associated publicly eligible approved photographs using canonical thumbnails, no duplicate personal albums. Public-safe approved identifications only; private contact/membership data never exposed. Chronological presentation and related articles proposed.
+Future congregant contributions: authenticated submission of new Archives/Items, historical materials, identifications and corrections; private review, provenance, duplicate reconciliation, consent/privacy review. New Items/Archives are canonical pending records; proposed edits to existing records reviewed before application. Existing Person selector limited to public-safe names/disambiguators; missing Person proposed for authorized review, not directly created by contributor. Mine legacy captions/transcriptions for names and explicit left-to-right positions; propose alias matches, flag ambiguity, propose missing historical Persons.
+
+## 7. Migration and verification
+Read-only inventory and backup first. Existing mixed records in content/collection-records.json and content/archives/index.json require full mapping, including embedded gallery presentations and related records. Preserve permanent IDs where possible, public URLs, originals, approved derivatives, provenance, captions, acknowledgments and transcriptions; map any necessary ID changes explicitly. Validate counts, foreign keys, ordered links, cover membership, uploader identities, asset existence and public/private access matrix. Do not delete duplicates before reconciliation and approval. Physical storage, table/column names, SQL dialect, exact constraints, asset access implementation, legacy non-image uploader mapping and default cover behavior remain to be decided. Existing public static assets may require access architecture changes to enforce pending privacy; verify rather than assume.
+ 
+## 8. Scope and priority
+Person Database completion prerequisite does not automatically reopen implementation. Existing archive administration low priority; maintain functionality, defer specialized redesign. Contact/email readiness and shared administration framework take priority. No production database or asset changes authorized here.
