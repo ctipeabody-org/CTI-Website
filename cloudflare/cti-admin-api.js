@@ -338,6 +338,48 @@ async function databaseManagement(request,env,respond){
   await db.batch([insert,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(values.person_id,action,null,JSON.stringify(values),role)]);
   return respond({ok:true,personId:values.person_id});
  }
+
+ if(action==='person-id-repair'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const candidates=(await db.prepare("SELECT person_id,display_name FROM persons WHERE length(person_id)<>6 ORDER BY display_name").all()).results;
+  if(request.method==='GET')return respond({ok:true,candidates});
+  const b=await request.json();const p=candidates.find(x=>x.person_id===b.oldId&&x.display_name===b.name);
+  if(!p||b.confirm!==true||!/^P[0-9]+$/.test(p.person_id))return respond({error:'Review exact record before repair'},400);
+  const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()).results;
+  const refs=[],quote=x=>'"'+x.replace(/"/g,'""')+'"';
+  for(const {name} of tables){if(name==='persons'||name.startsWith('_cf_'))continue;
+   const cols=(await db.prepare('PRAGMA table_info('+quote(name)+')').all()).results;
+   const fk=(await db.prepare('PRAGMA foreign_key_list('+quote(name)+')').all()).results;
+   for(const c of cols){if(/^person_id(?:_[0-9]+)?$/.test(c.name)||fk.some(f=>f.table==='persons'&&f.from===c.name)||/(?:^|_)person_id$/.test(c.name))refs.push([name,c.name]);}
+  }
+  const old=p.person_id;let id;
+  for(let n=1;n<=99999;n++){const candidate='P'+String(n).padStart(5,'0');if(n===1){const all=(await db.prepare('SELECT person_id FROM persons').all()).results;const used=new Set(all.map(x=>x.person_id));for(let k=1;k<=99999;k++){const x='P'+String(k).padStart(5,'0');if(!used.has(x)){id=x;break}}break}}
+  if(!id)return respond({error:'No available compact ID'},409);
+  const cols=(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name).filter(c=>c!=='person_id').map(quote).join(',');
+  const statements=[db.prepare('INSERT INTO persons(person_id,'+cols+') SELECT ?,'+cols+' FROM persons WHERE person_id=?').bind(id,old),...refs.map(([t,c])=>db.prepare('UPDATE '+quote(t)+' SET '+quote(c)+'=? WHERE '+quote(c)+'=?').bind(id,old)),db.prepare('DELETE FROM persons WHERE person_id=?').bind(old),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'person-id-repair',JSON.stringify(p),JSON.stringify({person_id:id,display_name:p.display_name}),role)];
+  await db.batch(statements);
+  return respond({ok:true,oldId:old,newId:id,name:p.display_name});
+ }
+ if(action==='person-portrait-import'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const read=async path=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((await gh(env,path)).content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+  const leaders=(await read('content/leaders.json')).leaders;
+  const memorials=(await read('content/meldados.json')).people;
+  const people=(await db.prepare('SELECT person_id,display_name FROM persons').all()).results;
+  const norm=x=>String(x||'').toLowerCase().replace(/^(rabbi|dr|mr|mrs|ms)\.?\s+/,'').trim().replace(/\s+/g,' ');
+  const sources=[...leaders.map(x=>({name:x.name,path:x.photo})),...memorials.filter(x=>x.approved===true).map(x=>({name:x.englishName,path:x.photo}))].filter(x=>/^assets\/(biographies|images\/meldados)\/[A-Za-z0-9_./-]+\.(jpg|jpeg|png|webp)$/i.test(x.path||'')&&!x.path.includes('..'));
+  const matches=[],unmatched=[];
+  for(const x of sources){const found=people.filter(p=>norm(p.display_name)===norm(x.name));if(found.length===1&&/^P\d{5}$/.test(found[0].person_id))matches.push({...x,id:found[0].person_id});else unmatched.push(x)}
+  const unique=matches.filter((x,i)=>matches.findIndex(y=>y.id===x.id)===i);
+  if(request.method==='GET')return respond({ok:true,matches:unique,unmatched});
+  const b=await request.json(),x=unique.find(x=>x.id===b.id&&x.path===b.path);if(!x||b.confirm!==true)return respond({error:'Review matching portrait first'},400);
+  const ext=x.path.split('.').pop().toLowerCase(),dest='assets/persons/portraits/'+x.id+'.'+ext;
+  let existing;try{existing=await gh(env,dest)}catch(e){if(e.status!==404)throw e}
+  if(existing)return respond({ok:true,path:dest,existing:true});
+  const source=await gh(env,x.path);if(source.encoding!=='base64'||!source.content)return respond({error:'Source image unavailable'},409);
+  await gh(env,dest,'PUT',{message:'Copy verified biography portrait for '+x.id,content:source.content.replace(/\s/g,''),branch:'main'});
+  return respond({ok:true,path:dest});
+ }
  if(action==='person-membership'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['Current','Former','Future',null].includes(b.membership))return respond({error:'Invalid membership'},400);
