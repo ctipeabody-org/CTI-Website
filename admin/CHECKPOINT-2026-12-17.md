@@ -72,3 +72,6 @@ Provide distinct Create Archive and Create Item operations. Archive creation cap
 
 ### Archive visibility flag
 Archive has independent Show Archive boolean (proposed default No for new Archives). This is its public visibility control; prefer no redundant Archive approval status, superseding earlier proposed separate status. Hidden Archives do not expose public pages or relationship links; hiding one does not change Item approval, Show in Gallery, or visibility through other shown Archives. Shown Archives expose only approved Items. Item approval remains independent and mandatory. Implementation deferred.
+
+### Unified approval lifecycle — clarification
+User clarified Archive must be public only when approved, same as Item. Both enter canonical database immediately with permanent IDs and pending/nonpublic status; both require authorized approval and may be withheld. Reuse approval framework and audit metadata. Archive Show control is approval-gated; prefer deriving public visibility from approved/not-withheld status rather than redundant independent flag unless later required. This supersedes the preceding proposal that Archive visibility alone needs no approval. Approved Archive exposes only approved Items; Item Show in Gallery remains separate. Implementation deferred.
