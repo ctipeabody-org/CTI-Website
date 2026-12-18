@@ -353,9 +353,24 @@ async function databaseManagement(request,env,respond){
   }
   if(request.method==='GET'){
    const integrity=(await db.prepare('PRAGMA foreign_key_check').all()).results;
-   return respond({ok:true,candidates,inventory,references:refs,foreignKeyViolationCount:integrity.length,repairEnabled:false});
+   return respond({ok:true,candidates,inventory,references:refs,foreignKeyViolationCount:integrity.length,repairEnabled:true});
   }
-  return respond({error:'ID repair paused pending review of live schema and reference inventory'},409);
+  const b=await request.json(),p=candidates.find(x=>x.person_id===b.oldId&&x.display_name===b.name);
+  if(!p||b.confirm!==true||p.display_name!=='Talia Blue'||p.person_id!=='P175086249225143063048121239153063041')return respond({error:'Only the audited Person repair is authorized'},400);
+  if((await db.prepare('PRAGMA foreign_key_check').all()).results.length)return respond({error:'Existing foreign key violations'},409);
+  const expected='anniversaries.person_id_1 anniversaries.person_id_2 calendar_identity_matches.person_id comm_audit.person_id comm_person_status.person_id comm_preferences.person_id contact_identity_candidates.person_id contact_methods.person_id household_members.person_id identity_review_decisions.person_id_1 identity_review_decisions.person_id_2 intake_rows.proposed_person_id memorial_links.person_id newsletter_birthday_evidence.person_id newsletter_calendar_entries.person_id person_associations.person_id person_identity_aliases.canonical_person_id person_identity_aliases.retired_person_id reconciliation_candidates.person_id relationships.person_id_1 relationships.person_id_2 source_facts.linked_person_id'.split(' ').sort().join('|');
+  if(refs.map(x=>x.join('.')).sort().join('|')!==expected)return respond({error:'Reference inventory changed; review again'},409);
+  const old=p.person_id,used=new Set((await db.prepare('SELECT person_id FROM persons UNION SELECT retired_person_id FROM person_identity_aliases').all()).results.map(x=>x.person_id));
+  let id;for(let n=1;n<=99999;n++){const x='P'+String(n).padStart(5,'0');if(!used.has(x)){id=x;break}}
+  if(!id)return respond({error:'No available ID'},409);
+  const cols=inventory.find(x=>x.name==='persons').columns.filter(x=>x!=='person_id').map(quote).join(',');
+  const statements=[db.prepare('INSERT INTO persons(person_id,'+cols+') SELECT ?,'+cols+' FROM persons WHERE person_id=?').bind(id,old)];
+  for(const [t,c] of refs){if(t==='person_identity_aliases'&&c==='retired_person_id')continue;statements.push(db.prepare('UPDATE '+quote(t)+' SET '+quote(c)+'=? WHERE '+quote(c)+'=?').bind(id,old))}
+  for(const t of ['proposed_calendar_matches','tiered_calendar_matches'])statements.push(db.prepare('UPDATE '+t+' SET target_id=? WHERE target_id=?').bind(id,old));
+  statements.push(db.prepare('DELETE FROM persons WHERE person_id=?').bind(old),db.prepare("INSERT INTO person_identity_aliases(retired_person_id,canonical_person_id,retired_display_name,decision_source,decided_at,notes) VALUES(?,?,?,?,CURRENT_TIMESTAMP,?)").bind(old,id,p.display_name,'admin-id-repair','Compact ID correction; same Person'),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'person-id-repair',JSON.stringify(p),JSON.stringify({person_id:id,display_name:p.display_name}),role));
+  await db.batch(statements);
+  const violations=(await db.prepare('PRAGMA foreign_key_check').all()).results.length;
+  return respond({ok:true,oldId:old,newId:id,name:p.display_name,foreignKeyViolationCount:violations});
 
  }
  if(action==='person-portrait-import'&&['GET','POST'].includes(request.method)){
