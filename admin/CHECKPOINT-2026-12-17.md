@@ -46,3 +46,5 @@ Agreed conceptual direction, superseding earlier separate archive/article/galler
 
 ### Explicit implementation hold
 User explicitly deferred implementation of the Item Database. Preserve the agreed conceptual architecture as research/design only. Do not create schemas, migrate records/assets, or rebuild archive/gallery editors around the proposed model until the user explicitly reopens this workstream. Continue existing administration consolidation and contact/communications priorities; maintain existing archive/gallery functionality.
+
+Existing archive administration is explicitly low priority. Maintain existing functionality; defer archive-specific editor redesign, thumbnail selector and nonessential polish. Prioritize contact/communications readiness and shared administration framework. Address archive maintenance only as needed; Item Database implementation remains on hold.
