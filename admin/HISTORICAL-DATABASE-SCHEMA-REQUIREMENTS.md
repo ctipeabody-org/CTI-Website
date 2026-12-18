@@ -41,3 +41,6 @@ Read-only inventory and backup first. Existing mixed records in content/collecti
  
 ## 8. Scope and priority
 Person Database completion prerequisite does not automatically reopen implementation. Existing archive administration low priority; maintain functionality, defer specialized redesign. Contact/email readiness and shared administration framework take priority. No production database or asset changes authorized here.
+
+## 9. Asset storage preference — 2026-12-17
+User favors retaining GitHub rather than Cloudflare for historical image storage. Preserve this as the preferred architecture, not a final storage implementation authorization. Proposed separation: Cloudflare D1 relational metadata/relationships/approval/audit, GitHub binary assets referenced by repository-relative paths and asset IDs. Evaluate file size/repository growth and access controls. Public GitHub cannot enforce pending/withheld asset confidentiality; proposed private GitHub staging/storage for nonpublic assets and existing public repository for explicitly public assets, subject to user review. Public Git history/caches may retain previously published files even after hiding; do not promise retroactive confidentiality. Exact asset schema, private repository workflow and publication/revocation behavior remain open. No migration or repository creation authorized.
