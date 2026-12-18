@@ -12,7 +12,8 @@ $('scheduleDate').addEventListener('change',()=>{scheduleOverride=true;$('schedu
 $('scheduleTime').addEventListener('change',()=>{scheduleOverride=true;$('scheduleStatus').textContent='Custom publication date and time (Eastern). Approval will schedule the Reader.'});
 $('resetSchedule').onclick=()=>{scheduleOverride=false;void updateSchedule(true)};
 const escapeHtml=s=>CTITorahMarkdown.escape(s);
-let currentEmailHtml='';
+let currentEmailHtml='',sharedEmailFrame=null;
+fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
 function updatePreviews(){
  const record=source;
  const title=record?.title||$('reader').value.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
@@ -31,13 +32,29 @@ function updatePreviews(){
  });
  const serviceDate=$('scheduleDate').value||'';
  const serviceMessage=$('scheduleStatus').textContent.startsWith('Friday services scheduled');
- const serviceBlock=serviceMessage?'<tr><td style="background:#173b5d;padding:28px 35px;text-align:center;color:white"><div style="color:#e5c36a;font:700 12px Arial;letter-spacing:1.8px">THIS WEEK AT CTI</div><h2 style="font:22px Georgia;margin:12px 0">Shabbat Services</h2><p style="font:15px Arial">'+escapeHtml(serviceDate)+'</p><a href="'+site+'services.html" style="display:inline-block;background:#c8a34a;color:#142f49;text-decoration:none;padding:11px 20px;font:700 14px Arial;border-radius:5px">SERVICE INFORMATION</a></td></tr>':'';
- const logo=new URL('../assets/site/branding/CTI-WEB-001-logo-primary.png',location.href).href;
- const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#fffdf8;color:#244640;font-family:Arial,Helvetica,sans-serif"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#fffdf8"><tr><td align="center" style="padding:35px 14px"><table role="presentation" cellpadding="0" cellspacing="0" width="650" style="max-width:650px;width:100%;background:#fffdf8"><tr><td align="center" style="padding:22px 20px 16px"><img src="'+logo+'" alt="Congregation Tifereth Israel" width="225" style="display:block;width:225px;max-width:85%;height:auto"></td></tr><tr><td align="center" style="padding:8px 25px 18px"><div style="font:700 14px Arial;letter-spacing:2px;color:#aa843f">RABBI’S CORNER · WEEKLY D’VAR TORAH</div><h1 style="font:700 34px/1.2 Georgia,serif;color:#244640;margin:20px 0 8px">'+escapeHtml(title)+'</h1><div style="font:16px Arial;color:#53635e">Rabbi Phillip Blue</div></td></tr><tr><td style="border-top:2px solid #ae8845;padding:28px 28px 18px"><div style="font:17px/1.75 Georgia,serif;color:#244640">'+emailBody+'</div></td></tr>'+serviceBlock+'<tr><td align="center" style="border-top:1px solid #dfd5c2;padding:25px;color:#65726e;font:13px/1.7 Arial">Congregation Tifereth Israel · 8 Pierpont Street · Peabody, MA 01960<br><a href="'+site+'" style="color:#244640">Visit the CTI website</a></td></tr></table></td></tr></table></body></html>';
+ const serviceBlock=serviceMessage?'<h2>Shabbat Services</h2><p>'+escapeHtml(serviceDate)+'</p><p><a class="link" href="'+site+'services.html">Service Information</a></p>':'';
+ if(!sharedEmailFrame){$('readerPreview').srcdoc=reader;$('emailPreview').srcdoc='<p>Email framework loading or unavailable.</p>';currentEmailHtml='';return}
+ const article=sharedEmailFrame.cloneNode(true);
+ article.querySelector('#preview-heading').textContent=title;
+ const heading=article.querySelector('#preview-heading');
+ const by=document.createElement('p');by.textContent=byline;heading.after(by);
+ const message=article.querySelector('#preview-message');const content=document.createElement('div');content.className='body';content.innerHTML=emailBody;message.replaceWith(content);
+ article.querySelector('#preview-extra').innerHTML=serviceBlock;
+ article.querySelector('#preview-closing').textContent='';
+ for(const el of article.querySelectorAll('[href],[src]'))for(const attr of ['href','src'])if(el.hasAttribute(attr)){const v=el.getAttribute(attr);if(v.startsWith('../'))el.setAttribute(attr,new URL(v.slice(3),site).href)}
+ article.style.cssText='max-width:620px;margin:auto;background:#fffdf8;padding:32px;text-align:center;font-family:Arial,sans-serif;color:#244642;overflow-wrap:anywhere';
+ article.querySelector('img').style.cssText='width:155px;max-width:100%';
+ heading.style.cssText='font-size:27px;font-family:Georgia,serif';
+ for(const h of article.querySelectorAll('h2'))h.style.cssText='font-size:22px;font-family:Georgia,serif';
+ article.querySelector('hr').style.cssText='border:0;border-top:2px solid #b28b4e;margin:24px 0';
+ content.style.cssText='text-align:left;font:17px/1.75 Georgia,serif;color:#244642';
+ article.querySelector('footer').style.cssText='border-top:1px solid #d8c8a8;padding-top:20px;margin-top:24px;font-size:13px';
+ for(const link of article.querySelectorAll('a.link'))link.style.cssText='display:inline-block;background:#174a66;color:white;text-decoration:none;padding:13px 24px;border-radius:4px';
+ const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+article.outerHTML+'</body></html>';
  currentEmailHtml=email;
  $('readerPreview').srcdoc=reader;$('emailPreview').srcdoc=email;
 }
-$('openEmailWindow').addEventListener('click',()=>{const popup=window.open('','_blank');if(!popup){alert('Please allow pop-ups to open the email.');return;}popup.document.open();popup.document.write(currentEmailHtml);popup.document.close();popup.focus();});
+$('openEmailWindow').addEventListener('click',()=>{if(!currentEmailHtml){alert('Email framework is not ready.');return}const popup=window.open('','_blank');if(!popup){alert('Please allow pop-ups to open the email.');return;}popup.document.open();popup.document.write(currentEmailHtml);popup.document.close();popup.focus();});
 $('reader').addEventListener('input',updatePreviews);$('email').addEventListener('input',updatePreviews);
 async function drive(path){if(!token||Date.now()>expires)throw Error('Google Drive session expired. Reconnect.');const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Drive error '+r.status);return r}
 async function children(id){let all=[],next='';do{const q=encodeURIComponent("'"+id+"' in parents and trashed = false");const r=await drive('files?q='+q+'&fields='+encodeURIComponent('nextPageToken,files(id,name,mimeType,modifiedTime)')+'&page_size=1000'+(next?'&page_token='+encodeURIComponent(next):''));const d=await r.json();all.push(...d.files||[]);next=d.nextPageToken||''}while(next);return all}
