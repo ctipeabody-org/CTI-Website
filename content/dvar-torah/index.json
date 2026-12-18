@@ -204,6 +204,21 @@
       "status": "published"
     },
     {
+      "book": 1,
+      "portion": 11,
+      "year": 2026,
+      "name": "Vayigash",
+      "date": "2026-12-18",
+      "description": "Yosef’s tears invite us to reconsider emotional restraint, forgiveness and the meaning of strength.",
+      "title": "The Strength to Cry",
+      "eyebrow": "D’var Torah · Vayigash · December 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": "https://rss.com/podcasts/the-blue-thread/3445058",
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
       "holidayCode": "RH1",
       "year": 2026,
       "name": "Pakad",
