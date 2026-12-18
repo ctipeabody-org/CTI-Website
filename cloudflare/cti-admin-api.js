@@ -448,10 +448,16 @@ async function databaseManagement(request,env,respond){
   if(action==='people'){
    const term=(q.get('q')||'').trim();if(term.length>120)return respond({error:'Search too long'},400);
    const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return respond({error:'Invalid offset'},400);
-   const membership=q.get('membership')||'members';if(!['members','associates','all'].includes(membership))return respond({error:'Invalid membership filter'},400);
+   const membership=q.get('membership')||'members';if(!['members','former','associates','meldathos','all'].includes(membership))return respond({error:'Invalid membership filter'},400);
    const filter=q.get('life')||'living';if(!['living','deceased','all'].includes(filter))return respond({error:'Invalid life filter'},400);
-   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status FROM persons p WHERE (?='all' OR (?='living' AND p.life_status<>'deceased') OR (?='deceased' AND p.life_status='deceased')) AND (?='all' OR (?='members' AND p.membership_status='Current') OR (?='associates' AND COALESCE(p.membership_status,'')<>'Current')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0)) ORDER BY p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(filter,filter,filter,membership,membership,membership,term,term,term,offset).all();
-   return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null});
+   const category=q.get('category')==='1';
+   const associations=membership==='associates'&&category&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_associations'").first();
+   const membershipClause=membership==='members'?"p.membership_status='Current'":membership==='former'?"p.membership_status='Former'":membership==='meldathos'?"p.life_status='deceased' AND EXISTS (SELECT 1 FROM memorial_links m WHERE m.person_id=p.person_id)":membership==='associates'?(category?(associations?"COALESCE(p.membership_status,'')<>'Current' AND EXISTS (SELECT 1 FROM person_associations a WHERE a.person_id=p.person_id)":"0=1"):"COALESCE(p.membership_status,'')<>'Current'"):"1=1";
+   const where=" FROM persons p WHERE ("+membershipClause+") AND (?='all' OR (?='living' AND p.life_status<>'deceased') OR (?='deceased' AND p.life_status='deceased')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(COALESCE(p.family_name,'')),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0))";
+   const args=[filter,filter,filter,term,term,term,term];
+   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status"+where+" ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(...args,offset).all();
+   const total=await db.prepare("SELECT COUNT(*) AS n"+where).bind(...args).first();
+   return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null,total:total.n});
   }
   const id=q.get('id')||'';if(!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
   const person=await db.prepare('SELECT * FROM persons WHERE person_id=?').bind(id).first();if(!person)return respond({error:'Person not found'},404);
