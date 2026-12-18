@@ -14,13 +14,17 @@ $('resetSchedule').onclick=()=>{scheduleOverride=false;void updateSchedule(true)
 const escapeHtml=s=>CTITorahMarkdown.escape(s);
 let currentEmailHtml='',sharedEmailFrame=null;
 fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
-function updatePreviews(){
+function updatePreviews(mode, draft){
+ const editing=mode==='reader'||mode==='email';
+ const readerText=mode==='reader'?draft:$('reader').value,emailText=mode==='email'?draft:$('email').value;
+ if(!editing){$('editReader').disabled=!readerText.trim();$('editEmail').disabled=!emailText.trim();}
  const record=source;
- const title=record?.title||$('reader').value.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
+ const title=record?.title||readerText.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
  const byline=record?.byline||'Rabbi Phillip Blue',eyebrow=record?.eyebrow||'D’var Torah';
- const body=CTITorahMarkdown.render($('reader').value);
+ const body=CTITorahMarkdown.render(readerText);
  const reader='<!doctype html><html><head><meta charset="utf-8"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
- const raw=$('email').value.replace(/\r\n?/g,'\n');
+ if(mode==='reader')return reader;
+ const raw=emailText.replace(/\r\n?/g,'\n');
  const clean=raw.replace(/^CTI CONGREGATIONAL EMAIL[^\n]*\n?/im,'').replace(/^Subject:[^\n]*\n?/im,'').replace(/^Status:[^\n]*\n?/im,'').trim();
  const site=new URL('../',location.href).href;
  const emailBody=CTITorahMarkdown.render(clean).replace(/\b(href|src)="([^"]*)"/gi,(whole,attr,value)=>{
@@ -33,7 +37,7 @@ function updatePreviews(){
  const serviceDate=$('scheduleDate').value||'';
  const serviceMessage=$('scheduleStatus').textContent.startsWith('Friday services scheduled');
  const serviceBlock=serviceMessage?'<h2>Shabbat Services</h2><p>'+escapeHtml(serviceDate)+'</p><p><a class="link" href="'+site+'services.html">Service Information</a></p>':'';
- if(!sharedEmailFrame){$('readerPreview').srcdoc=reader;$('emailPreview').srcdoc='<p>Email framework loading or unavailable.</p>';currentEmailHtml='';return}
+ if(!sharedEmailFrame){if(editing)return '<p>Email framework unavailable.</p>';$('readerPreview').srcdoc=reader;$('emailPreview').srcdoc='<p>Email framework loading or unavailable.</p>';currentEmailHtml='';return}
  const article=sharedEmailFrame.cloneNode(true);
  article.querySelector('#preview-heading').textContent=title;
  const heading=article.querySelector('#preview-heading');
@@ -51,10 +55,15 @@ function updatePreviews(){
  article.querySelector('footer').style.cssText='border-top:1px solid #d8c8a8;padding-top:20px;margin-top:24px;font-size:13px';
  for(const link of article.querySelectorAll('a.link'))link.style.cssText='display:inline-block;background:#174a66;color:white;text-decoration:none;padding:13px 24px;border-radius:4px';
  const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+article.outerHTML+'</body></html>';
+ if(mode==='email')return email;
  currentEmailHtml=email;
  $('readerPreview').srcdoc=reader;$('emailPreview').srcdoc=email;
 }
 $('openEmailWindow').addEventListener('click',()=>{if(!currentEmailHtml){alert('Email framework is not ready.');return}const popup=window.open('','_blank');if(!popup){alert('Please allow pop-ups to open the email.');return;}popup.document.open();popup.document.write(currentEmailHtml);popup.document.close();popup.focus();});
+let editorWindow=null,editorContext=null;
+function openEditor(mode){if(editorWindow&&!editorWindow.closed){editorWindow.focus();return}editorContext={mode,seq:loadId,original:$(mode).value};editorWindow=window.open('email.html?studio=1','cti-content-editor');if(!editorWindow){editorContext=null;alert('Allow pop-ups to open the common editor.');}}
+window.CTIStudioEdit={get(){if(!editorContext||editorContext.seq!==loadId)throw Error('Selection changed');return {mode:editorContext.mode,text:editorContext.original}},preview(text){if(!editorContext||editorContext.seq!==loadId)throw Error('Selection changed');return updatePreviews(editorContext.mode,String(text))},save(text){if(!editorContext||editorContext.seq!==loadId)throw Error('Selection changed; edits were not applied.');const mode=editorContext.mode;$(mode).value=String(text);editorContext=null;updatePreviews();if(mode==='reader')$('publish').disabled=!source||!$('reader').value.trim();say('Edited '+mode+' edition returned. Drive original unchanged.');},cancel(){editorContext=null}};
+$('editReader').onclick=()=>openEditor('reader');$('editEmail').onclick=()=>openEditor('email');
 $('reader').addEventListener('input',updatePreviews);$('email').addEventListener('input',updatePreviews);
 async function drive(path){if(!token||Date.now()>expires)throw Error('Google Drive session expired. Reconnect.');const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Drive error '+r.status);return r}
 async function children(id){let all=[],next='';do{const q=encodeURIComponent("'"+id+"' in parents and trashed = false");const r=await drive('files?q='+q+'&fields='+encodeURIComponent('nextPageToken,files(id,name,mimeType,modifiedTime)')+'&page_size=1000'+(next?'&page_token='+encodeURIComponent(next):''));const d=await r.json();all.push(...d.files||[]);next=d.nextPageToken||''}while(next);return all}
