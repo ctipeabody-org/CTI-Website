@@ -62,3 +62,13 @@ body:has(.cti-admin-header) main>p:first-child:has(a[href='index.html']):not(:ha
 .cti-module main button{cursor:pointer;font-weight:600}.cti-module main button:hover:not(:disabled){background:var(--site-background-alt,#f7f3eb)}
 .cti-module main table{width:100%;border-collapse:collapse}.cti-module main :is(td,th){text-align:left;padding:8px;border-bottom:1px solid var(--line,#ded8cc);vertical-align:top}
 @media(max-width:700px){.cti-module main{padding:12px;margin:0 auto}.cti-module main section{padding:12px}}
+
+/* Keep both navigation levels stacked, regardless of legacy page header/nav rules. */
+body > header.cti-admin-header{display:block!important;position:relative;width:100%;max-width:none;margin:0;padding:0;box-sizing:border-box}
+.cti-admin-header > .cti-admin-brand{display:flex;width:100%;box-sizing:border-box}
+.cti-admin-header > nav.cti-admin-nav,.cti-admin-header > nav.cti-admin-subnav{display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:stretch;justify-content:flex-start;float:none;position:static;width:100%;max-width:none;min-width:0;box-sizing:border-box;margin:0!important;box-shadow:none}
+.cti-admin-header > nav.cti-admin-nav{padding:0 24px;gap:0}
+.cti-admin-header > nav.cti-admin-subnav{padding:8px 24px;gap:4px}
+.cti-admin-header > nav > a{display:block;white-space:nowrap;line-height:1.4}
+.cti-admin-header > nav.cti-admin-subnav > a[aria-current]{box-shadow:inset 0 -2px var(--gold,#a78042)}
+@media(max-width:600px){.cti-admin-header > nav.cti-admin-nav,.cti-admin-header > nav.cti-admin-subnav{padding-left:8px;padding-right:8px}}
