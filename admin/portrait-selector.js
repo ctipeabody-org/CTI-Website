@@ -1,0 +1,7 @@
+/* Shared horizontal record selector. No data fetching or permissions here. */
+window.CTIPortraitSelector=function(root,{onSelect,onLink}={}){
+ let selected=null;
+ function select(id){selected=id;for(const b of root.querySelectorAll('[data-record-id]'))b.setAttribute('aria-pressed',String(b.dataset.recordId===String(id)));}
+ function render(records){root.replaceChildren();for(const record of records){const card=document.createElement('div');card.className='cti-portrait-card';const b=document.createElement('button');b.type='button';b.dataset.recordId=record.id;b.setAttribute('aria-pressed',String(record.id===selected));b.title=record.label;const visual=document.createElement('span');visual.className='cti-portrait-visual';visual.textContent=record.initials||'—';if(record.image){const img=document.createElement('img');img.loading='lazy';img.alt='';img.src=record.image;img.onerror=()=>img.remove();visual.append(img)}const label=document.createElement('span');label.className='cti-portrait-label';label.textContent=record.label;b.append(visual,label);b.onclick=()=>onSelect?.(record.id);card.append(b);if(onLink){const link=document.createElement('button');link.type='button';link.className='cti-portrait-link';link.textContent='Link';link.title='Connect '+record.label+' to open profile';link.onclick=()=>onLink(record.id,record.label);card.append(link)}root.append(card)}if(!records.length)root.textContent='No matching records';}
+ return {render,select};
+};
