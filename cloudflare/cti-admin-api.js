@@ -106,7 +106,7 @@ const start=new Date(date+'T12:00:00Z');for(let n=-40;n<=0;n++){const d=new Date
 return false};
 const torahScheduleTime=async(env,date,override)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00:00Z').getUTCDay()!==5)throw Error('Publication date must be a Friday');const service=await torahServiceFriday(env,date);const defaultTime=service?'21:30':'15:00';if(override&& !/^([01]\d|2[0-3]):[0-5]\\d$/.test(override))throw Error('Invalid publication time');return {date,time:override||defaultTime,service,releaseAt:torahNYInstant(date,override||defaultTime)}};
 async function torahRelease(env,item){const kv=torahQueue(env);const current=await kv.get('reader:'+item.recordId,'json');if(!current||current.status!=='pending'||current.revision!==item.revision||Date.parse(current.releaseAt)>Date.now())return;
-try{const idx=await gh(env,'content/dvar-torah/index.json'),catalog=torahDecode(idx),entry=catalog.items.find(x=>torahRecordKey(x)===item.recordId);if(!entry)throw Error('Reader catalog entry missing');const path=current.sourcePath;let source=null;try{source=await gh(env,path)}catch(e){if(e.status!==404)throw e}
+try{const idx=await gh(env,'content/dvar-torah/index.json'),catalog=torahDecode(idx);let entry=catalog.items.find(x=>torahRecordKey(x)===item.recordId);if(!entry){if(!current.proposed||torahRecordKey(current.proposed)!==item.recordId)throw Error('Reader catalog entry missing');entry={...current.proposed};catalog.items.push(entry)}else if(current.proposed&&entry.name!==current.proposed.name)throw Error('New record conflicts with existing catalog entry');const path=current.sourcePath;let source=null;try{source=await gh(env,path)}catch(e){if(e.status!==404)throw e}
 if(source&&current.sourceSha&&source.sha!==current.sourceSha&&new TextDecoder().decode(un64(source.content.replace(/\s/g,'')))!==current.content)throw Error('Source changed since approval');
 if(!source||new TextDecoder().decode(un64(source.content.replace(/\s/g,'')))!==current.content)await save(env,path,current.content,source?.sha,'Release scheduled CTI Reader: '+item.recordId);
 if(entry.status!=='published'||entry.published===false){
@@ -898,8 +898,15 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  const index=await gh(env,'content/dvar-torah/index.json');
  const catalog=JSON.parse(new TextDecoder().decode(un64(index.content.replace(/\s/g,''))));
  const key=r=>r.holidayCode?'holiday-'+String(r.holidayCode).toLowerCase()+'-'+r.year+'-'+String(r.name).toLowerCase().replace(/[^a-z0-9]+/g,'-'):'torah-'+r.book+'-'+String(r.portion).padStart(2,'0')+'-'+r.year;
- const item=catalog.items.find(r=>key(r)===recordId);
- if(!item)return respond({error:'Existing Dvar Torah not found'},404);
+ let item=catalog.items.find(r=>key(r)===recordId);
+ const privateQueue=torahQueue(env),previous=await privateQueue.get('draft:'+recordId,'json');
+ let proposed=null;
+ if(!item){if(role!=='rabbi')return respond({error:'Rabbi access required for new records'},403);
+ const p=previous?.proposed||body.proposed;
+ if(!p||!Number.isInteger(p.book)||p.book<1||p.book>5||!Number.isInteger(p.portion)||p.portion<1||p.portion>12||!Number.isInteger(p.year)||p.year<2000||p.year>2099||typeof p.name!=='string'||!/^[A-Za-z0-9 '()-]{1,60}$/.test(p.name)||typeof p.title!=='string'||!p.title.trim()||p.title.length>200)return respond({error:'Valid new weekly record required'},404);
+ proposed={book:p.book,portion:p.portion,year:p.year,name:p.name,title:p.title,category:'weekly',byline:'A Reader’s Edition · Rabbi Phillip Blue',eyebrow:'D’var Torah · '+p.name+' · '+p.year,description:'',podcast:null,legacyIds:[],status:'unpublished'};
+ if(key(proposed)!==recordId)return respond({error:'Record identity mismatch'},400);item=proposed;
+ }
  const bookNames=['','Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
  const sourcePath=item.holidayCode?'content/dvar-torah/Holiday/'+item.holidayCode+'-'+String(item.year).slice(-2)+' ('+item.name+')-Reader.md':'content/dvar-torah/'+bookNames[item.book]+'/'+item.book+'-'+String(item.portion).padStart(2,'0')+'-'+String(item.year).slice(-2)+'-Reader ('+item.name+').md';
  const draftPath='content/dvar-torah/editorial-drafts/'+recordId+'.json';
@@ -911,7 +918,7 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
   if((body.expectedDraftSha||null)!==(draftFile?.sha||null))return respond({error:'Draft changed. Reload before saving.'},409);
   let source=null;try{source=await gh(env,sourcePath)}catch(e){if(e.status!==404)throw e}
   if((source?.sha||'unpublished')!==body.sourceSha)return respond({error:'Published Reader Edition changed. Reload before saving.'},409);
-  const next={recordId,sourcePath,sourceSha:source?.sha||'unpublished',content:body.content,approved:false,updatedAt:new Date().toISOString()};
+  const next={recordId,sourcePath,proposed,sourceSha:source?.sha||'unpublished',content:body.content,approved:false,updatedAt:new Date().toISOString()};
   next.revision=crypto.randomUUID();await kv.put('draft:'+recordId,JSON.stringify(next));return respond({ok:true,sha:next.revision,approved:false});
  }
  if(!draft||!draftFile)return respond({error:'Save a draft first'},409);
@@ -920,7 +927,7 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
   if(draft.approved)return respond({ok:true,sha:draft.revision,approved:true});
   const schedule=await torahScheduleTime(env,body.date,body.time||null);if(Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
   draft.approved=true;draft.approvedAt=new Date().toISOString();draft.revision=crypto.randomUUID();
-  await kv.put('draft:'+recordId,JSON.stringify(draft));await kv.put('reader:'+recordId,JSON.stringify({recordId,sourcePath,sourceSha:draft.sourceSha,content:draft.content,status:'pending',revision:crypto.randomUUID(),...schedule}));
+  await kv.put('draft:'+recordId,JSON.stringify(draft));await kv.put('reader:'+recordId,JSON.stringify({recordId,sourcePath,proposed:draft.proposed,sourceSha:draft.sourceSha,content:draft.content,status:'pending',revision:crypto.randomUUID(),...schedule}));
   return respond({ok:true,sha:draft.revision,approved:true,scheduled:true,...schedule});
  }
  return respond({error:'Immediate publishing is disabled. Approve and schedule the Reader.'},410);
