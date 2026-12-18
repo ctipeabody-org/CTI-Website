@@ -49,3 +49,6 @@ User clarified: finish administrative implementation before Joanne meeting, not 
 
 
 Review navigation decision: Contact Review, Relationship Review and Communication Review moved from Persons to Operations in shared admin shell; existing URLs and rabbi-only access unchanged. Future Bulk Editor belongs in Operations and should reuse review functionality. Secretary access requires separate backend authorization work. JavaScript syntax checked; browser deployment not verified.
+
+
+Persons navigation now contains only Person Browser (existing contacts.html). Meldathos, Add Meldatho and Leadership moved to Operations, alongside review tools. Existing page URLs and role flags preserved; Board Operations visibility remains restricted, so Board access/landing needs reconciliation before rollout. Directory unchanged. No Items redesign. Syntax checked, live browser not verified.
