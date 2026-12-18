@@ -78,3 +78,6 @@ User clarified Archive must be public only when approved, same as Item. Both ent
 
 ### Trusted administrator approval exception
 Archives and Items created/uploaded by an administrator explicitly authorized to approve historical content may be automatically approved at creation; all other submissions default pending/nonpublic. Record creator, automatic/manual approval, approving identity and timestamp. Approval remains mandatory for public visibility, but separate Show Archive and Show in Gallery controls permit approved material to remain withheld from those views. This restores independent Archive visibility control alongside approval, superseding earlier proposals to derive visibility solely from approval. Backend permission enforcement required; no new permissions granted now. Implementation deferred.
+
+### Uploader provenance
+Every Item and Archive must have an Uploader field linked to the submitting/creating Person's permanent ID, populated from authenticated identity and preserved across edits/approval. Record creation timestamp, approving person/time/method, and modification audit metadata. Distinguish uploader from historical source, donor/acknowledgment and photographer/author. Legacy unknown uploader remains unknown; do not fabricate attribution. Implementation deferred.
