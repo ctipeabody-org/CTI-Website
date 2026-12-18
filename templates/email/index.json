@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "closing": "Congregation Tifereth Israel",
+  "templates": {
+    "shabbat": {
+      "subject": "Join Us for Shabbat Services",
+      "heading": "Buen Shabbat!",
+      "message": "Please join us for our upcoming service. We look forward to seeing you."
+    },
+    "event": {
+      "subject": "You Are Invited to a CTI Special Event",
+      "heading": "Join Us at CTI",
+      "message": "We hope you can join us for this special event."
+    },
+    "newsletter": {
+      "subject": "The CTI Newsletter",
+      "heading": "News from CTI",
+      "message": "We are pleased to share our congregational newsletter with you."
+    },
+    "custom": {
+      "subject": "A Message from CTI",
+      "heading": "Congregation Tifereth Israel",
+      "message": ""
+    }
+  }
+}
