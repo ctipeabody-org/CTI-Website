@@ -120,3 +120,10 @@ Authoritative requirements: admin/HISTORICAL-DATABASE-SCHEMA-REQUIREMENTS.md, in
 3. Reconcile Person/Meldatho identities and classification, then implement approved Leadership rebuild and Board Editor.
 4. Continue communications consolidation and email readiness, keeping delivery disabled until explicit controlled activation.
 5. Historical Item/Archive implementation remains explicitly deferred; do not reopen automatically. No dues/banking/auction/governance scope expansion.
+
+## Evening checkpoint — navigation and newsletter sidequest closed
+- Navigation: Home | Rabbi | Secretary | Persons | Items | Legacy Website | Settings. Legacy Leadership and Timeline retained pending replacements. Items implementation remains deferred.
+- Secretary: Newsletter (existing upload), Communications, Events, Services, Zoom Settings, plus existing Communications Center, Mailing Lists, Mailing Reconciliation, Birthday Emails, Meldatho Notifications. Email Templates proposed as separate future subtab; consolidation not implemented.
+- Settings: Site Colors, Database Diagnostics, GitHub Diagnostics. Navigation commits 8c56d989, f93d75e1, f61fb540, 80bdc1bf, 60890fe7. Live deployment not verified.
+- Newsletter generator deferred until historical archive substantially complete and supporting databases operational. Analyze prior issues to derive modular template and recurring sections; generate database-backed content, accept editorial Markdown or Word and assets, preview/approve PDF, publish to simple PDF archive and distribute via Communications. 80% automation is an estimate, not measured. No new newsletter database or Item type.
+- Person repair: live audit identified one oversized ID, zero FK violations. Repair backend 33bc315b and UI e9a4089b committed; actual repair not confirmed. Eleven portrait copies verified in GitHub; remaining matching and UI load error unresolved. Short ID generator 173c8f9b. Next main work: verify repair and portrait reconciliation, then approved Person-backed Leadership rebuild with minimal board/founder lists and restricted public projection. Preserve legacy until verified. No historical Item implementation authorized.
