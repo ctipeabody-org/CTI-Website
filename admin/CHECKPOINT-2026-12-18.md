@@ -52,3 +52,6 @@ Review navigation decision: Contact Review, Relationship Review and Communicatio
 
 
 Persons navigation now contains only Person Browser (existing contacts.html). Meldathos, Add Meldatho and Leadership moved to Operations, alongside review tools. Existing page URLs and role flags preserved; Board Operations visibility remains restricted, so Board access/landing needs reconciliation before rollout. Directory unchanged. No Items redesign. Syntax checked, live browser not verified.
+
+
+Navigation refinement approved with permissions unchanged: Archives nested under Items as Archive Browser; Directory read-only preview (enrollment disabled, no records displayed); all existing personal/contact/consent editing moved into Person Browser alongside membership/relationships. Household Browser deferred. No backend permission changes, data changes or historical migration. Syntax checks passed, browser deployment not verified. Directory remains closed until approved enrollment and consent-filtered read-only listing are implemented.
