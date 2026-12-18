@@ -87,3 +87,6 @@ Every new Item and Archive uploader must be an existing Person in the Persons Da
 
 ### Existing image uploader migration rule
 User confirms all existing images were uploaded by Phillip Blue. During future migration assign their Item uploader to Phillip Blue's verified permanent Person ID in Persons Database. Original/enhanced/thumbnail assets inherit Item uploader attribution; preserve historical sources, creators, donors and acknowledgments independently. This instruction covers existing images, not automatically all existing Archive or non-image records. Implementation deferred.
+
+## Authoritative historical schema requirements
+Use [HISTORICAL-DATABASE-SCHEMA-REQUIREMENTS.md](HISTORICAL-DATABASE-SCHEMA-REQUIREMENTS.md) as the consolidated governing specification for future schema design. It supersedes conflicting earlier historical proposals in this checkpoint, while retaining this chronological decision history. Implementation remains explicitly on hold.
