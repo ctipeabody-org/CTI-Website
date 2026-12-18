@@ -28,5 +28,5 @@ async function load(){
  return promise;
 }
 function fallback(url){if(!url)return null;if(/^https:\/\/podcasts\.apple\.com\//.test(url))return url;return url}
-g.CTIPodcast={load,match,link:async item=>fallback(item.podcast)||match(item,await load())};
+g.CTIPodcast={load,match,link:async item=>{const episodes=await load();const exact=episodes.find(e=>e.url===item.podcast||e.appleUrl===item.podcast);return exact?.appleUrl||fallback(item.podcast)||match(item,episodes)}};
 })(window);
