@@ -130,5 +130,18 @@ async function loadHistorical(){
  }catch(e){if(seq===loadId)say('Historical Reader unavailable: '+e.message)}
 }
 $('loadHistorical').onclick=loadHistorical;
+$('editMetadata').onclick=async()=>{
+ if(publishing)return;const key=$('historicalRecord').value;if(!key)return;
+ try{const catalog=await CTIAuth.api('/torah/catalog');const record=catalog.items.find(r=>CTITorahFiles.key(r)===key);if(!record||!catalog.sha)throw Error('Record unavailable');
+ CTIContentEditor.open({title:'Edit website sermon details',fields:[{key:'title',label:'Title',value:record.title||''},{key:'date',label:'Date (YYYY-MM-DD)',value:record.date||''},{key:'description',label:'Collection description',value:record.description||'',multiline:true}],preview:values=>'<h2>'+escapeHtml(values.title)+'</h2><p>'+escapeHtml(values.date)+'</p><p>'+escapeHtml(values.description)+'</p>',onSave:async values=>{
+ if(!confirm('Publish these collection details? The Reader body and podcast link will not change.'))throw Error('Metadata publication cancelled.');
+ const result=await CTIAuth.api('/torah/metadata',{recordId:key,expectedSha:catalog.sha,...values,confirm:true});if(!result.ok||!result.item)throw Error('Update not confirmed');
+ const index=records.findIndex(r=>CTITorahFiles.key(r)===key);if(index>=0)records[index]=result.item;
+ const option=[...$('historicalRecord').options].find(o=>o.value===key);if(option)option.textContent=result.item.date+' — '+result.item.title;
+ if(source&&CTITorahFiles.key(source)===key){source=result.item;updatePreviews()}publication('Collection details committed. Website updates after deployment.');
+ }});
+ }catch(e){publication('Metadata editor unavailable: '+e.message)}
+};
+
 CTIAuth.requireRole(true).then(async()=>{$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
 })();
