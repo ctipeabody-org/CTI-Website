@@ -17,6 +17,16 @@ test('Drive approved Reader and Email separated',()=>{assert.equal(D.type(doc('R
 test('Drive drafts and ambiguous approval rejected',()=>{for(const n of ['ReaderPath DRAFT 2026','ReaderPath UNAPPROVED 2026','ReaderPath NOT APPROVED 2026'])assert.equal(D.type(doc(n)),'',n)});
 test('Drive Hebrew year mapping and conflicting years',()=>{assert.equal(D.year(doc('ReaderPath APPROVED',['5787']),'1-11 Vayigash',{5787:2026}),2026);assert.equal(D.year(doc('ReaderPath 2025 2026'),'1-11'),null)});
 test('Drive equal-ranked sources require review',()=>{assert.equal(D.choose([doc('ReaderPath APPROVED 2026 A'),doc('ReaderPath APPROVED 2026 B')],'reader',2026,'1-11'),null)});
+test('Canonical Miketz 5787 filenames resolve independently',()=>{
+ const reader=doc('2026 — Miketz — ReaderPath — Inclusive Without Becoming Indistinguishable — APPROVED',['5787']);
+ const email=doc('2026 — Miketz — EmailPath — Inclusive Without Becoming Indistinguishable — APPROVED',['5787']);
+ const files=[reader,email,doc('2026 — Miketz — MasterPath — APPROVED',['5787'])];
+ assert.equal(D.choose(files,'reader',2026,'1-10 Miketz'),reader);
+ assert.equal(D.choose(files,'email',2026,'1-10 Miketz'),email);
+ assert.equal(D.choose([reader],'email',2026,'1-10 Miketz'),null);
+ assert.equal(D.choose([...files,{...reader,name:'ReaderPath APPROVED 2026.md',mimeType:'text/markdown'}],'reader',2026,'1-10 Miketz'),null);
+ for(const name of ['ReaderPath APPROVED backup 2026','EmailPath APPROVED PARTIAL 2026','ReaderPath DRAFT 2026'])assert.equal(D.type(doc(name)),'');
+});
 test('Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/rabbinical-email.js');assert.match(s,/session.role!=='rabbi'/);assert.match(s,/CTIEmailLayout.render/);assert.match(s,/CTIContentEditor.open/);assert.doesNotMatch(s,/action\s*:\s*['"]send['"]|\/send/);assert.match(s,/sessionStorage/);assert.doesNotMatch(s,/localStorage/)});
 test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
 test('All Rabbi script DOM IDs exist',()=>{for(const [js,html] of [['admin/torah-publisher.js','admin/torah-studio.html'],['admin/rabbinical-email.js','admin/rabbinical-email.html']]){const h=read(html);for(const m of read(js).matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),js+' missing '+m[1])}});
