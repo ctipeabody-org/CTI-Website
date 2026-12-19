@@ -30,6 +30,9 @@ jobs:
       - name: Admin smoke tests
         if: always()
         run: node tests/admin-smoke.cjs
+      - name: Rabbi regression tests
+        if: always()
+        run: node tests/rabbi-regression.cjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py
