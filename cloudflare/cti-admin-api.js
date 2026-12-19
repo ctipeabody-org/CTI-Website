@@ -1409,8 +1409,9 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   const to=String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
   if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Review the exact message again'},409);
+  if(b.testAttempt!==undefined&&!/^[a-f0-9-]{36}$/i.test(b.testAttempt))return respond({error:'Invalid test attempt'},400);
   const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
-  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM])},body:JSON.stringify(payload)});
+  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM,b.testAttempt||null])},body:JSON.stringify(payload)});
   if(!response.ok)return respond({error:'Test submission not confirmed',providerStatus:response.status},502);
   const receipt=await response.json();if(!receipt.id)return respond({error:'Test receipt missing; inspect provider before retrying'},502);
   return respond({ok:true,test:true,providerId:receipt.id,recipient:to});
