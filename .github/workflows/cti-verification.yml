@@ -37,8 +37,10 @@ jobs:
         if: always()
         run: node tests/event-calendar.cjs
       - name: Install isolated browser test dependencies
+        if: always()
         run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium webkit
       - name: Rabbi Chromium browser regression
+        if: always()
         run: node tests/rabbi-browser.cjs
       - name: Rabbi WebKit browser regression
         if: always()
