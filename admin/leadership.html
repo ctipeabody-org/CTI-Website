@@ -34,4 +34,4 @@ $('photo').onchange=async()=>{
  }catch(e){$('status').textContent=e.message;$('photo-download').disabled=true}
 };
 CTIAuth.requireRole(true).then(()=>CTIAuth.api('/leadership/list')).then(d=>{leaders=d.leaders;populate();for(const id of ['leader','bio','fullbio','photo','apply','reset'])$(id).disabled=false;choose()}).catch(e=>{$('status').textContent=e.message});
-</script><script src="admin-shell.js?v=9"></script></body></html>
+</script><script src="admin-shell.js?v=16"></script></body></html>
