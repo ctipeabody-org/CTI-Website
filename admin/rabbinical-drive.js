@@ -8,5 +8,12 @@ function year(f,portion,calendar={}){const values=[f.name,...(f.ancestors||[])].
 function rank(f){const n=norm(f.name);return (/approved|published/.test(n)?100:0)+(/\.md$/i.test(f.name)?12:0)+(/markdownsource/.test(n)?5:0)}
 function choose(files,kind,y,portion,calendar={}){const candidates=files.filter(f=>type(f)===kind&&year(f,portion,calendar)===y).sort((a,b)=>rank(b)-rank(a));if(candidates.length>1)return null;return candidates[0]||null}
 async function walk(id,children,onPodcast=()=>{}){const queue=[{id,ancestors:[]}],seen=new Set(),files=[];while(queue.length){const current=queue.shift();if(seen.has(current.id))continue;seen.add(current.id);if(seen.size>250)throw Error('Parasha discovery exceeded 250 folders; narrow the collection.');for(const f of await children(current.id)){if(f.mimeType===folder){if(/^podcast/i.test(f.name)){onPodcast({...f,ancestors:current.ancestors});continue}if(!/^(ideas|dvar torah ideas|historical research|sources|class notes|backup|sample|draft|migration|99 migration|00 control)/i.test(f.name))queue.push({id:f.id,ancestors:[...current.ancestors,f.name]})}else if(!files.some(x=>x.id===f.id))files.push({...f,ancestors:current.ancestors});if(files.length>5000)throw Error('Parasha discovery exceeded 5000 files.')}}return files}
-g.CTIRabbinicalDrive={folders,type,year,rank,choose,walk};
+const historicalHolidaySources=Object.freeze({
+ '1LLIn3jQ5tdauPiTIs9W1dXGo7EDuHO9KF-HPXx4biwY':{code:'ELUL',year:2026,hebrewYear:5786},
+ '134POPEFs2LcDzNN_2G4NIOXz6gEme-b6lpqi-H8xjrU':{code:'RH1',year:2026,hebrewYear:5787},
+ '1Ula3HoCknLlotBLxd2Oc5-qaPhfb6zEsTBXLuqWgj4U':{code:'RH2',year:2026,hebrewYear:5787},
+ '1G8YyqPygq2CnwcNbX0A7PWYagwEz04e2uEYqx7_wd4E':{code:'YK',year:2026,hebrewYear:5787}
+});
+function holidayMatches(files,records,y){return files.flatMap(f=>{const m=historicalHolidaySources[f.id];if(!m||m.year!==y||type(f)!=='reader'||!f.ancestors?.includes(String(m.hebrewYear)))return [];const found=records.filter(r=>r.holidayCode===m.code&&r.year===y);return found.length===1?[{file:f,record:found[0]}]:[]})}
+g.CTIRabbinicalDrive={folders,type,year,rank,choose,walk,holidayMatches};
 })(window);
