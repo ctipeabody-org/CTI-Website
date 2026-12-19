@@ -278,6 +278,27 @@ async function databaseManagement(request,env,respond){
   }
   return respond({ok:true,installed:!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first(),deliveryEnabled:false});
  }
+ if(action==='update-fields'&&['GET','POST'].includes(request.method)){
+  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const months="'Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul'";
+  const fields={title:'TEXT',hebrew_given_name:'TEXT',tribal_designation:"TEXT NOT NULL DEFAULT 'unknown' CHECK(tribal_designation IN ('kohen','levi','yisrael','unknown'))"};
+  for(const kind of ['birth','death']){
+   const prefix='hebrew_'+kind+'_';
+   fields[prefix+'day']='INTEGER CHECK('+prefix+'day BETWEEN 1 AND 30)';
+   fields[prefix+'month']='TEXT CHECK('+prefix+'month IN ('+months+'))';
+   fields[prefix+'year']='INTEGER CHECK('+prefix+'year BETWEEN 1 AND 9999)';
+  }
+  const missing=async()=>{const cols=(await db.prepare('PRAGMA table_info(persons)').all()).results.map(c=>c.name);return Object.keys(fields).filter(k=>!cols.includes(k))};
+  const pending=await missing();let applied=[];
+  if(request.method==='POST'){
+   const b=await request.json();if(b.confirm!==true)return respond({error:'Confirm verified backup and additive field update'},400);
+   if(JSON.stringify(b.expected)!==JSON.stringify(pending))return respond({error:'Field plan changed; refresh before updating'},409);
+   if(pending.length)await db.batch(pending.map(k=>db.prepare('ALTER TABLE persons ADD COLUMN '+k+' '+fields[k])));
+   applied=pending;
+  }
+  return respond({ok:true,version:1,pending:await missing(),applied,deliveryEnabled:false});
+ }
  if(action==='person-title-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const installed=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='title');
