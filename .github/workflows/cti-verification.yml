@@ -16,7 +16,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +34,12 @@ jobs:
         if: always()
         run: node tests/rabbi-regression.cjs
       - name: Install isolated browser test dependencies
-        run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium
-      - name: Rabbi browser regression
+        run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium webkit
+      - name: Rabbi Chromium browser regression
         run: node tests/rabbi-browser.cjs
+      - name: Rabbi WebKit browser regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/rabbi-browser.cjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py
