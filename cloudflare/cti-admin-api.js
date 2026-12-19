@@ -1050,9 +1050,11 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
   if(body.manuscriptSource!==undefined){
    const s=body.manuscriptSource;
    if(!s||s.artifactType!=='ReaderPath'||typeof s.fileId!=='string'||!/^[A-Za-z0-9_-]{10,200}$/.test(s.fileId)||typeof s.filename!=='string'||s.filename.length>500||!/\b(?:APPROVED|PUBLISHED)\b/i.test(s.filename)||!Number.isInteger(s.hebrewYear)||s.hebrewYear<5700||s.hebrewYear>5900)return respond({error:'Invalid ReaderPath source metadata'},400);
+   if(manuscriptSource&&manuscriptSource.fileId!==s.fileId)return respond({error:'Different ReaderPath source already registered; review required'},409);
    manuscriptSource={fileId:s.fileId,url:'https://drive.google.com/open?id='+s.fileId,filename:s.filename,artifactType:'ReaderPath',approvalStatus:'filename-approved',hebrewYear:s.hebrewYear,occasion:String(s.occasion||'').slice(0,150),sourceRevision:String(s.sourceRevision||'').slice(0,100),recordId,importedAt:new Date().toISOString()};
   }
   const next={recordId,sourcePath,proposed,sourceSha:source?.sha||'unpublished',content:body.content,manuscriptSource,approved:false,updatedAt:new Date().toISOString()};
+  if(draft&&draft.content===next.content&&draft.sourceSha===next.sourceSha&&JSON.stringify(draft.proposed)===JSON.stringify(next.proposed)&&draft.manuscriptSource?.fileId===next.manuscriptSource?.fileId&&draft.manuscriptSource?.sourceRevision===next.manuscriptSource?.sourceRevision&&draft.manuscriptSource?.filename===next.manuscriptSource?.filename&&!draft.approved)return respond({ok:true,sha:draft.revision,approved:false,unchanged:true});
   next.revision=crypto.randomUUID();await kv.put('draft:'+recordId,JSON.stringify(next));return respond({ok:true,sha:next.revision,approved:false});
  }
  if(!draft||!draftFile)return respond({error:'Save a draft first'},409);
