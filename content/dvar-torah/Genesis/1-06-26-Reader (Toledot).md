@@ -1,10 +1,3 @@
-# Rebecca: The CEO of Abraham's Family
-
-*D'var Torah · Parashat Toledot · November 2026*  
-*A Reader's Edition · Rabbi Phillip Blue*
-
----
-
 ## The Most Expensive Lunch in History
 
 Esau may have eaten the most expensive lunch in history.
