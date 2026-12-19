@@ -1,6 +1,7 @@
 /* Read-only rabbinical source discovery. IDs survive folder relocation. */
 (function(g){'use strict';
 const folders=Object.freeze({master:'1sXr2L8TS2PX1XIkAHgHtqaJGDw65D0ap',control:'1o0vPd-5PHAgivM0if8FeyFYnK2bvUuIF',parasha:'1Wi2TdXf0v-psdEULePqceghjZG5Ns9uF',holidays:'1hszi9wqMFniPLiX3KOfjkrWDRgQvYK94'});
+const sourceProfile=Object.freeze({id:'phil-rabbinical-work',owner:'Phillip Blue',ownership:'personal',masterFolderId:folders.master,portable:true});
 const folder='application/vnd.google-apps.folder';
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function type(f){const n=norm([f.name,...(f.ancestors||[])].join(' '));if(/clearpath|masterpath|classpath|articlepath|unapproved|notapproved|draft|working|outline|superseded|deprecated|template|backup|sample|incomplete|partial|migrationstaging|dvarpath|researchnotes/.test(n))return '';if(!(f.mimeType==='application/vnd.google-apps.document'||/\.(md|txt)$/i.test(f.name)||/^text\/(plain|markdown)$/.test(f.mimeType)))return '';const reader=/readerpath|readers?edition|ctiwebsite/.test(n),email=/emailpath|fridayemail|emailedition/.test(n);if(!/\b(?:APPROVED|PUBLISHED)\b/i.test(f.name))return '';return reader===email?'':reader?'reader':'email'}
@@ -20,7 +21,7 @@ function describe(f,collection,occasion){
  const title=parts[3],label=parts[1];
  if(weekly&&norm(label)!==norm(weekly[3]))return null;
  if(!weekly&&!norm(label).startsWith(norm(occasion)))return null;
- return {fileId:f.id,filename:f.name,sourceRevision:f.version||f.modifiedTime||null,category:weekly?'weekly':'holiday',occasion:weekly?weekly[3]:occasion,occasionLabel:label,book:weekly?Number(weekly[1]):null,portion:weekly?Number(weekly[2]):null,hebrewYear:Number(hy[0]),year:gy,artifactType:kind==='reader'?'ReaderPath':'EmailPath',title,approvalStatus:parts.slice(4).find(p=>/^(APPROVED|PUBLISHED)$/i.test(p)).toLowerCase(),sourceUrl:'https://drive.google.com/open?id='+f.id};
+ return {sourceProfileId:sourceProfile.id,fileId:f.id,filename:f.name,sourceRevision:f.version||f.modifiedTime||null,category:weekly?'weekly':'holiday',occasion:weekly?weekly[3]:occasion,occasionLabel:label,book:weekly?Number(weekly[1]):null,portion:weekly?Number(weekly[2]):null,hebrewYear:Number(hy[0]),year:gy,artifactType:kind==='reader'?'ReaderPath':'EmailPath',title,approvalStatus:parts.slice(4).find(p=>/^(APPROVED|PUBLISHED)$/i.test(p)).toLowerCase(),sourceUrl:'https://drive.google.com/open?id='+f.id};
 }
 async function inventory(children){
  const entries=[],review=[];
@@ -37,5 +38,5 @@ async function inventory(children){
  for(const group of groups.values())if(group.length>1)for(const e of group)review.push({fileId:e.fileId,filename:e.filename,reason:'Ambiguous canonical manuscript'});
  return {entries,review};
 }
-g.CTIRabbinicalDrive={folders,type,year,rank,choose,walk,describe,inventory};
+g.CTIRabbinicalDrive={folders,sourceProfile,type,year,rank,choose,walk,describe,inventory};
 })(window);
