@@ -1,9 +1,3 @@
-# Faith Without Conditions
-
-
-*Parashat Chayei Sarah*
-
-
 Have you ever tried to make a deal with God?
 
 
