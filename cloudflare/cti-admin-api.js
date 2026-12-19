@@ -1323,9 +1323,8 @@ if(url.pathname==='/events/edit'&&request.method==='POST'){
 }
 if(url.pathname==='/events/delete'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const b=await request.json();
- if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.id!=='string'||typeof b.date!=='string'||typeof b.title!=='string')return respond({error:'Invalid event'},400);
- if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const i=d.events.findIndex(e=>e.id===b.id&&e.date===b.date&&e.title===b.title);
+ if(!validEventDate(b.date))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const i=d.events.findIndex(e=>e.id===b.id&&e.date===b.date&&e.title===b.title);
  if(i<0)return respond({error:'Event no longer exists. Reload the list.'},409);d.events.splice(i,1);
  await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Remove CTI event: '+b.title);if(env.CTI_PRIVATE_SETTINGS)await env.CTI_PRIVATE_SETTINGS.delete('event:zoom:'+b.id);return respond({ok:true});
 }
