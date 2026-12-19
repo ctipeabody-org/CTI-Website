@@ -1,9 +1,3 @@
-The Blessing Their Father Could Not Give
-
-
-Parashat Vayishlach — 5787
-
-
 There's something peculiar about returning to the family table. No matter how old we are, how successful we've become, or how many responsibilities we've acquired, somehow our older sister still thinks she's in charge.
 
 
