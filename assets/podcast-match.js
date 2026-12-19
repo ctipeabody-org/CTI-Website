@@ -5,7 +5,7 @@ function words(s){return String(s||'').normalize('NFKD').toLowerCase().replace(/
 function significant(s){return new Set(words(s).filter(w=>w.length>2&&!['the','and','for','from','what','when','with','your','you','not','does','into','about','have','comes','great','sermon','parashat'].includes(w)))}
 function score(item,ep){
  const a=words(item.title).join(' '),b=words(ep.title).join(' ');
- if(a===b)return 1;
+ if(a&&a===b)return 1;
  const A=significant(item.title),B=significant(ep.title);
  const common=[...A].filter(w=>B.has(w));
  if(!common.length)return 0;
@@ -16,10 +16,9 @@ function score(item,ep){
  const contextual=[...topic].some(w=>details.has(w));
  return distinctive&&coverage>=0.5&&(common.length>=2||contextual)?0.78+0.1*coverage:0;
 }
-const APPLE_SHOW='https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829';
-function preferred(ep){return ep.appleUrl||ep.url||APPLE_SHOW}
+function preferred(ep){return ep.appleUrl||ep.url||null}
 function match(item,episodes){
- const candidates=episodes.map(ep=>({ep,score:score(item,ep)})).sort((a,b)=>b.score-a.score);
+ const candidates=episodes.filter(ep=>!item.year||!ep.published||new Date(ep.published).getFullYear()===Number(item.year)).map(ep=>({ep,score:score(item,ep)})).sort((a,b)=>b.score-a.score);
  if(candidates[0]?.score>=0.78&&(candidates.length===1||candidates[0].score-candidates[1].score>0.12))return preferred(candidates[0].ep);
  return null;
 }
