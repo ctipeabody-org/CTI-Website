@@ -1277,6 +1277,14 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const b=await request.json();
+ if(b.action==='recover'){
+  if(b.confirm!==true||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit recovery confirmation required'},400);
+  // Recovery is allowed only while the campaign processor is hard-locked.
+  if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')return respond({error:'Disable campaign scheduling before recovery'},409);
+  const result=await db.prepare("UPDATE comm_email_campaigns SET status='paused' WHERE campaign_key=? AND status='processing'").bind(b.campaignKey).run();
+  if(result.meta?.changes!==1)return respond({error:'No interrupted processing campaign found'},409);
+  return respond({ok:true,status:'paused',deliveryAttempted:false});
+ }
  if(b.action==='reconcile'){
   if(b.confirm!==true||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit reconciliation confirmation required'},400);
   if(!env.RESEND_API_KEY)return respond({error:'Provider configuration unavailable'},503);
