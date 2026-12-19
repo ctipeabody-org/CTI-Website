@@ -1,0 +1,107 @@
+{
+  "scope": "Existing catalog; source filenames inspected, content not compared",
+  "records": [
+    {
+      "name": "Korach",
+      "year": 2026,
+      "sourceFileId": null,
+      "status": "historical-year-unconfirmed"
+    },
+    {
+      "name": "Vaetchanan",
+      "year": 2026,
+      "sourceFileId": null,
+      "status": "historical-year-unconfirmed"
+    },
+    {
+      "name": "Forgotten New Year",
+      "year": 2026,
+      "sourceFileId": "1LLIn3jQ5tdauPiTIs9W1dXGo7EDuHO9KF-HPXx4biwY",
+      "status": "filename-match"
+    },
+    {
+      "name": "Bereishit",
+      "year": 2026,
+      "sourceFileId": "1IgH2ig3-Y-V2yaozabMIKWMUnXZmA0QpeBCb12hDcjM",
+      "status": "filename-match"
+    },
+    {
+      "name": "Noach",
+      "year": 2026,
+      "sourceFileId": "1mEuhCudhSYyP6-vuVCB_ysoD-IC02YaO1TH6WbO7Ups",
+      "status": "filename-match"
+    },
+    {
+      "name": "Lech Lecha",
+      "year": 2026,
+      "sourceFileId": null,
+      "status": "ambiguous"
+    },
+    {
+      "name": "Vayera",
+      "year": 2026,
+      "sourceFileId": "1iQ3SBXRIDTt5ZP75GdHry9UY8cM0Dj_BJhrpmHP9rPY",
+      "status": "filename-match"
+    },
+    {
+      "name": "Chayei Sarah",
+      "year": 2026,
+      "sourceFileId": "1Fizq_Tc5OgeiQaUmNk5BbWNWN1phF3ujkKNfRlRzUgI",
+      "status": "filename-match"
+    },
+    {
+      "name": "Toledot",
+      "year": 2026,
+      "sourceFileId": null,
+      "status": "approval-unconfirmed"
+    },
+    {
+      "name": "Vayetzei",
+      "year": 2026,
+      "sourceFileId": "1Yw4XbPQTpadNF7nBOAD6B7dT5mkiYvvVc1YMSv_eZ2A",
+      "status": "filename-match"
+    },
+    {
+      "name": "Vayishlach",
+      "year": 2026,
+      "sourceFileId": "1Ob8WX0kL5QBU7jBisek9eikud2n5Kgs3",
+      "status": "filename-match"
+    },
+    {
+      "name": "Vayeshev",
+      "year": 2026,
+      "sourceFileId": "1Pm9SQheI_Mct4RRVnJmnoXm09H31q2h_ZIkzdhvtybk",
+      "status": "filename-match"
+    },
+    {
+      "name": "Miketz",
+      "year": 2026,
+      "sourceFileId": "1dInsW3lGHQUDCJlkS6sceIirR-B3PEhE9tdRX1nmAco",
+      "status": "filename-match"
+    },
+    {
+      "name": "Vayigash",
+      "year": 2026,
+      "sourceFileId": null,
+      "status": "draft-only"
+    },
+    {
+      "name": "Pakad",
+      "year": 2026,
+      "sourceFileId": "134POPEFs2LcDzNN_2G4NIOXz6gEme-b6lpqi-H8xjrU",
+      "status": "filename-match"
+    },
+    {
+      "name": "Teshuvah",
+      "year": 2026,
+      "sourceFileId": "1Ula3HoCknLlotBLxd2Oc5-qaPhfb6zEsTBXLuqWgj4U",
+      "status": "filename-match"
+    },
+    {
+      "name": "Mechila",
+      "year": 2026,
+      "sourceFileId": "1G8YyqPygq2CnwcNbX0A7PWYagwEz04e2uEYqx7_wd4E",
+      "status": "filename-match"
+    }
+  ]
+}
