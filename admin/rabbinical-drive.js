@@ -8,12 +8,34 @@ function year(f,portion,calendar={}){const values=[f.name,...(f.ancestors||[])].
 function rank(f){const n=norm(f.name);return (/approved|published/.test(n)?100:0)+(/\.md$/i.test(f.name)?12:0)+(/markdownsource/.test(n)?5:0)}
 function choose(files,kind,y,portion,calendar={}){const candidates=files.filter(f=>type(f)===kind&&year(f,portion,calendar)===y).sort((a,b)=>rank(b)-rank(a));if(candidates.length>1)return null;return candidates[0]||null}
 async function walk(id,children,onPodcast=()=>{}){const queue=[{id,ancestors:[]}],seen=new Set(),files=[];while(queue.length){const current=queue.shift();if(seen.has(current.id))continue;seen.add(current.id);if(seen.size>250)throw Error('Parasha discovery exceeded 250 folders; narrow the collection.');for(const f of await children(current.id)){if(f.mimeType===folder){if(/^podcast/i.test(f.name)){onPodcast({...f,ancestors:current.ancestors});continue}if(!/^(ideas|dvar torah ideas|historical research|sources|class notes|backup|sample|draft|migration|99 migration|00 control)/i.test(f.name))queue.push({id:f.id,ancestors:[...current.ancestors,f.name]})}else if(!files.some(x=>x.id===f.id))files.push({...f,ancestors:current.ancestors});if(files.length>5000)throw Error('Parasha discovery exceeded 5000 files.')}}return files}
-const historicalHolidaySources=Object.freeze({
- '1LLIn3jQ5tdauPiTIs9W1dXGo7EDuHO9KF-HPXx4biwY':{code:'ELUL',displayName:'Forgotten New Year',year:2026,hebrewYear:5786},
- '134POPEFs2LcDzNN_2G4NIOXz6gEme-b6lpqi-H8xjrU':{code:'RH1',displayName:'Pakad',year:2026,hebrewYear:5787},
- '1Ula3HoCknLlotBLxd2Oc5-qaPhfb6zEsTBXLuqWgj4U':{code:'RH2',displayName:'Teshuvah',year:2026,hebrewYear:5787},
- '1G8YyqPygq2CnwcNbX0A7PWYagwEz04e2uEYqx7_wd4E':{code:'YK',displayName:'Mechilah',year:2026,hebrewYear:5787}
-});
-function holidayMatches(files,records,y){return files.flatMap(f=>{const m=historicalHolidaySources[f.id];if(!m||m.year!==y||type(f)!=='reader'||!f.ancestors?.includes(String(m.hebrewYear)))return [];const found=records.filter(r=>r.holidayCode===m.code&&r.year===y);return found.length===1?[{file:f,record:found[0],displayName:m.displayName}]:[]})}
-g.CTIRabbinicalDrive={folders,type,year,rank,choose,walk,holidayMatches};
+/* Canonical inventory: derive identity from the directory and manuscript, not the public catalog. */
+function describe(f,collection,occasion){
+ const kind=type(f),hy=(f.ancestors||[]).filter(n=>/^(57|58)\d{2}$/.test(n));
+ const parts=String(f.name).replace(/\.(md|txt)$/i,'').split(' — ').map(s=>s.trim());
+ const gy=/^20\d{2}$/.test(parts[0])?Number(parts[0]):null;
+ const weekly=collection==='parasha'?/^(\d+)-(\d+)\s+(.+)$/.exec(occasion):null;
+ if(!kind||hy.length!==1||!gy||![Number(hy[0])-3761,Number(hy[0])-3760].includes(gy)||collection==='parasha'&&!weekly||!['parasha','holidays'].includes(collection))return null;
+ const artifact=parts.findIndex(p=>/^(ReaderPath|EmailPath|Dvar Torah)$/i.test(p));
+ if(artifact!==2||!parts[3]||!parts.slice(4).some(p=>/^(APPROVED|PUBLISHED)$/i.test(p)))return null;
+ const title=parts[3],label=parts[1];
+ if(weekly&&norm(label)!==norm(weekly[3]))return null;
+ if(!weekly&&!norm(label).startsWith(norm(occasion)))return null;
+ return {fileId:f.id,filename:f.name,sourceRevision:f.version||f.modifiedTime||null,category:weekly?'weekly':'holiday',occasion:weekly?weekly[3]:occasion,occasionLabel:label,book:weekly?Number(weekly[1]):null,portion:weekly?Number(weekly[2]):null,hebrewYear:Number(hy[0]),year:gy,artifactType:kind==='reader'?'ReaderPath':'EmailPath',title,approvalStatus:parts.slice(4).find(p=>/^(APPROVED|PUBLISHED)$/i.test(p)).toLowerCase(),sourceUrl:'https://drive.google.com/open?id='+f.id};
+}
+async function inventory(children){
+ const entries=[],review=[];
+ for(const collection of ['parasha','holidays']){
+  for(const occasion of await children(folders[collection])){
+   if(occasion.mimeType!==folder||collection==='parasha'&&!/^\d+-\d+\s/.test(occasion.name))continue;
+   for(const f of await walk(occasion.id,children)){
+    const item=describe(f,collection,occasion.name);
+    if(item)entries.push(item);else if(type(f))review.push({fileId:f.id,filename:f.name,occasion:occasion.name,reason:'Canonical metadata incomplete or inconsistent'});
+   }
+  }
+ }
+ const groups=new Map();for(const e of entries){const k=JSON.stringify([e.category,e.occasionLabel,e.hebrewYear,e.title,e.artifactType]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
+ for(const group of groups.values())if(group.length>1)for(const e of group)review.push({fileId:e.fileId,filename:e.filename,reason:'Ambiguous canonical manuscript'});
+ return {entries,review};
+}
+g.CTIRabbinicalDrive={folders,type,year,rank,choose,walk,describe,inventory};
 })(window);
