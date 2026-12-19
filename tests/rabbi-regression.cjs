@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p,'utf8');
+const sandbox={window:{}};for(const p of ['assets/torah-files.js','assets/torah-markdown.js','admin/rabbinical-drive.js'])vm.runInNewContext(read(p),sandbox);
+const {CTITorahFiles:F,CTITorahMarkdown:M,CTIRabbinicalDrive:D}=sandbox.window;
+let pass=0,fail=0;
+function test(name,fn){try{fn();pass++;console.log('PASS '+name)}catch(e){fail++;console.error('FAIL '+name+': '+e.message)}}
+const catalog=JSON.parse(read('content/dvar-torah/index.json')).items;
+test('Canonical catalog identities and aliases unique',()=>{const ids=catalog.flatMap(r=>[F.key(r),...(r.legacyIds||[])]);assert.equal(new Set(ids).size,ids.length);for(const r of catalog)for(const id of r.legacyIds||[])assert.equal(F.find(catalog,id),r)});
+test('Every published Reader exists and is nonempty',()=>{for(const r of catalog.filter(r=>r.status==='published'))assert.ok(read(F.path(r)).trim().length>0,F.path(r))});
+test('Reader metadata separated',()=>{for(const r of catalog){const first=read(F.path(r)).trim().split('\n')[0].replace(/^#+\s*/,'').trim();assert.notEqual(first,r.title)}});
+test('Legacy additions retired',()=>{assert.equal(JSON.parse(read('content/dvar-additions.json')).items.length,0);assert.doesNotMatch(read('assets/torah-index.js'),/dvar-additions|_addition/);assert.match(read('admin/dvar-torah.html'),/location.replace\("torah-studio.html"\)/)});
+test('Markdown paragraph and Hebrew preservation',()=>{assert.equal(M.render('שלום **world**\n\nNext paragraph'),'<p>שלום <strong>world</strong></p>\n<p>Next paragraph</p>')});
+test('Markdown escapes injected HTML',()=>{assert.doesNotMatch(M.render('<script>alert(1)</script>'),/<script>/)});
+const doc=(name,ancestors=[])=>({name,ancestors,mimeType:'application/vnd.google-apps.document'});
+test('Drive approved Reader and Email separated',()=>{assert.equal(D.type(doc('ReaderPath APPROVED 2026')),'reader');assert.equal(D.type(doc('EmailPath APPROVED 2026')),'email');assert.equal(D.type(doc('ClearPath APPROVED 2026')),'')});
+test('Drive drafts and ambiguous approval rejected',()=>{for(const n of ['ReaderPath DRAFT 2026','ReaderPath UNAPPROVED 2026','ReaderPath NOT APPROVED 2026'])assert.equal(D.type(doc(n)),'',n)});
+test('Drive Hebrew year mapping and conflicting years',()=>{assert.equal(D.year(doc('ReaderPath APPROVED',['5787']),'1-11 Vayigash',{5787:2026}),2026);assert.equal(D.year(doc('ReaderPath 2025 2026'),'1-11'),null)});
+test('Drive equal-ranked sources require review',()=>{assert.equal(D.choose([doc('ReaderPath APPROVED 2026 A'),doc('ReaderPath APPROVED 2026 B')],'reader',2026,'1-11'),null)});
+test('Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/rabbinical-email.js');assert.match(s,/session.role!=='rabbi'/);assert.match(s,/CTIEmailLayout.render/);assert.match(s,/CTIContentEditor.open/);assert.doesNotMatch(s,/congregational-email|\/send/);assert.match(s,/sessionStorage/);assert.doesNotMatch(s,/localStorage/)});
+test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
+test('All Rabbi script DOM IDs exist',()=>{for(const [js,html] of [['admin/torah-publisher.js','admin/torah-studio.html'],['admin/rabbinical-email.js','admin/rabbinical-email.html']]){const h=read(html);for(const m of read(js).matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),js+' missing '+m[1])}});
+console.log('Rabbi regression: '+pass+' passed, '+fail+' failed');process.exitCode=fail?1:0;
