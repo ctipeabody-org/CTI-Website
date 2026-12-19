@@ -1,7 +1,3 @@
-Two Garments, Two False Narratives
-Parashat Vayeshev — 5787 | Genesis 37:1–40:23
-
-
 If someone asks us a question and we don't know the answer, we no longer have to admit that we don't know. We simply have to admit that we left our phone in the other room.
 
 
