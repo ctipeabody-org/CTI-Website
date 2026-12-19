@@ -1,5 +1,3 @@
-Parashat Va'etchanan – Shabbat Nachamu
-
 There is a profound difference between optimism and hope.
 
 Optimism is the belief that things will probably work out. Hope is the determination to keep believing, building, and acting even when we don't know how things will turn out.
