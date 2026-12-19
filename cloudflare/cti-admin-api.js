@@ -1330,7 +1330,10 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!['shabbat','newsletter','event','custom','rabbinical'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
- const replyTo=b.type==='rabbinical'?(env.CTI_RABBI_REPLY_TO||'rabbi@ctipeabody.org'):(env.CTI_ANNOUNCE_REPLY_TO||null);
+ const fixedReply=b.type==='rabbinical';
+ const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'?'':'rabbi@ctipeabody.org')).trim();
+ if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(replyTo))return respond({error:'Enter a valid Reply-To email address'},400);
+ if(fixedReply&&b.replyTo!==undefined&&b.replyTo!==replyTo)return respond({error:'Rabbinical Reply-To is fixed'},400);
  let eventAttachment=null,attachmentRevision=null;
  if(b.type==='event'){
   if(typeof b.eventId!=='string'||!b.eventId)return respond({error:'Select a published event'},400);
