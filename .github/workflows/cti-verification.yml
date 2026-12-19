@@ -33,6 +33,9 @@ jobs:
       - name: Rabbi regression tests
         if: always()
         run: node tests/rabbi-regression.cjs
+      - name: Event calendar attachment regression
+        if: always()
+        run: node tests/event-calendar.cjs
       - name: Install isolated browser test dependencies
         run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium webkit
       - name: Rabbi Chromium browser regression
