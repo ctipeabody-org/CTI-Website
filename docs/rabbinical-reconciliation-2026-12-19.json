@@ -1,5 +1,5 @@
 {
-  "scope": "Existing catalog; source filenames inspected, content not compared",
+  "scope": "Existing catalog; filenames inspected; Lech Lecha content compared; Toldot and Vayigash approval confirmed by user and Drive rename.",
   "records": [
     {
       "name": "Korach",
@@ -34,8 +34,9 @@
     {
       "name": "Lech Lecha",
       "year": 2026,
-      "sourceFileId": null,
-      "status": "ambiguous"
+      "sourceFileId": "1utmlEAdzr_N8_s6LGtuauP_R_9wGXoOG_B-bnzgqHuc",
+      "status": "website-content-match",
+      "note": "46 of 46 nonblank website lines match; source additionally has title and portion heading."
     },
     {
       "name": "Vayera",
@@ -52,8 +53,8 @@
     {
       "name": "Toledot",
       "year": 2026,
-      "sourceFileId": null,
-      "status": "approval-unconfirmed"
+      "sourceFileId": "1SiO2SBoV46gjCdS95qI_wdfXQmo-WcYC",
+      "status": "user-approved-filename-match"
     },
     {
       "name": "Vayetzei",
@@ -82,8 +83,8 @@
     {
       "name": "Vayigash",
       "year": 2026,
-      "sourceFileId": null,
-      "status": "draft-only"
+      "sourceFileId": "1oIwJr3jmrHE-bN_0KYVAK-mr-48OiknWnRozdU_DCMI",
+      "status": "user-approved-filename-match"
     },
     {
       "name": "Pakad",
