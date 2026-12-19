@@ -1441,6 +1441,13 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  if(result.meta?.changes!==1)return respond({error:'Campaign not cancellable; processing or interrupted campaigns require reconciliation'},409);
  return respond({ok:true,status:'cancelled'});
 }
+if(url.pathname==='/rabbinical-recipients'&&request.method==='GET'){
+ const role=await verify(request,env);if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ if(!(await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first())?.complete)return respond({error:'Import incomplete'},409);
+ const rows=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.life_status='living' AND lower(c.method_type)='email' ORDER BY p.display_name").all()).results;
+ return respond({people:rows.filter(x=>/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(String(x.email||'').trim()))});
+}
 if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage is not configured'},503);
@@ -1494,17 +1501,34 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const imported=await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first();if(!imported?.complete)return respond({error:'Persons database import incomplete'},409);
  const defaultCategory=b.type==='shabbat'?'service':b.type==='event'?'event':b.type==='newsletter'?'newsletter':'torah';
- const flexible=['rabbinical','custom'].includes(b.type);
- if(b.audience!==undefined&&(!flexible||!['newsletter','torah','service','event'].includes(b.audience)))return respond({error:'Invalid audience for email type'},400);
- const category=b.audience||defaultCategory;
- if(flexible&&b.action==='send'&&!b.audience)return respond({error:'Explicit audience selection required'},400);
- const {result:records}=await communicationRecipients(db,env,category);
+ const flexible=['rabbinical','custom'].includes(b.type),individual=b.type==='rabbinical'&&b.recipientMode==='person';
+ if(b.type==='rabbinical'&&!['person','list'].includes(b.recipientMode))return respond({error:'Select recipient mode'},400);
+ if(b.type==='rabbinical'&&['custom-9b24565a-3e80-4a9c-a70a-69d109e89f02','custom-5f4f351d-3a1d-4d9a-82b7-5e15c4b4d23f'].includes(b.templateId)&&!individual)return respond({error:'Pastoral templates require an individual recipient'},400);
+ if(b.audience!==undefined&&(!flexible||individual||!['newsletter','torah','service','event'].includes(b.audience)))return respond({error:'Invalid audience for email type'},400);
+ const category=individual?'rabbinical-person':b.audience||defaultCategory;
+ let records;
+ if(individual){
+  if(typeof b.personId!=='string'||typeof b.recipientEmail!=='string')return respond({error:'Select a person and email address'},400);
+  const email=b.recipientEmail.trim().toLowerCase();
+  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(email))return respond({error:'Invalid email'},400);
+  const p=await db.prepare("SELECT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND lower(c.method_type)='email' AND lower(trim(c.value))=?").bind(b.personId,email).first();
+  if(!p)return respond({error:'Recipient no longer available'},409);
+  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first();
+  const invalid=verification&&(await db.prepare("SELECT status FROM email_verification WHERE email=?").bind(email).first())?.status==='invalid';
+  const outcomes=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
+  const blocked=outcomes&&await db.prepare("SELECT 1 FROM comm_delivery_history h JOIN comm_provider_outcomes o ON o.delivery_id=h.delivery_id WHERE lower(h.recipient)=? AND o.last_event IN ('bounced','complained') LIMIT 1").bind(email).first();
+  const eligible=!invalid&&!blocked&&!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email);
+  records=[{email,eligible,people:[{name:p.display_name,eligible}]}];
+ }else{
+  if(flexible&&!b.audience)return respond({error:'Explicit audience selection required'},400);
+  records=(await communicationRecipients(db,env,category)).result;
+ }
  const unique=records.map(x=>x.email);
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
  const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value))))).map(v=>v.toString(16).padStart(2,'0')).join('');
- const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision]);
+ const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision,b.personId,b.recipientEmail,b.templateId]);
  const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
 
  if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:role==='rabbi'&&configured&&env.CTI_TEST_EMAIL_ENABLED==='true'&&env.EMAIL_ENABLED==='true',testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
@@ -1515,7 +1539,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
   if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Review the exact message again'},409);
   if(b.testAttempt!==undefined&&!/^[a-f0-9-]{36}$/i.test(b.testAttempt))return respond({error:'Invalid test attempt'},400);
-  const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
+  const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:['custom','rabbinical'].includes(b.type)&&b.attachments?.length?{attachments:b.attachments}:{})};
   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM,b.testAttempt||null])},body:JSON.stringify(payload)});
   if(!response.ok)return respond({error:'Test submission not confirmed',providerStatus:response.status},502);
   const receipt=await response.json();if(!receipt.id)return respond({error:'Test receipt missing; inspect provider before retrying'},502);
@@ -1532,7 +1556,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Message, attachment, sender or recipients changed. Review again before sending.'},409);
  // Persist the immutable campaign and all recipients in one atomic D1 batch.
  const campaignKey='email:'+draftHash;
- const payload={from:sender,subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
+ const payload={from:sender,subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:['custom','rabbinical'].includes(b.type)&&b.attachments?.length?{attachments:b.attachments}:{})};
  const attachmentClaims=[];
  if(payload.attachments){
   payload.attachments=await Promise.all(payload.attachments.map(async (file,index)=>{
