@@ -84,4 +84,4 @@ document.getElementById('download').onclick=()=>{
  status.textContent='Excel schedule downloaded for the newsletter.';
 };
 CTIAuth.requireRole(true).then(({role})=>{if(role!=='rabbi'&&role!=='secretary'){location.replace('index.html');return;}document.getElementById('admin-main').hidden=false;load();}).catch(()=>{});
-</script><script src="admin-shell.js?v=12"></script></body></html>
+</script><script src="admin-shell.js?v=16"></script></body></html>
