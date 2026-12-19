@@ -725,7 +725,30 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const link=settings?.url||'';
  return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
 }
-if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
+if(url.pathname==='/email-templates'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const path='templates/email/index.json',file=await gh(env,path);
+ const catalog=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
+ if(request.method==='GET')return respond({catalog,sha:file.sha,installed:true});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const b=await request.json().catch(()=>null);
+ if(!b||b.confirm!==true||b.sha!==file.sha)return respond({error:'Reload templates before saving changes'},409);
+ const {id,label,subject,heading,message}=b;
+ if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id))return respond({error:'Invalid template ID'},400);
+ if(b.action==='delete'){
+  if(!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
+  delete catalog.templates[id];
+ }else{
+  if(!Object.hasOwn(catalog.templates,id)&&!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid new template ID'},400);
+  if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
+  catalog.templates[id]={label:label.trim(),subject,heading,message};
+ }
+ await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email templates');
+ return respond({ok:true});
+}
+if(url.pathname==='/rabbinical-email-templates'){
  const role=await verify(request,env),scope=url.pathname==='/rabbinical-email-templates'?'rabbi':'operations';
  if(!role)return respond({error:'Unauthorized'},401);
  if(scope==='rabbi'?role!=='rabbi':!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
