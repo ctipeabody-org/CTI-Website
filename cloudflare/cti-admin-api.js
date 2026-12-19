@@ -34,7 +34,7 @@ async function passwordCheck(input,secret){if(!secret)return false;const digest=
 async function issue(role,secret){const payload=b64(enc.encode(JSON.stringify({role,exp:Date.now()+8*3600e3,nonce:crypto.randomUUID()})));return payload+'.'+b64(await hmac(secret,payload))}
 const ADMIN_SESSION_KEY='auth:active-admin-session';
 const permitted=(role,area)=>({torah:['rabbi'],email:['rabbi','secretary'],schedule:['rabbi','secretary'],history:['rabbi','secretary','board'],meldados:['rabbi','secretary','board','congregant']})[area]?.includes(role)||false;
-const routeArea=path=>path==='/newsletter/upload'?'history':path.startsWith('/torah/')?'torah':path.startsWith('/newsletter/')||path==='/announcements/email'||path==='/congregational-email'||path==='/mailing-list'||path.startsWith('/unsubscribe/')||path.startsWith('/meldathos/reminder-')||path==='/meldathos/subscribers'?'email':path.startsWith('/events/')?'schedule':path.startsWith('/leadership/')||path.startsWith('/collections/')||path.startsWith('/master/')?'history':path.startsWith('/meldados/')?'meldados':null;
+const routeArea=path=>path==='/newsletter/upload'?'history':path.startsWith('/torah/')?'torah':path.startsWith('/newsletter/')||path==='/announcements/email'||path.startsWith('/congregational-email')||path==='/mailing-list'||path.startsWith('/unsubscribe/')||path.startsWith('/meldathos/reminder-')||path==='/meldathos/subscribers'?'email':path.startsWith('/events/')?'schedule':path.startsWith('/leadership/')||path.startsWith('/collections/')||path.startsWith('/master/')?'history':path.startsWith('/meldados/')?'meldados':null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function verify(req,env){
  const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
@@ -1218,6 +1218,12 @@ if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='PO
  return respond({ok:true,emails});
 }
 // Unified email workflow. Sending is deliberately gated until domain verification and live testing.
+if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
+ if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
+ const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ const rows=(await db.prepare("SELECT category,occurrence_key,status,COUNT(*) AS count,MIN(created_at) AS created_at FROM comm_delivery_history WHERE occurrence_key LIKE 'email:%' GROUP BY category,occurrence_key,status ORDER BY created_at DESC LIMIT 200").all()).results;
+ return respond({ok:true,rows,deliveryEnabled:false});
+}
 if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage is not configured'},503);
@@ -1281,26 +1287,23 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
  const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo]))))).map(v=>v.toString(16).padStart(2,'0')).join('');
- const cooldownKey='congregational-email-cooldown:'+b.type;
- const cooldown=Number(await env.CTI_MAILING_LISTS.get(cooldownKey)||0);
- const remaining=Math.ceil((cooldown+300000-Date.now())/1000);
- if(remaining>0)return respond({error:'A '+b.type+' email was recently started. Wait '+Math.ceil(remaining/60)+' minute(s) before sending another of this type.',retryAfterSeconds:remaining},429);
- const lockKey='congregational-email-sent:'+draftHash;
- if(await env.CTI_MAILING_LISTS.get(lockKey))return respond({error:'This exact email already has a send attempt. Review delivery history before trying again.'},409);
- // KV is not an atomic lock; production sending remains disabled until durable idempotency is implemented.
- await env.CTI_MAILING_LISTS.put(cooldownKey,String(Date.now()),{expirationTtl:600});
- await env.CTI_MAILING_LISTS.put(lockKey,JSON.stringify({status:'started',at:new Date().toISOString(),recipients:recipients.length}));
+ // Atomically reserve the entire campaign before contacting the provider.
+ const campaignKey='email:'+draftHash;
+ const claims=recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey));
+ try{await db.batch(claims)}catch(e){return respond({error:'Unable to reserve delivery records. Check delivery history before retrying.'},409)}
  let sent=0;let failure=null;
  for(const email of recipients){
+  const update=(status,providerId=null)=>db.prepare('UPDATE comm_delivery_history SET status=?,provider_id=? WHERE category=? AND recipient=? AND occurrence_key=?').bind(status,providerId,category,email,campaignKey).run();
   try{
    const recipientHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email)))).map(v=>v.toString(16).padStart(2,'0')).join('');
    const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+draftHash+'-'+recipientHash},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
-   if(!response.ok){const detail=await response.text();failure='Provider rejected delivery at recipient '+(sent+1)+': '+detail.slice(0,250);break}
-   sent++;
-  }catch(e){failure='Provider request failed at recipient '+(sent+1)+': '+e.message;break}
+   if(!response.ok){await update(response.status>=500||response.status===429?'uncertain':'failed');failure='Provider rejected or could not confirm submission at recipient '+(sent+1);break}
+   const receipt=await response.json();if(typeof receipt.id!=='string'||!receipt.id){await update('uncertain');failure='Provider receipt missing';break}
+   await update('sent',receipt.id);sent++;
+  }catch(e){try{await update('uncertain')}catch{}failure='Submission or receipt recording uncertain at recipient '+(sent+1);break}
  }
- const report={status:failure?'partial':'submitted',at:new Date().toISOString(),type:b.type,subject:b.subject,eligible:recipients.length,submitted:sent,error:failure};
- await env.CTI_MAILING_LISTS.put(lockKey,JSON.stringify(report));
+ const report={status:failure?'partial':'submitted',at:new Date().toISOString(),type:b.type,subject:b.subject,eligible:recipients.length,submitted:sent,error:failure,campaignKey};
+
  return respond({ok:!failure,...report},failure?502:200);
 }
 if(url.pathname==='/newsletter/email'&&request.method==='POST'){
