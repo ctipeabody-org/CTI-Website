@@ -1232,11 +1232,12 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const replyTo=b.type==='rabbinical'?(env.CTI_RABBI_REPLY_TO||'rabbi@ctipeabody.org'):(env.CTI_ANNOUNCE_REPLY_TO||null);
- let eventAttachment=null;
+ let eventAttachment=null,attachmentRevision=null;
  if(b.type==='event'){
   if(typeof b.eventId!=='string'||!b.eventId)return respond({error:'Select a published event'},400);
   const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const event=(d.events||[]).find(e=>e.id===b.eventId);
   if(!event)return respond({error:'Event not found'},404);
+  attachmentRevision=JSON.stringify(event);
   try{eventAttachment={filename:'event.ics',content:githubBase64(enc.encode(eventCalendar(event))),content_type:'text/calendar'};}catch(e){return respond({error:e.message},400)}
  }
  let newsletterAttachment=null;
@@ -1248,8 +1249,8 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   if(!issue)return respond({error:'Selected newsletter is not in the archive'},404);
   const site=siteOrigin(env)+'/';
   if(!b.html.includes(site+b.issueUrl))return respond({error:'Newsletter email must link to the same selected PDF that will be attached'},400);
-  if(b.action==='send'){
-   const pdf=await gh(env,b.issueUrl);
+  if(['send','preflight'].includes(b.action)){
+   const pdf=await gh(env,b.issueUrl);attachmentRevision=pdf.sha;
    if(pdf.size>7*1024*1024)return respond({error:'Newsletter PDF exceeds the 7 MB attachment limit'},400);
    const base64=pdf.content.replace(/\s/g,'');
    if(!base64||pdf.encoding!=='base64')return respond({error:'Archived newsletter PDF is unavailable'},503);
@@ -1281,7 +1282,11 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
  const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value))))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision]);
+ const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
+
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
@@ -1290,7 +1295,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
- const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category]))))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Message, attachment, sender or recipients changed. Review again before sending.'},409);
  // Atomically reserve the entire campaign before contacting the provider.
  const campaignKey='email:'+draftHash;
  const claims=recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey));
