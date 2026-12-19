@@ -201,3 +201,23 @@ assert.equal(cancelled.status,200);
 assert.equal(JSON.parse(queue.get('reader:'+scheduledId)).status,'cancelled');
 await tick();assert.equal(writes.length,beforeSchedule);
 console.log('PASS future scheduling, Eastern time, rescheduling and cancellation without public writes');
+
+/* Email preflight: all addresses and database responses are synthetic. */
+env.CTI_MAILING_LISTS={async get(k){return k==='congregation'||k==='torah'?JSON.stringify(['legacy@example.invalid']):k==='unsubscribed:suppressed@example.invalid'?'1':null}};
+const fixtureRows=[
+ {person_id:'p1',display_name:'Fixture',membership_status:'Current',life_status:'living',email:'member@example.invalid'},
+ {person_id:'p2',display_name:'Fixture duplicate',membership_status:'Current',life_status:'living',email:'member@example.invalid'},
+ {person_id:'p3',display_name:'Fixture deceased',membership_status:'Current',life_status:'deceased',email:'deceased@example.invalid'},
+ {person_id:'p4',display_name:'Fixture suppressed',membership_status:'Current',life_status:'living',email:'suppressed@example.invalid'},
+ {person_id:'p5',display_name:'Fixture opt-in',membership_status:'Former',life_status:'living',preference:'subscribed',email:'optin@example.invalid'}
+];
+env.CTI_CONTACTS_DB={prepare(sql){return {bind(){return this},async first(){if(sql.includes('_cti_import'))return {complete:1};if(sql.includes('email_verification'))return null;throw Error('Unexpected query '+sql)},async all(){if(sql.includes('FROM persons p'))return {results:fixtureRows};if(sql.includes('FROM comm_delivery_history'))return {results:[]};throw Error('Unexpected query '+sql)}}},async batch(){throw Error('Locked delivery must not reserve records')}};
+const mail={type:'event',eventId:created.id,subject:'Fixture event',html:'<table><tr><td><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></td></tr></table>',text:'Fixture',action:'preflight'};
+const pre=await request('/congregational-email',mail,sessions.secretary);assert.equal(pre.status,200,await pre.clone().text());const summary=await pre.json();assert.equal(summary.eligible,2);assert.equal(summary.attachmentCount,1);assert.equal(summary.enabled,false);assert.equal(summary.recipientSource,'persons');
+assert.equal((await request('/congregational-email',{...mail,eventId:'missing'},sessions.secretary)).status,404);
+assert.equal((await request('/congregational-email',{...mail,action:'send',confirm:true},sessions.secretary)).status,503);
+assert.equal((await request('/congregational-email',{...mail,type:'rabbinical'},sessions.secretary)).status,403);
+const rabbiPre=await request('/congregational-email',{...mail,type:'rabbinical'},sessions.rabbi);assert.equal(rabbiPre.status,200,await rabbiPre.clone().text());assert.equal((await rabbiPre.json()).replyTo,'rabbi@ctipeabody.org');
+assert.equal((await request('/congregational-email/history',undefined,sessions.board)).status,403);
+assert.equal((await request('/congregational-email/history',undefined,sessions.rabbi)).status,200);
+console.log('PASS locked email preflight, Persons eligibility, deduplication, event attachment, Rabbi reply routing and history permissions');
