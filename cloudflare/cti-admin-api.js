@@ -6,6 +6,21 @@
 const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
 const sendResend=(env,options)=>{if(env.EMAIL_ENABLED!=='true')throw Error('Email delivery is disabled');return fetch('https://api.resend.com/emails',options)};
+
+// Calendar attachment generation uses the same rules as the browser export.
+const eventCalendar=(()=>{
+const zone='America/New_York',crlf='\r\n',encoder=new TextEncoder();
+const esc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function date(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s))||new Date(s).toISOString().slice(0,10)!==s)throw Error('Invalid event date');return s}
+function next(s){return new Date(Date.parse(date(s))+86400000).toISOString().slice(0,10)}
+function time(s){const m=String(s).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);if(!m||+m[1]<1||+m[1]>12||+(m[2]||0)>59)throw Error('Use an exact event time, e.g. 12:30 PM, for calendar export.');return [Number(m[1])%12+(m[3].toUpperCase()==='PM'?12:0),Number(m[2]||0)]}
+function utc(d,t){const [h,m]=time(t),target=Date.parse(date(d)+'T00:00:00Z')+(h*60+m)*60000;const f=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const matches=[];for(const offset of [4,5]){const candidate=new Date(target+offset*3600000),p=Object.fromEntries(f.formatToParts(candidate).map(x=>[x.type,x.value]));if(p.year+'-'+p.month+'-'+p.day===d&&+p.hour===h&&+p.minute===m)matches.push(candidate)}if(matches.length!==1)throw Error('Event time is ambiguous or nonexistent during the daylight-saving transition.');return matches[0]}
+function fold(s){let out='',n=0;for(const ch of s){const size=encoder.encode(ch).length;if(n+size>75){out+=crlf+' ';n=1}out+=ch;n+=size}return out}
+function calendar(e,now=new Date()){if(!e.id)throw Error('Publish the event before exporting its calendar attachment.');const d=date(e.date),end=date(e.endDate||d);if(end<d)throw Error('End date precedes start date.');const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CTI//Event Calendar//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+esc(e.id)+'@ctipeabody.org','DTSTAMP:'+stamp(now),'SUMMARY:'+esc(e.title)];if(e.time){const start=utc(d,e.time),finish=e.endTime?utc(end,e.endTime):utc(next(end),'12:00 AM');if(finish<=start)throw Error('End time must follow start time.');lines.push('DTSTART:'+stamp(start),'DTEND:'+stamp(finish))}else{if(e.endTime)throw Error('Enter a start time when an end time is specified.');lines.push('DTSTART;VALUE=DATE:'+d.replace(/-/g,''),'DTEND;VALUE=DATE:'+next(end).replace(/-/g,''))}lines.push('LOCATION:'+esc(e.location),'DESCRIPTION:'+esc(e.description),'END:VEVENT','END:VCALENDAR');return lines.map(fold).join(crlf)+crlf}
+
+return calendar;
+})();
 const months=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const communityFields=new Set(['englishName','hebrewName','dateOfBirth','dateOfDeath','hebrewDay','hebrewMonth','hebrewYearOfDeath','rememberedBy','biographyTitle','biography']);
 const adminFiles=new Set(['content/services.json','content/meldados.json']);
@@ -1203,8 +1218,17 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage is not configured'},503);
  const b=await request.json();
- if(!['shabbat','newsletter','event','custom'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
+ if(!['shabbat','newsletter','event','custom','rabbinical'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
  if(!/^<div[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
+ if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ const replyTo=b.type==='rabbinical'?(env.CTI_RABBI_REPLY_TO||'rabbi@ctipeabody.org'):(env.CTI_ANNOUNCE_REPLY_TO||null);
+ let eventAttachment=null;
+ if(b.type==='event'){
+  if(typeof b.eventId!=='string'||!b.eventId)return respond({error:'Select a published event'},400);
+  const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const event=(d.events||[]).find(e=>e.id===b.eventId);
+  if(!event)return respond({error:'Event not found'},404);
+  try{eventAttachment={filename:'event.ics',content:githubBase64(enc.encode(eventCalendar(event))),content_type:'text/calendar'};}catch(e){return respond({error:e.message},400)}
+ }
  let newsletterAttachment=null;
  if(b.type==='newsletter'){
   if(typeof b.issueUrl!=='string'||!/^assets\/newsletters\/[0-9]{4}\/[a-zA-Z0-9._-]+\.pdf$/.test(b.issueUrl))return respond({error:'Select a valid archived newsletter PDF'},400);
@@ -1241,7 +1265,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const recipients=records.filter(x=>!x.doNotSend&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
  const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>x.doNotSend).length,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),attachmentCount:b.type==='custom'?(b.attachments||[]).length:b.type==='newsletter'?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>x.doNotSend).length,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
@@ -1250,7 +1274,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
- const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(b.type+'|'+b.subject+'|'+b.html)))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo]))))).map(v=>v.toString(16).padStart(2,'0')).join('');
  const cooldownKey='congregational-email-cooldown:'+b.type;
  const cooldown=Number(await env.CTI_MAILING_LISTS.get(cooldownKey)||0);
  const remaining=Math.ceil((cooldown+300000-Date.now())/1000);
@@ -1263,7 +1287,8 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  let sent=0;let failure=null;
  for(const email of recipients){
   try{
-   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
+   const recipientHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email)))).map(v=>v.toString(16).padStart(2,'0')).join('');
+   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+draftHash+'-'+recipientHash},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
    if(!response.ok){const detail=await response.text();failure='Provider rejected delivery at recipient '+(sent+1)+': '+detail.slice(0,250);break}
    sent++;
   }catch(e){failure='Provider request failed at recipient '+(sent+1)+': '+e.message;break}
