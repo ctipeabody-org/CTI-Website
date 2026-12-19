@@ -20,4 +20,22 @@ test('Drive equal-ranked sources require review',()=>{assert.equal(D.choose([doc
 test('Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/rabbinical-email.js');assert.match(s,/session.role!=='rabbi'/);assert.match(s,/CTIEmailLayout.render/);assert.match(s,/CTIContentEditor.open/);assert.doesNotMatch(s,/congregational-email|\/send/);assert.match(s,/sessionStorage/);assert.doesNotMatch(s,/localStorage/)});
 test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
 test('All Rabbi script DOM IDs exist',()=>{for(const [js,html] of [['admin/torah-publisher.js','admin/torah-studio.html'],['admin/rabbinical-email.js','admin/rabbinical-email.html']]){const h=read(html);for(const m of read(js).matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),js+' missing '+m[1])}});
+test('Podcast matching prefers exact Apple episode and rejects ambiguous or wrong-year matches',()=>{
+ vm.runInNewContext(read('assets/podcast-match.js'),sandbox);
+ const P=sandbox.window.CTIPodcast,item={title:'Fixture sermon',year:2027};
+ const ep={title:item.title,published:'2027-01-15',appleUrl:'https://podcasts.apple.com/us/podcast/test/id123?i=456',url:'https://rss.com/podcasts/test/456'};
+ assert.equal(P.match(item,[ep]),ep.appleUrl);
+ assert.equal(P.match(item,[{...ep,appleUrl:null}]),ep.url);
+ assert.equal(P.match(item,[{...ep,appleUrl:null,url:null}]),null);
+ assert.equal(P.match(item,[{...ep,published:'2026-01-15'}]),null);
+ assert.equal(P.match(item,[ep,{...ep,url:'https://example.invalid/other'}]),null);
+});
+test('Eastern winter and summer publication conversion',()=>{
+ const src=read('cloudflare/cti-admin-api.js'),start=src.indexOf('const torahNYParts='),end=src.indexOf('const torahServiceFriday=',start);
+ assert.ok(start>=0&&end>start);
+ const convert=vm.runInNewContext(src.slice(start,end)+'\ntorahNYInstant;');
+ assert.equal(convert('2027-01-15','15:00'),'2027-01-15T20:00:00.000Z');
+ assert.equal(convert('2027-07-16','15:00'),'2027-07-16T19:00:00.000Z');
+ assert.equal(convert('2027-07-16','21:30'),'2027-07-17T01:30:00.000Z');
+});
 console.log('Rabbi regression: '+pass+' passed, '+fail+' failed');process.exitCode=fail?1:0;
