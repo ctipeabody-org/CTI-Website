@@ -1003,6 +1003,21 @@ if(url.pathname==='/torah/schedule'&&request.method==='POST'){
  await kv.put('reader:'+id,JSON.stringify({...current,...schedule,status:'pending',error:null,revision:crypto.randomUUID()}));
  return respond({ok:true,status:'pending',...schedule});
 }
+if(url.pathname==='/torah/email-source'){
+ if(role!=='rabbi'||!permitted(role,'torah'))return respond({error:'Access not permitted'},403);
+ const b=request.method==='POST'?await request.json():{},id=request.method==='GET'?url.searchParams.get('recordId'):b.recordId;
+ if(!/^torah-[1-5]-\d{2}-20\d{2}$/.test(id||''))return respond({error:'Invalid weekly record'},400);
+ const kv=torahQueue(env),key='email-source:'+id,current=await kv.get(key,'json');
+ if(request.method==='GET')return respond({item:current||null});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const s=b.source;
+ if(!s||s.artifactType!=='EmailPath'||typeof s.fileId!=='string'||!/^[A-Za-z0-9_-]{10,200}$/.test(s.fileId)||typeof s.filename!=='string'||s.filename.length>500||!/\b(?:APPROVED|PUBLISHED)\b/i.test(s.filename)||!Number.isInteger(s.hebrewYear)||s.hebrewYear<5700||s.hebrewYear>5900||typeof b.content!=='string'||!b.content.trim()||b.content.length>200000)return respond({error:'Invalid EmailPath source'},400);
+ const revision=String(s.sourceRevision||'').slice(0,100);
+ if(current?.fileId===s.fileId&&current.sourceRevision===revision&&current.content===b.content)return respond({ok:true,unchanged:true,item:current});
+ if(current&&current.fileId!==s.fileId)return respond({error:'Different EmailPath source already registered; review required'},409);
+ const item={recordId:id,fileId:s.fileId,url:'https://drive.google.com/open?id='+s.fileId,filename:s.filename,artifactType:'EmailPath',approvalStatus:'filename-approved',hebrewYear:s.hebrewYear,occasion:String(s.occasion||'').slice(0,150),sourceRevision:revision,content:b.content,importedAt:new Date().toISOString(),distributionStatus:'not-sent'};
+ await kv.put(key,JSON.stringify(item));return respond({ok:true,item});
+}
 if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const body=request.method==='POST'?await request.json():{};
