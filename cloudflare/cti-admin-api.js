@@ -1348,7 +1348,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   if(!issue)return respond({error:'Selected newsletter is not in the archive'},404);
   const site=siteOrigin(env)+'/';
   if(!b.html.includes(site+b.issueUrl))return respond({error:'Newsletter email must link to the same selected PDF that will be attached'},400);
-  if(['send','preflight'].includes(b.action)){
+  if(['send','preflight','test'].includes(b.action)){
    const pdf=await gh(env,b.issueUrl);attachmentRevision=pdf.sha;
    if(pdf.size>7*1024*1024)return respond({error:'Newsletter PDF exceeds the 7 MB attachment limit'},400);
    const base64=pdf.content.replace(/\s/g,'');
@@ -1385,7 +1385,19 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision]);
  const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
 
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:role==='rabbi'&&configured&&env.CTI_TEST_EMAIL_ENABLED==='true'&&env.EMAIL_ENABLED==='true',testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='test'){
+  if(role!=='rabbi'||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
+  if(!configured||env.CTI_TEST_EMAIL_ENABLED!=='true'||env.EMAIL_ENABLED!=='true')return respond({error:'Test delivery is disabled'},503);
+  const to=String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
+  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
+  if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Review the exact message again'},409);
+  const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
+  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM])},body:JSON.stringify(payload)});
+  if(!response.ok)return respond({error:'Test submission not confirmed',providerStatus:response.status},502);
+  const receipt=await response.json();if(!receipt.id)return respond({error:'Test receipt missing; inspect provider before retrying'},502);
+  return respond({ok:true,test:true,providerId:receipt.id,recipient:to});
+ }
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
