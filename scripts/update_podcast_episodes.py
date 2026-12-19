@@ -39,7 +39,7 @@ try:
     with urllib.request.urlopen(apple_req, timeout=35) as response:
         apple = json.load(response).get("results", [])
     for episode in episodes:
-        matches = [a["trackViewUrl"] for a in apple if a.get("kind") == "podcast-episode" and str(a.get("collectionId")) == "6821008829" and normalized(a.get("trackName", "")) == normalized(episode["title"]) and re.match(r"^https://podcasts\\.apple\\.com/.*[?&]i=\\d+", a.get("trackViewUrl", ""))]
+        matches = [a["trackViewUrl"] for a in apple if a.get("kind") == "podcast-episode" and str(a.get("collectionId")) == "6821008829" and normalized(a.get("trackName", "")) == normalized(episode["title"]) and re.match(r"^https://podcasts\.apple\.com/.*[?&]i=\d+(?:&|$)", a.get("trackViewUrl", ""))]
         if len(set(matches)) == 1:
             episode["appleUrl"] = matches[0]
 except Exception as exc:
