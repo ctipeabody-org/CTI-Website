@@ -178,14 +178,15 @@ async function databaseManagement(request,env,respond){
    "CREATE TABLE IF NOT EXISTS comm_person_status (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), life_status TEXT NOT NULL DEFAULT 'unknown' CHECK(life_status IN ('unknown','living','deceased')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_preferences (person_id TEXT NOT NULL REFERENCES persons(person_id), category TEXT NOT NULL CHECK(category IN ('newsletter','torah','service','event','birthday','anniversary','meldatho')), preference TEXT NOT NULL CHECK(preference IN ('default','subscribed','unsubscribed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(person_id,category))",
    "CREATE TABLE IF NOT EXISTS comm_delivery_history (delivery_id TEXT PRIMARY KEY, category TEXT NOT NULL, recipient TEXT NOT NULL, occurrence_key TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','sent','failed','uncertain')), provider_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(category,recipient,occurrence_key))",
+   "CREATE TABLE IF NOT EXISTS comm_email_attachment_chunks (campaign_key TEXT NOT NULL REFERENCES comm_email_campaigns(campaign_key), attachment_index INTEGER NOT NULL, chunk_index INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY(campaign_key,attachment_index,chunk_index))",
    "CREATE TABLE IF NOT EXISTS comm_provider_outcomes (delivery_id TEXT PRIMARY KEY REFERENCES comm_delivery_history(delivery_id), provider_id TEXT NOT NULL, last_event TEXT NOT NULL, checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_email_campaigns (campaign_key TEXT PRIMARY KEY, category TEXT NOT NULL, subject TEXT NOT NULL, review_fingerprint TEXT NOT NULL, payload_json TEXT NOT NULL, recipient_count INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','processing','paused','complete','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, person_id TEXT REFERENCES persons(person_id), action TEXT NOT NULL, before_json TEXT, after_json TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
   ];
-  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_email_campaigns','comm_provider_outcomes','comm_audit'];
+  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_email_campaigns','comm_email_attachment_chunks','comm_provider_outcomes','comm_audit'];
   if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);await db.batch(definitions.map(sql=>db.prepare(sql)))}
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
-  return respond({ok:true,version:3,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
+  return respond({ok:true,version:4,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
  if(action==='provider-address-review'&&request.method==='GET'){
   const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
@@ -614,6 +615,17 @@ async function processEmailCampaigns(env){
  const pause=()=>db.prepare("UPDATE comm_email_campaigns SET status='paused' WHERE campaign_key=? AND status='processing'").bind(campaign.campaign_key).run();
  try{
   const payload=JSON.parse(campaign.payload_json);
+  if(payload.attachments){
+   payload.attachments=await Promise.all(payload.attachments.map(async (file,index)=>{
+    if(typeof file.content==='string')return file;
+    const rows=(await db.prepare("SELECT chunk_index,content FROM comm_email_attachment_chunks WHERE campaign_key=? AND attachment_index=? ORDER BY chunk_index").bind(campaign.campaign_key,index).all()).results;
+    if(rows.length!==file.chunkCount||rows.some((row,i)=>row.chunk_index!==i))throw Error('Campaign attachment incomplete');
+    const content=rows.map(row=>row.content).join('');
+    if(await dbDigest(content)!==file.contentDigest)throw Error('Campaign attachment integrity check failed');
+    const {chunkCount,contentDigest,...metadata}=file;
+    return {...metadata,content};
+   }));
+  }
   const eligible=new Set((await communicationRecipients(db,env,campaign.category)).result.filter(x=>x.eligible).map(x=>x.email));
   const rows=(await db.prepare("SELECT delivery_id,recipient FROM comm_delivery_history WHERE occurrence_key=? AND status='pending' ORDER BY delivery_id LIMIT 10").bind(campaign.campaign_key).all()).results;
   for(const row of rows){
@@ -1386,9 +1398,22 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  // Persist the immutable campaign and all recipients in one atomic D1 batch.
  const campaignKey='email:'+draftHash;
  const payload={from:sender,subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
+ const attachmentClaims=[];
+ if(payload.attachments){
+  payload.attachments=await Promise.all(payload.attachments.map(async (file,index)=>{
+   const content=file.content;
+   const digest=await dbDigest(content);
+   let count=0;
+   for(let offset=0;offset<content.length;offset+=240000){
+    attachmentClaims.push(db.prepare("INSERT INTO comm_email_attachment_chunks(campaign_key,attachment_index,chunk_index,content) VALUES(?,?,?,?)").bind(campaignKey,index,count++,content.slice(offset,offset+240000)));
+   }
+   const {content:discard,...metadata}=file;
+   return {...metadata,chunkCount:count,contentDigest:digest};
+  }));
+ }
  const serialized=JSON.stringify(payload);
  if(enc.encode(serialized).length>1800000)return respond({error:'Campaign exceeds current durable storage limit'},400);
- const claims=[db.prepare("INSERT INTO comm_email_campaigns(campaign_key,category,subject,review_fingerprint,payload_json,recipient_count) VALUES(?,?,?,?,?,?)").bind(campaignKey,category,b.subject,reviewFingerprint,serialized,recipients.length),...recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey))];
+ const claims=[db.prepare("INSERT INTO comm_email_campaigns(campaign_key,category,subject,review_fingerprint,payload_json,recipient_count) VALUES(?,?,?,?,?,?)").bind(campaignKey,category,b.subject,reviewFingerprint,serialized,recipients.length),...attachmentClaims,...recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey))];
  try{await db.batch(claims)}catch(e){return respond({error:'Unable to reserve campaign. Check delivery history before retrying.'},409)}
  return respond({ok:true,status:'queued',campaignKey,eligible:recipients.length,submitted:0},202);
 }
