@@ -119,5 +119,16 @@ async function manageRelease(action){if(!source)return;const key=CTITorahFiles.k
 $('cancelRelease').onclick=()=>manageRelease('cancel');$('changeRelease').onclick=()=>manageRelease('reschedule');
 
 $('connect').onclick=connect;$('portion').onchange=loadFolder;$('year').onchange=loadEditions;$('publish').onclick=()=>publish(false);$('publishNow').onclick=()=>publish(true);
-CTIAuth.requireRole(true).then(async()=>{$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[]}catch(e){say(e.message)}}).catch(()=>{});
+async function loadHistorical(){
+ if(publishing)return;const record=records.find(r=>CTITorahFiles.key(r)===$('historicalRecord').value);if(!record)return;
+ const seq=++loadId;source=null;remoteReady=false;recoveryKey=null;$('publish').disabled=true;$('publishNow').disabled=true;$('reader').value='';$('email').value='';updatePreviews();
+ try{const result=await CTIAuth.api('/torah/source?path='+encodeURIComponent(CTITorahFiles.path(record)));if(seq!==loadId)return;
+ source=record;proposedRecord=false;readerDraft=null;readerOriginal=result.content;recoveryKey='cti-torah-historical:v1:'+CTITorahFiles.key(record);
+ $('reader').value=recoverEdition('reader',result.content);$('readerFile').textContent='Existing website Reader Edition';$('emailFile').textContent='No Drive email loaded in historical mode';$('podcastAssets').textContent='';$('approveReaderDrive').disabled=true;
+ updatePreviews();await recoverRemote(seq);if(seq!==loadId)return;
+ $('publish').disabled=!$('reader').value.trim();$('publishNow').disabled=$('publish').disabled;publication('Historical Reader loaded. Review before publishing any correction.');say('Editing existing website record; Drive is not required.');void checkPodcast(record,$('reader').value,seq);void refreshPending();void updateSchedule();
+ }catch(e){if(seq===loadId)say('Historical Reader unavailable: '+e.message)}
+}
+$('loadHistorical').onclick=loadHistorical;
+CTIAuth.requireRole(true).then(async()=>{$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
 })();
