@@ -725,54 +725,49 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const link=settings?.url||'';
  return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
 }
-if(url.pathname==='/rabbinical-email-templates'){
- const role=await verify(request,env);
+if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
+ const role=await verify(request,env),scope=url.pathname==='/rabbinical-email-templates'?'rabbi':'operations';
  if(!role)return respond({error:'Unauthorized'},401);
- if(role!=='rabbi')return respond({error:'Forbidden'},403);
+ if(scope==='rabbi'?role!=='rabbi':!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Database unavailable'},503);
  if(!(await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first())?.complete)return respond({error:'Import not finalized'},409);
- const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rabbinical_email_templates'").first();
- const base={rabbinical:{label:'Rabbinical Message',subject:'A Message from Rabbi Blue',heading:'Dear Congregants,',message:''}};
- if(request.method==='GET'){
-  const rows=exists?(await db.prepare('SELECT id,label,subject,heading,message FROM rabbinical_email_templates ORDER BY label').all()).results:[];
-  return respond({catalog:{closing:'Rabbi Phillip Blue',templates:{...base,...Object.fromEntries(rows.map(({id,...t})=>[id,t]))}},installed:!!exists});
- }
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- const b=await request.json().catch(()=>null);
- if(!b||b.confirm!==true)return respond({error:'Confirmation required'},400);
- if(b.action==='install'){
-  await db.prepare('CREATE TABLE IF NOT EXISTS rabbinical_email_templates (id TEXT PRIMARY KEY, label TEXT NOT NULL, subject TEXT NOT NULL, heading TEXT NOT NULL, message TEXT NOT NULL)').run();
-  return respond({ok:true});
- }
- if(!exists)return respond({error:'Install private template storage first'},409);
- const {id,label,subject,heading,message}=b;
- if(typeof id!=='string'||!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid private template ID'},400);
- if(b.action==='delete'){await db.prepare('DELETE FROM rabbinical_email_templates WHERE id=?').bind(id).run();return respond({ok:true});}
- if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
- await db.prepare('INSERT INTO rabbinical_email_templates(id,label,subject,heading,message) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label,subject=excluded.subject,heading=excluded.heading,message=excluded.message').bind(id,label.trim(),subject,heading,message).run();
- return respond({ok:true});
-}
-if(url.pathname==='/email-templates'){
- const role=await verify(request,env);
- if(!role)return respond({error:'Unauthorized'},401);
- if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
- const path='templates/email/index.json';
- const file=await gh(env,path);
- const catalog=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
- if(request.method==='GET')return respond({catalog,sha:file.sha});
+ const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='email_template_catalogs'").first();
+ const legacy=async()=>{
+  if(scope==='rabbi'){
+   const old=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rabbinical_email_templates'").first();
+   const rows=old?(await db.prepare('SELECT id,label,subject,heading,message FROM rabbinical_email_templates ORDER BY label').all()).results:[];
+   return {closing:'Rabbi Phillip Blue',templates:{rabbinical:{label:'Rabbinical Message',subject:'A Message from Rabbi Blue',heading:'Dear Congregants,',message:''},...Object.fromEntries(rows.map(({id,...t})=>[id,t]))}};
+  }
+  const f=await gh(env,'templates/email/index.json');
+  return JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
+ };
+ const read=async()=>exists?await db.prepare('SELECT catalog,revision FROM email_template_catalogs WHERE scope=?').bind(scope).first():null;
+ let row=await read();
+ if(request.method==='GET')return respond({catalog:row?JSON.parse(row.catalog):await legacy(),sha:row?.revision||null,installed:!!row});
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  const body=await request.json().catch(()=>null);
- if(!body||body.sha!==file.sha)return respond({error:'Reload templates before saving changes'},409);
- const {id,label,subject,heading,message}=body;
- if(body.action==='delete'){
-  if(body.confirm!==true||typeof id!=='string'||!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
-  delete catalog.templates[id];
-  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Delete reusable email template '+id);
-  return respond({ok:true});
+ if(!body||body.confirm!==true)return respond({error:'Confirmation required'},400);
+ if(body.action==='install'){
+  if(row)return respond({ok:true,installed:true});
+  const catalog=await legacy();
+  if(!catalog.templates||!Object.keys(catalog.templates).length) return respond({error:'Legacy template catalog is empty'},409);
+  await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS email_template_catalogs (scope TEXT PRIMARY KEY CHECK(scope IN ('operations','rabbi')), catalog TEXT NOT NULL, revision TEXT NOT NULL)"),db.prepare('INSERT OR IGNORE INTO email_template_catalogs(scope,catalog,revision) VALUES(?,?,?)').bind(scope,JSON.stringify(catalog),crypto.randomUUID())]);
+  return respond({ok:true,installed:true});
  }
- if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id)||typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000||body.confirm!==true)return respond({error:'Invalid template or missing public-content confirmation'},400);
- catalog.templates[id]={label:label.trim(),subject,heading,message};
- await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email template '+id);
+ if(!row)return respond({error:'Initialize template storage first'},409);
+ if(body.sha!==row.revision)return respond({error:'Reload templates before saving changes'},409);
+ const catalog=JSON.parse(row.catalog),{id,label,subject,heading,message}=body;
+ if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id))return respond({error:'Invalid template ID'},400);
+ if(body.action==='delete'){
+  if(!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
+  delete catalog.templates[id];
+ }else{
+  if(!Object.hasOwn(catalog.templates,id)&&!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid new template ID'},400);
+  if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
+  catalog.templates[id]={label:label.trim(),subject,heading,message};
+ }
+ const result=await db.prepare('UPDATE email_template_catalogs SET catalog=?,revision=? WHERE scope=? AND revision=?').bind(JSON.stringify(catalog),crypto.randomUUID(),scope,row.revision).run();
+ if(result.meta.changes!==1)return respond({error:'Reload templates before saving changes'},409);
  return respond({ok:true});
 }
 if(url.pathname==='/settings/automatic-communications'){
