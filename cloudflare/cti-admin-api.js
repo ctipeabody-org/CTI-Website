@@ -188,6 +188,17 @@ async function databaseManagement(request,env,respond){
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
   return respond({ok:true,version:4,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
+ if(action==='mailing-list-schema'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const exists=async()=>!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_mailing_lists'").first();
+  if(request.method==='POST'){
+   const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);
+   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_preferences'").first())return respond({error:'Install communications schema first'},409);
+   const builtins=[['newsletter','Newsletter'],['torah','Dvar Torah'],['service','Service Announcements'],['event','Event Announcements'],['birthday','Birthday'],['anniversary','Anniversary'],['meldatho','Meldatho']];
+   await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS comm_mailing_lists (category TEXT PRIMARY KEY, label TEXT NOT NULL COLLATE NOCASE UNIQUE, description TEXT NOT NULL DEFAULT '', default_eligibility TEXT NOT NULL CHECK(default_eligibility IN ('individual','members','all')), active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)), system_required INTEGER NOT NULL DEFAULT 0 CHECK(system_required IN (0,1)))"),...builtins.map(([id,label])=>db.prepare("INSERT INTO comm_mailing_lists(category,label,default_eligibility,system_required) VALUES(?,?,'members',1) ON CONFLICT(category) DO NOTHING").bind(id,label))]);
+  }
+  const installed=await exists();return respond({ok:true,installed,lists:installed?(await db.prepare('SELECT category,label,description,default_eligibility,active,system_required FROM comm_mailing_lists ORDER BY label').all()).results:[],deliveryEnabled:false});
+ }
  if(action==='provider-address-review'&&request.method==='GET'){
   const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
   if(!installed)return respond({error:'Install communications schema first'},409);
