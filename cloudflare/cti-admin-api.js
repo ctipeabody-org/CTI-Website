@@ -1264,6 +1264,24 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const b=await request.json();
+ if(b.action==='reconcile'){
+  if(b.confirm!==true||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit reconciliation confirmation required'},400);
+  if(!env.RESEND_API_KEY)return respond({error:'Provider configuration unavailable'},503);
+  const records=(await db.prepare("SELECT delivery_id,provider_id FROM comm_delivery_history WHERE occurrence_key=? AND provider_id IS NOT NULL ORDER BY delivery_id LIMIT 20").bind(b.campaignKey).all()).results;
+  const outcomes=[];
+  for(const row of records){
+   if(!/^[a-zA-Z0-9-]{1,128}$/.test(row.provider_id))continue;
+   try{
+    const response=await fetch('https://api.resend.com/emails/'+encodeURIComponent(row.provider_id),{headers:{authorization:'Bearer '+env.RESEND_API_KEY}});
+    if(!response.ok){outcomes.push({deliveryId:row.delivery_id,status:'unavailable'});continue}
+    const data=await response.json();
+    const status=String(data.last_event||'unknown');
+    if(data.id!==row.provider_id){outcomes.push({deliveryId:row.delivery_id,status:'receipt mismatch'});continue}
+    outcomes.push({deliveryId:row.delivery_id,status});
+   }catch{outcomes.push({deliveryId:row.delivery_id,status:'unavailable'})}
+  }
+  return respond({ok:true,outcomes,readOnly:true,limit:20});
+ }
  if(b.confirm!==true||b.action!=='cancel'||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit campaign cancellation required'},400);
  const result=await db.prepare("UPDATE comm_email_campaigns SET status='cancelled' WHERE campaign_key=? AND status IN ('queued','paused')").bind(b.campaignKey).run();
  if(result.meta?.changes!==1)return respond({error:'Campaign not cancellable; processing or interrupted campaigns require reconciliation'},409);
