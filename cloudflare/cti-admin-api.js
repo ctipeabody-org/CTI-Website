@@ -725,6 +725,33 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const link=settings?.url||'';
  return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
 }
+if(url.pathname==='/rabbinical-email-templates'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(role!=='rabbi')return respond({error:'Forbidden'},403);
+ const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Database unavailable'},503);
+ if(!(await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first())?.complete)return respond({error:'Import not finalized'},409);
+ const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rabbinical_email_templates'").first();
+ const base={rabbinical:{label:'Rabbinical Message',subject:'A Message from Rabbi Blue',heading:'Dear Congregants,',message:''}};
+ if(request.method==='GET'){
+  const rows=exists?(await db.prepare('SELECT id,label,subject,heading,message FROM rabbinical_email_templates ORDER BY label').all()).results:[];
+  return respond({catalog:{closing:'Rabbi Phillip Blue',templates:{...base,...Object.fromEntries(rows.map(({id,...t})=>[id,t]))}},installed:!!exists});
+ }
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const b=await request.json().catch(()=>null);
+ if(!b||b.confirm!==true)return respond({error:'Confirmation required'},400);
+ if(b.action==='install'){
+  await db.prepare('CREATE TABLE IF NOT EXISTS rabbinical_email_templates (id TEXT PRIMARY KEY, label TEXT NOT NULL, subject TEXT NOT NULL, heading TEXT NOT NULL, message TEXT NOT NULL)').run();
+  return respond({ok:true});
+ }
+ if(!exists)return respond({error:'Install private template storage first'},409);
+ const {id,label,subject,heading,message}=b;
+ if(typeof id!=='string'||!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid private template ID'},400);
+ if(b.action==='delete'){await db.prepare('DELETE FROM rabbinical_email_templates WHERE id=?').bind(id).run();return respond({ok:true});}
+ if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
+ await db.prepare('INSERT INTO rabbinical_email_templates(id,label,subject,heading,message) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET label=excluded.label,subject=excluded.subject,heading=excluded.heading,message=excluded.message').bind(id,label.trim(),subject,heading,message).run();
+ return respond({ok:true});
+}
 if(url.pathname==='/email-templates'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
@@ -1472,8 +1499,8 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
    newsletterAttachment={filename:b.issueUrl.split('/').pop(),content:base64};
   }
  }else if(b.issueUrl)return respond({error:'PDF archive selection is reserved for newsletter emails'},400);
- if(b.type!=='custom'&&b.attachments?.length)return respond({error:'Direct attachments are available only for custom emails'},400);
- if(b.type==='custom'&&b.attachments!==undefined){
+ if(!['custom','rabbinical'].includes(b.type)&&b.attachments?.length)return respond({error:'Direct attachments are available only for custom emails'},400);
+ if(['custom','rabbinical'].includes(b.type)&&b.attachments!==undefined){
   if(!Array.isArray(b.attachments)||b.attachments.length>5)return respond({error:'Maximum 5 custom attachments'},400);
   let total=0;
   for(const file of b.attachments){
