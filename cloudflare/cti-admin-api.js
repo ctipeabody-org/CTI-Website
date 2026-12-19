@@ -725,11 +725,11 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const link=settings?.url||'';
  return link?respond({ok:true,configured:true,url:link}):respond({ok:true,configured:false,message:'Zoom link coming soon'});
 }
-if(url.pathname==='/email-templates'){
- const role=await verify(request,env);
+if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
+ const role=await verify(request,env),rabbi=url.pathname==='/rabbinical-email-templates';
  if(!role)return respond({error:'Unauthorized'},401);
- if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
- const path='templates/email/index.json',file=await gh(env,path);
+ if(rabbi?role!=='rabbi':!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const path=rabbi?'templates/email/rabbinical.json':'templates/email/index.json',file=await gh(env,path);
  const catalog=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
  if(request.method==='GET')return respond({catalog,sha:file.sha,installed:true});
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
@@ -746,51 +746,6 @@ if(url.pathname==='/email-templates'){
   catalog.templates[id]={label:label.trim(),subject,heading,message};
  }
  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email templates');
- return respond({ok:true});
-}
-if(url.pathname==='/rabbinical-email-templates'){
- const role=await verify(request,env),scope=url.pathname==='/rabbinical-email-templates'?'rabbi':'operations';
- if(!role)return respond({error:'Unauthorized'},401);
- if(scope==='rabbi'?role!=='rabbi':!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
- const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Database unavailable'},503);
- if(!(await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first())?.complete)return respond({error:'Import not finalized'},409);
- const exists=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='email_template_catalogs'").first();
- const legacy=async()=>{
-  if(scope==='rabbi'){
-   const old=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rabbinical_email_templates'").first();
-   const rows=old?(await db.prepare('SELECT id,label,subject,heading,message FROM rabbinical_email_templates ORDER BY label').all()).results:[];
-   return {closing:'Rabbi Phillip Blue',templates:{rabbinical:{label:'Rabbinical Message',subject:'A Message from Rabbi Blue',heading:'Dear Congregants,',message:''},...Object.fromEntries(rows.map(({id,...t})=>[id,t]))}};
-  }
-  const f=await gh(env,'templates/email/index.json');
-  return JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
- };
- const read=async()=>exists?await db.prepare('SELECT catalog,revision FROM email_template_catalogs WHERE scope=?').bind(scope).first():null;
- let row=await read();
- if(request.method==='GET')return respond({catalog:row?JSON.parse(row.catalog):await legacy(),sha:row?.revision||null,installed:!!row});
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- const body=await request.json().catch(()=>null);
- if(!body||body.confirm!==true)return respond({error:'Confirmation required'},400);
- if(body.action==='install'){
-  if(row)return respond({ok:true,installed:true});
-  const catalog=await legacy();
-  if(!catalog.templates||!Object.keys(catalog.templates).length) return respond({error:'Legacy template catalog is empty'},409);
-  await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS email_template_catalogs (scope TEXT PRIMARY KEY CHECK(scope IN ('operations','rabbi')), catalog TEXT NOT NULL, revision TEXT NOT NULL)"),db.prepare('INSERT OR IGNORE INTO email_template_catalogs(scope,catalog,revision) VALUES(?,?,?)').bind(scope,JSON.stringify(catalog),crypto.randomUUID())]);
-  return respond({ok:true,installed:true});
- }
- if(!row)return respond({error:'Initialize template storage first'},409);
- if(body.sha!==row.revision)return respond({error:'Reload templates before saving changes'},409);
- const catalog=JSON.parse(row.catalog),{id,label,subject,heading,message}=body;
- if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id))return respond({error:'Invalid template ID'},400);
- if(body.action==='delete'){
-  if(!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
-  delete catalog.templates[id];
- }else{
-  if(!Object.hasOwn(catalog.templates,id)&&!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid new template ID'},400);
-  if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
-  catalog.templates[id]={label:label.trim(),subject,heading,message};
- }
- const result=await db.prepare('UPDATE email_template_catalogs SET catalog=?,revision=? WHERE scope=? AND revision=?').bind(JSON.stringify(catalog),crypto.randomUUID(),scope,row.revision).run();
- if(result.meta.changes!==1)return respond({error:'Reload templates before saving changes'},409);
  return respond({ok:true});
 }
 if(url.pathname==='/settings/automatic-communications'){
