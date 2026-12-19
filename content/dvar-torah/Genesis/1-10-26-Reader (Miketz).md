@@ -1,6 +1,3 @@
-Inclusive Without Becoming Indistinguishable
-
-
 Growing up, I would have told you that the chanukiah we lit at Congregation Tifereth Israel in Peabody wasn't kosher. The candles aren't in a straight line!
 
 
