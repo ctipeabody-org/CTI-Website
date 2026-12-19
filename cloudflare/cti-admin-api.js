@@ -1256,7 +1256,18 @@ if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const rows=(await db.prepare("SELECT category,occurrence_key,status,COUNT(*) AS count,MIN(created_at) AS created_at FROM comm_delivery_history WHERE occurrence_key LIKE 'email:%' GROUP BY category,occurrence_key,status ORDER BY created_at DESC LIMIT 200").all()).results;
- return respond({ok:true,rows,deliveryEnabled:false});
+ const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
+ const campaigns=installed?(await db.prepare("SELECT campaign_key,category,subject,recipient_count,status,created_at FROM comm_email_campaigns ORDER BY created_at DESC LIMIT 100").all()).results:[];
+ return respond({ok:true,rows,campaigns,queueInstalled:!!installed,deliveryEnabled:false});
+}
+if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
+ if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ const b=await request.json();
+ if(b.confirm!==true||b.action!=='cancel'||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit campaign cancellation required'},400);
+ const result=await db.prepare("UPDATE comm_email_campaigns SET status='cancelled' WHERE campaign_key=? AND status IN ('queued','paused')").bind(b.campaignKey).run();
+ if(result.meta?.changes!==1)return respond({error:'Campaign not cancellable; processing or interrupted campaigns require reconciliation'},409);
+ return respond({ok:true,status:'cancelled'});
 }
 if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
