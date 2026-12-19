@@ -58,14 +58,15 @@
       "name": "Bereishit",
       "description": "The Garden of Eden becomes a story of parenting, lost innocence, and growing into independence.",
       "title": "Naked, Cunning, and Growing Up",
-      "eyebrow": "D’var Torah · Bereishit · October 2026",
+      "eyebrow": "D’var Torah · Bereishit · October 9, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000794065688",
       "legacyIds": [
         "dvar-torah-2026-10-bereishit-naked-cunning-growing-up"
       ],
-      "status": "published"
+      "status": "published",
+      "date": "2026-10-09"
     },
     {
       "book": 1,
@@ -74,14 +75,15 @@
       "name": "Noach",
       "description": "An invitation to think about responsibility, community, and who we make room for.",
       "title": "Who Belongs Inside Your Ark?",
-      "eyebrow": "D’var Torah · Noach · October 2026",
+      "eyebrow": "D’var Torah · Noach · October 16, 2026",
       "byline": "Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000796854641",
       "legacyIds": [
         "dvar-torah-2026-10-noach-who-belongs-inside-your-ark"
       ],
-      "status": "published"
+      "status": "published",
+      "date": "2026-10-16"
     },
     {
       "book": 1,
@@ -91,7 +93,7 @@
       "date": "2026-10-23",
       "description": "Abram, David, and the responsibility to protect those entrusted to our care.",
       "title": "With Great Power Comes Great Responsibility",
-      "eyebrow": "D’var Torah · Lech Lecha · October 2026",
+      "eyebrow": "D’var Torah · Lech Lecha · October 23, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000797841958",
@@ -106,7 +108,7 @@
       "date": "2026-10-30",
       "description": "Abraham teaches justice through hospitality, and Lot carries that lesson into Sodom.",
       "title": "Justice Through Hospitality",
-      "eyebrow": "D’var Torah · Vayera · October 2026",
+      "eyebrow": "D’var Torah · Vayera · October 30, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000798881199",
@@ -121,7 +123,7 @@
       "date": "2026-11-06",
       "description": "Abraham trusts, Eliezer seeks reassurance, and Rebecca chooses to go without demanding certainty.",
       "title": "Faith Without Conditions",
-      "eyebrow": "D’var Torah · Chayei Sarah · November 2026",
+      "eyebrow": "D’var Torah · Chayei Sarah · November 6, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000800306733",
@@ -136,7 +138,7 @@
       "date": "2026-11-13",
       "description": "Rivka's choices and leadership shape the future of Abraham's family.",
       "title": "Rebecca: The CEO of Abraham's Family",
-      "eyebrow": "D’var Torah · Toledot · November 2026",
+      "eyebrow": "D’var Torah · Toledot · November 13, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000801765526",
@@ -151,7 +153,7 @@
       "date": "2026-11-20",
       "description": "Yaakov and Lavan part ways, naming the same covenant mound in different languages; a reflection on uncertainty, humility, and preserving family relationships.",
       "title": "Different Languages, Same Table",
-      "eyebrow": "D’var Torah · Vayetzei · November 2026",
+      "eyebrow": "D’var Torah · Vayetzei · November 20, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000803183230",
@@ -166,7 +168,7 @@
       "date": "2026-11-27",
       "description": "Yaakov and Eisav discover that independent lives and mutual affirmation can make reconciliation possible without competing for their father's blessing.",
       "title": "The Blessing Their Father Could Not Give",
-      "eyebrow": "D’var Torah · Vayishlach · November 2026",
+      "eyebrow": "D’var Torah · Vayishlach · November 27, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000804400871",
@@ -181,7 +183,7 @@
       "date": "2026-12-04",
       "description": "Two garments belonging to Yosef reveal how authentic evidence can be used to create false narratives, and why truth requires respect for independent thought.",
       "title": "Two Garments, Two False Narratives",
-      "eyebrow": "D’var Torah · Vayeshev · December 2026",
+      "eyebrow": "D’var Torah · Vayeshev · December 4, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000805730212",
@@ -196,7 +198,7 @@
       "date": "2026-12-11",
       "description": "Pharaoh’s two dreams offer a reflection on the unity of Torah, the diversity of Jewish traditions, and welcoming others without losing our own identity.",
       "title": "Inclusive Without Becoming Indistinguishable",
-      "eyebrow": "D’var Torah · Miketz · December 2026",
+      "eyebrow": "D’var Torah · Miketz · December 11, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000807325481",
@@ -211,7 +213,7 @@
       "date": "2026-12-18",
       "description": "Yosef’s tears invite us to reconsider emotional restraint, forgiveness and the meaning of strength.",
       "title": "The Strength to Cry",
-      "eyebrow": "D’var Torah · Vayigash · December 2026",
+      "eyebrow": "D’var Torah · Vayigash · December 18, 2026",
       "byline": "A Reader’s Edition · Rabbi Phillip Blue",
       "category": "weekly",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000808256675",
@@ -224,14 +226,15 @@
       "name": "Pakad",
       "description": "Remembering matters most when it moves us to see others and act.",
       "title": "Pakad: From Remembering to Showing Up",
-      "eyebrow": "High Holiday Sermon · 2026",
+      "eyebrow": "High Holiday Sermon · September 12, 2026",
       "byline": "Rosh Hashanah Day 1, 2026 · Rabbi Phillip Blue",
       "category": "holiday",
       "podcast": "https://podcasts.apple.com/us/podcast/the-blue-thread/id6821008829?i=1000796231523",
       "legacyIds": [
         "sermon-2026-rosh-hashanah-day-1-pakad"
       ],
-      "status": "published"
+      "status": "published",
+      "date": "2026-09-12"
     },
     {
       "holidayCode": "RH2",
@@ -239,14 +242,15 @@
       "name": "Teshuvah",
       "description": "Teshuvah asks us not only to return, but to respond and repair what we can.",
       "title": "Teshuvah: Response, Return, Restoration",
-      "eyebrow": "High Holiday Sermon · 2026",
+      "eyebrow": "High Holiday Sermon · September 13, 2026",
       "byline": "Rosh Hashanah Day 2, 2026 · Rabbi Phillip Blue",
       "category": "holiday",
       "podcast": "https://podcasts.apple.com/us/podcast/teshuvah-what-if-you-dont-have-the-answer/id6821008829?i=1000796697280",
       "legacyIds": [
         "sermon-2026-rosh-hashanah-day-2-teshuvah"
       ],
-      "status": "published"
+      "status": "published",
+      "date": "2026-09-13"
     },
     {
       "holidayCode": "YK",
@@ -254,14 +258,15 @@
       "name": "Mechila",
       "description": "Forgiveness begins a difficult conversation about responsibility and what comes after hurt.",
       "title": "Mechilah: What Happens Next?",
-      "eyebrow": "High Holiday Sermon · 2026",
+      "eyebrow": "High Holiday Sermon · September 21, 2026",
       "byline": "Yom Kippur 2026 · Rabbi Phillip Blue",
       "category": "holiday",
       "podcast": null,
       "legacyIds": [
         "sermon-2026-yom-kippur-mechilah"
       ],
-      "status": "published"
+      "status": "published",
+      "date": "2026-09-21"
     }
   ]
 }
