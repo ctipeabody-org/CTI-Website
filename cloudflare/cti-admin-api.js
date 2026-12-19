@@ -1271,13 +1271,17 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
 
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const imported=await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first();if(!imported?.complete)return respond({error:'Persons database import incomplete'},409);
- const category=b.type==='shabbat'?'service':b.type==='event'?'event':b.type==='newsletter'?'newsletter':'torah';
+ const defaultCategory=b.type==='shabbat'?'service':b.type==='event'?'event':b.type==='newsletter'?'newsletter':'torah';
+ const flexible=['rabbinical','custom'].includes(b.type);
+ if(b.audience!==undefined&&(!flexible||!['newsletter','torah','service','event'].includes(b.audience)))return respond({error:'Invalid audience for email type'},400);
+ const category=b.audience||defaultCategory;
+ if(flexible&&b.action==='send'&&!b.audience)return respond({error:'Explicit audience selection required'},400);
  const {result:records}=await communicationRecipients(db,env,category);
  const unique=records.map(x=>x.email);
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
  const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',category,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
@@ -1286,7 +1290,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
- const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo]))))).map(v=>v.toString(16).padStart(2,'0')).join('');
+ const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category]))))).map(v=>v.toString(16).padStart(2,'0')).join('');
  // Atomically reserve the entire campaign before contacting the provider.
  const campaignKey='email:'+draftHash;
  const claims=recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey));
