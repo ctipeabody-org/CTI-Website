@@ -161,13 +161,19 @@ console.log('PASS leadership biography, memorial biography and field preservatio
 /* Rabbi publication workflow: isolated fixtures, no live GitHub or email. */
 const newRecord={book:1,portion:12,year:2027,name:'Fixture',title:'Fixture sermon'};
 const newId='torah-1-12-2027',newPath='content/dvar-torah/Genesis/1-12-27-Reader (Fixture).md';
-const draftBody={recordId:newId,proposed:newRecord,sourceSha:'unpublished',expectedDraftSha:null,content:'Fixture body — שלום'};
+const draftBody={recordId:newId,proposed:newRecord,sourceSha:'unpublished',expectedDraftSha:null,content:'Fixture body — שלום',manuscriptSource:{fileId:'fixtureReaderPath123',filename:'2027 — Fixture — ReaderPath — APPROVED',artifactType:'ReaderPath',hebrewYear:5787,occasion:'Fixture',sourceRevision:'1'}};
 const beforeWrites=writes.length;
 assert.equal((await request('/torah/draft',draftBody,sessions.board)).status,403);
 const savedDraft=await request('/torah/draft',draftBody,sessions.rabbi);
 assert.equal(savedDraft.status,200,await savedDraft.clone().text());
 const revision=(await savedDraft.json()).sha;
 assert.equal(writes.length,beforeWrites,'Private draft must not write public files');
+const repeatedReader=await request('/torah/draft',{...draftBody,expectedDraftSha:revision},sessions.rabbi);
+assert.equal(repeatedReader.status,200,await repeatedReader.clone().text());
+const repeatedReaderResult=await repeatedReader.json();assert.equal(repeatedReaderResult.unchanged,true);assert.equal(repeatedReaderResult.sha,revision);
+assert.equal((await request('/torah/draft',{...draftBody,expectedDraftSha:revision,manuscriptSource:{...draftBody.manuscriptSource,fileId:'differentReaderPath123'}},sessions.rabbi)).status,409);
+assert.equal(JSON.parse(queue.get('draft:'+newId)).manuscriptSource.fileId,draftBody.manuscriptSource.fileId);
+
 assert.equal((await request('/torah/draft',draftBody,sessions.rabbi)).status,409);
 const recovered=await request('/torah/draft?recordId='+newId,undefined,sessions.rabbi);
 assert.equal((await recovered.json()).draft.content,draftBody.content);
@@ -177,6 +183,8 @@ assert.equal(released.status,200,await released.clone().text());
 assert.equal(files.get(newPath).text,draftBody.content);
 assert.equal(JSON.parse(files.get(indexPath).text).items.filter(x=>x.name==='Fixture').length,1);
 assert.equal(JSON.parse(queue.get('reader:'+newId)).status,'published');
+assert.equal(JSON.parse(queue.get('reader:'+newId)).manuscriptSource.fileId,draftBody.manuscriptSource.fileId);
+assert.ok(!files.get(newPath).text.includes(draftBody.manuscriptSource.fileId));
 console.log('PASS new Reader private draft, stale revision, recovery, explicit confirmation and immediate publication');
 
 const rabbi=sessions.rabbi;
