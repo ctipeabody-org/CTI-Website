@@ -7,4 +7,4 @@ const tasks=[async()=>{const r=await api('schema-audit');if(!r.ok)throw Error('S
 for(let i=0;i<4;i++)$('step'+i).onclick=async()=>{if(busy||step!==i||!authorized)return;busy=true;render();$('state'+i).textContent='Working…';try{await tasks[i]();$('state'+i).textContent='✓ Complete — download initiated';step++;$('message').textContent=step===4?'Maintenance complete.':'Continue to step '+(step+1)}catch(e){$('state'+i).textContent='Not complete: '+e.message}finally{busy=false;render()}};
 $('reset').onclick=()=>{step=0;for(let i=0;i<4;i++)$('state'+i).textContent='Waiting';$('message').textContent='New maintenance session';render()};
 (async()=>{try{const r=await CTIAuth.requireRole(true);if(r.role!=='rabbi'){location.replace('index.html');return}document.querySelector('main').hidden=false;const s=await api('status');if(!s.complete)throw Error('Database import must be finalized');authorized=true;$('message').textContent='Ready';render()}catch(e){$('message').textContent=e.message}})();
-</script><script src="admin-shell.js?v=15"></script></body></html>
+</script><script src="admin-shell.js?v=16"></script></body></html>
