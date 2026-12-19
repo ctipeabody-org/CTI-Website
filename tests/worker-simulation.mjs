@@ -57,6 +57,20 @@ for(const [password,role] of [['fixture-rabbi','rabbi'],['fixture-secretary','se
  const res=await request('/login',{password});assert.equal(res.status,200);const data=await res.json();assert.equal(data.role,role);assert.ok(data.token);sessions[role]=data.token;
 }
 for(const password of ['fixture-congregation','wrong'])assert.equal((await request('/login',{password})).status,401);
+
+const emailSource={fileId:'fixtureEmailPath123',filename:'2026 — Vayigash — EmailPath — Fixture — APPROVED',artifactType:'EmailPath',hebrewYear:5787,occasion:'Vayigash',sourceRevision:'1'};
+const emailImport={recordId:id,source:emailSource,content:'שלום **approved email**'};
+let imported=await request('/torah/email-source',emailImport,sessions.rabbi);
+assert.equal(imported.status,200);const originalEmail=(await imported.json()).item;
+imported=await request('/torah/email-source',emailImport,sessions.rabbi);
+assert.equal(imported.status,200);assert.equal((await imported.json()).unchanged,true);
+assert.equal((await request('/torah/email-source',{...emailImport,source:{...emailSource,fileId:'differentEmailPath123'}},sessions.rabbi)).status,409);
+assert.equal((await request('/torah/email-source',{...emailImport,source:{...emailSource,filename:'EmailPath DRAFT'}},sessions.rabbi)).status,400);
+assert.equal(JSON.parse(queue.get('email-source:'+id)).content,originalEmail.content);
+assert.equal(JSON.parse(queue.get('email-source:'+id)).distributionStatus,'not-sent');
+assert.equal(writes.length,2,'Email import must not change public files');
+console.log('PASS independent EmailPath import, repeat import, source conflict and no public writes');
+
 const zoom='/settings/congregation/zoom';
 assert.equal((await request(zoom)).status,401);
 for(const role of ['board','congregant']){
