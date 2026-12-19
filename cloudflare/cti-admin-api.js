@@ -588,7 +588,40 @@ async function databaseManagement(request,env,respond){
  return respond({error:'Unknown operation'},404);
 }
 
-export default {async scheduled(event,env,ctx){if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
+// Campaign processor is intentionally hard-locked until controlled delivery verification.
+async function processEmailCampaigns(env){
+ const enabled=false;
+ if(!enabled||env.EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true')return {status:'locked'};
+ const db=env.CTI_CONTACTS_DB;
+ if(!db||!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS)throw Error('Campaign dependencies unavailable');
+ const campaign=await db.prepare("SELECT * FROM comm_email_campaigns WHERE status='queued' ORDER BY created_at,campaign_key LIMIT 1").first();
+ if(!campaign)return {status:'idle'};
+ const claim=await db.prepare("UPDATE comm_email_campaigns SET status='processing' WHERE campaign_key=? AND status='queued'").bind(campaign.campaign_key).run();
+ if(claim.meta?.changes!==1)return {status:'busy'};
+ const pause=()=>db.prepare("UPDATE comm_email_campaigns SET status='paused' WHERE campaign_key=? AND status='processing'").bind(campaign.campaign_key).run();
+ try{
+  const payload=JSON.parse(campaign.payload_json);
+  const eligible=new Set((await communicationRecipients(db,env,campaign.category)).result.filter(x=>x.eligible).map(x=>x.email));
+  const rows=(await db.prepare("SELECT delivery_id,recipient FROM comm_delivery_history WHERE occurrence_key=? AND status='pending' ORDER BY delivery_id LIMIT 10").bind(campaign.campaign_key).all()).results;
+  for(const row of rows){
+   if(!eligible.has(row.recipient)||await env.CTI_MAILING_LISTS.get('unsubscribed:'+row.recipient)){await pause();return {status:'paused',reason:'Recipient eligibility changed'};}
+   // Reserve uncertain before the external side effect. Interrupted work is never automatically retried.
+   const reservation=await db.prepare("UPDATE comm_delivery_history SET status='uncertain' WHERE delivery_id=? AND status='pending'").bind(row.delivery_id).run();
+   if(reservation.meta?.changes!==1){await pause();return {status:'paused'};}
+   const hash=await dbDigest(row.recipient);
+   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+campaign.campaign_key.slice(6)+'-'+hash},body:JSON.stringify({...payload,to:[row.recipient]})});
+   if(!response.ok){if(response.status<500&&response.status!==429)await db.prepare("UPDATE comm_delivery_history SET status='failed' WHERE delivery_id=?").bind(row.delivery_id).run();await pause();return {status:'paused'};}
+   const receipt=await response.json();
+   if(typeof receipt.id!=='string'||!receipt.id){await pause();return {status:'paused'};}
+   await db.prepare("UPDATE comm_delivery_history SET status='sent',provider_id=? WHERE delivery_id=? AND status='uncertain'").bind(receipt.id,row.delivery_id).run();
+  }
+  const remaining=await db.prepare("SELECT COUNT(*) AS n FROM comm_delivery_history WHERE occurrence_key=? AND status='pending'").bind(campaign.campaign_key).first();
+  const status=remaining.n?'queued':'complete';
+  await db.prepare("UPDATE comm_email_campaigns SET status=? WHERE campaign_key=? AND status='processing'").bind(status,campaign.campaign_key).run();
+  return {status};
+ }catch(e){await pause();throw e;}
+}
+export default {async scheduled(event,env,ctx){if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')ctx.waitUntil(processEmailCampaigns(env).catch(e=>console.error('Campaign processor failed',e.message)));if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
 if(url.pathname.startsWith('/database/')){try{return await databaseManagement(request,env,respond)}catch{return respond({error:'Database operation failed; check status before retrying'},400)}}
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
 if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
