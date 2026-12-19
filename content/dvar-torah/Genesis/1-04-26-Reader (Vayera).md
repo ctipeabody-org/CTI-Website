@@ -1,7 +1,3 @@
-# Justice Through Hospitality
-
-*Parashat Vayera*
-
 Abraham is ninety-nine years old. He has just undergone circumcision. And according to rabbinic tradition, it is the third day after the procedure, when the pain is particularly intense.
 
 At ninety-nine, three days after surgery, I think most of us would appreciate a little peace and quiet. A comfortable chair, perhaps a cup of tea, and absolutely nobody ringing the doorbell.
