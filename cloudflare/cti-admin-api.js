@@ -1277,9 +1277,18 @@ if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='PO
  return respond({ok:true,emails});
 }
 // Unified email workflow. Sending is deliberately gated until domain verification and live testing.
+if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
+ if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Configuration storage unavailable'},503);
+ const b=await request.json();
+ if(b.confirm!==true||typeof b.explicitReplyTo!=='boolean')return respond({error:'Confirm Reply-To policy change'},400);
+ await env.CTI_MAILING_LISTS.put('email-config:explicit-reply-to',String(b.explicitReplyTo));
+ return respond({ok:true,explicitReplyTo:b.explicitReplyTo,deliveryEnabled:false});
+}
 if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
- return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'?'':'rabbi@ctipeabody.org',explicitReplyTo:env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true',testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
+ const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS?.get('email-config:explicit-reply-to'))==='true';
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'rabbi@ctipeabody.org',explicitReplyTo,testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
@@ -1335,7 +1344,8 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const fixedReply=b.type==='rabbinical';
- const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'?'':'rabbi@ctipeabody.org')).trim();
+ const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS.get('email-config:explicit-reply-to'))==='true';
+ const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(explicitReplyTo?'':'rabbi@ctipeabody.org')).trim();
  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(replyTo))return respond({error:'Enter a valid Reply-To email address'},400);
  if(fixedReply&&b.replyTo!==undefined&&b.replyTo!==replyTo)return respond({error:'Rabbinical Reply-To is fixed'},400);
  let eventAttachment=null,attachmentRevision=null;
