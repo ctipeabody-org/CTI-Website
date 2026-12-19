@@ -134,6 +134,29 @@ async function torahRunQueue(env){if(!env.CTI_TORAH_QUEUE)return;let cursor;do{c
 
 
 /* Private database management v1: fixed registry, pinned schema, parameterized initial import. */
+async function communicationRecipients(db,env,category){
+  const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(category).all()).results;
+  const raw=JSON.parse(await env.CTI_MAILING_LISTS.get(category==='torah'?'torah':'congregation')||'[]');if(!Array.isArray(raw))throw Error('Invalid legacy list');
+  const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
+  const legacy=new Set(raw.filter(e=>typeof e==='string').map(norm).filter(valid)),addresses=new Map(),missing=new Map();
+  for(const r of rows){const email=norm(r.email);let reason,eligible=false;
+   if(r.life_status==='deceased')reason='Deceased';
+   else if(r.preference==='unsubscribed')reason='Unsubscribed';
+   else if(r.life_status!=='living')reason='Life status requires review';
+   else if(r.preference==='subscribed'){reason='Explicit subscription';eligible=true}
+   else if(r.membership_status==='Current'){reason='Current member';eligible=true}
+   else reason='No confirmed eligibility';
+   const person={personId:r.person_id,name:r.display_name,reason,eligible};
+   if(!valid(email)){missing.set(r.person_id,person);continue}
+   if(!addresses.has(email))addresses.set(email,[]);addresses.get(email).push(person);
+  }
+  for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
+  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
+  const all=[...addresses.keys()].sort(),result=[];
+  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
+  const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
+ return {result,missing,linked,legacy};
+}
 const databaseRegistry={contacts:{binding:'CTI_CONTACTS_DB',schemaHash:'71a5b99f819461d3428546a20be48f5512bc496f950146324396be9d5fc52341',tables:'source_files newsletter_issues newsletter_pages persons households household_members contact_methods relationships anniversaries memorial_links source_facts intake_rows change_log newsletter_blocks newsletter_mentions reconciliation_candidates newsletter_calendar_entries calendar_identity_matches contact_identity_candidates proposed_calendar_matches tiered_calendar_matches newsletter_birthday_evidence person_identity_aliases identity_review_decisions'.split(' ')}};
 const dbDigest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,'0')).join('');
 async function databaseManagement(request,env,respond){
@@ -178,26 +201,7 @@ async function databaseManagement(request,env,respond){
   if(!['newsletter','torah','service','event'].includes(category))return respond({error:'Unsupported preview category'},400);
   if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage unavailable'},503);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_preferences'").first())return respond({error:'Install communications schema first'},409);
-  const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(category).all()).results;
-  const raw=JSON.parse(await env.CTI_MAILING_LISTS.get(category==='torah'?'torah':'congregation')||'[]');if(!Array.isArray(raw))return respond({error:'Invalid legacy list'},409);
-  const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
-  const legacy=new Set(raw.filter(e=>typeof e==='string').map(norm).filter(valid)),addresses=new Map(),missing=new Map();
-  for(const r of rows){const email=norm(r.email);let reason,eligible=false;
-   if(r.life_status==='deceased')reason='Deceased';
-   else if(r.preference==='unsubscribed')reason='Unsubscribed';
-   else if(r.life_status!=='living')reason='Life status requires review';
-   else if(r.preference==='subscribed'){reason='Explicit subscription';eligible=true}
-   else if(r.membership_status==='Current'){reason='Current member';eligible=true}
-   else reason='No confirmed eligibility';
-   const person={personId:r.person_id,name:r.display_name,reason,eligible};
-   if(!valid(email)){missing.set(r.person_id,person);continue}
-   if(!addresses.has(email))addresses.set(email,[]);addresses.get(email).push(person);
-  }
-  for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
-  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
-  const all=[...addresses.keys()].sort(),result=[];
-  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
-  const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
+  const {result,missing,linked,legacy}=await communicationRecipients(db,env,category);
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
  if(action==='integrity-diagnostics'&&request.method==='GET'){
@@ -1219,7 +1223,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage is not configured'},503);
  const b=await request.json();
  if(!['shabbat','newsletter','event','custom','rabbinical'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
- if(!/^<div[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
+ if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const replyTo=b.type==='rabbinical'?(env.CTI_RABBI_REPLY_TO||'rabbi@ctipeabody.org'):(env.CTI_ANNOUNCE_REPLY_TO||null);
  let eventAttachment=null;
@@ -1259,13 +1263,15 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   if(total>7*1024*1024)return respond({error:'Custom attachments exceed 7 MB total'},400);
  }
 
- const raw=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
- const unique=[...new Set(raw.filter(x=>typeof x==='string').map(x=>x.trim().toLowerCase()))];
- const records=await Promise.all(unique.map(async email=>({email,doNotSend:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+email))})));
- const recipients=records.filter(x=>!x.doNotSend&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)).map(x=>x.email);
+ const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ const imported=await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first();if(!imported?.complete)return respond({error:'Persons database import incomplete'},409);
+ const category=b.type==='shabbat'?'service':b.type==='event'?'event':b.type==='newsletter'?'newsletter':'torah';
+ const {result:records}=await communicationRecipients(db,env,category);
+ const unique=records.map(x=>x.email);
+ const recipients=records.filter(x=>x.eligible).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
  const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>x.doNotSend).length,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',category,eligible:recipients.length,configured,enabled,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
