@@ -923,11 +923,12 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  }
  if(!draft||!draftFile)return respond({error:'Save a draft first'},409);
  if(body.expectedDraftSha!==draftFile.sha)return respond({error:'Draft changed. Reload before continuing.'},409);
- if(url.pathname==='/torah/approve'){
+ if(url.pathname==='/torah/approve'||url.pathname==='/torah/publish'){
+  const immediate=url.pathname==='/torah/publish';if(immediate&&(role!=='rabbi'||body.confirm!==true))return respond({error:'Explicit Rabbi publication confirmation required'},403);
   if(draft.approved)return respond({ok:true,sha:draft.revision,approved:true});
-  const schedule=await torahScheduleTime(env,body.date,body.time||null);if(Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
+  const now=new Date();const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);const part=k=>parts.find(p=>p.type===k)?.value;const schedule=immediate?{date:part('year')+'-'+part('month')+'-'+part('day'),time:part('hour')+':'+part('minute'),releaseAt:now.toISOString()}:await torahScheduleTime(env,body.date,body.time||null);if(!immediate&&Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
   draft.approved=true;draft.approvedAt=new Date().toISOString();draft.revision=crypto.randomUUID();
-  await kv.put('draft:'+recordId,JSON.stringify(draft));await kv.put('reader:'+recordId,JSON.stringify({recordId,sourcePath,proposed:draft.proposed,sourceSha:draft.sourceSha,content:draft.content,status:'pending',revision:crypto.randomUUID(),...schedule}));
+  const release={recordId,sourcePath,proposed:draft.proposed,sourceSha:draft.sourceSha,content:draft.content,status:'pending',revision:crypto.randomUUID(),...schedule};await kv.put('draft:'+recordId,JSON.stringify(draft));await kv.put('reader:'+recordId,JSON.stringify(release));if(immediate){await torahRelease(env,release);const result=await kv.get('reader:'+recordId,'json');return respond({ok:result?.status==='published',status:result?.status,sha:draft.revision},result?.status==='published'?200:409)}
   return respond({ok:true,sha:draft.revision,approved:true,scheduled:true,...schedule});
  }
  return respond({error:'Immediate publishing is disabled. Approve and schedule the Reader.'},410);
