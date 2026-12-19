@@ -5,8 +5,9 @@
     "shabbat": {
       "subject": "Join Us for Shabbat Services",
       "heading": "Buen Shabbat!",
-      "message": "Please join us for our upcoming service. We look forward to seeing you.",
-      "label": "Shabbat Service Announcement"
+      "message": "Join your CTI family for our monthly Shabbat service, followed by an Oneg and an opportunity to spend time together.\n\nPlease let us know if you plan to attend in person so we can ensure a minyan. If you are unable to join us at the synagogue, you are welcome to participate on Zoom, where the siddur will be displayed on screen.",
+      "label": "Shabbat Service Announcement",
+      "greeting": "Shabbat Shalom,"
     },
     "event": {
       "label": "Event Announcement",
