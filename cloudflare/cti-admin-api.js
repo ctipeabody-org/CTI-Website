@@ -154,6 +154,11 @@ async function communicationRecipients(db,env,category){
   const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
   const all=[...addresses.keys()].sort(),result=[];
   for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
+  const outcomeTable=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
+  if(outcomeTable){
+   const flagged=new Set((await db.prepare("SELECT DISTINCT h.recipient FROM comm_delivery_history h JOIN comm_provider_outcomes o ON o.delivery_id=h.delivery_id WHERE o.last_event IN ('bounced','complained')").all()).results.map(x=>norm(x.recipient)));
+   for(const entry of result)if(flagged.has(entry.email)){entry.eligible=false;entry.reason='Provider bounce or complaint requires review';}
+  }
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
  return {result,missing,linked,legacy};
 }
@@ -173,13 +178,14 @@ async function databaseManagement(request,env,respond){
    "CREATE TABLE IF NOT EXISTS comm_person_status (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), life_status TEXT NOT NULL DEFAULT 'unknown' CHECK(life_status IN ('unknown','living','deceased')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_preferences (person_id TEXT NOT NULL REFERENCES persons(person_id), category TEXT NOT NULL CHECK(category IN ('newsletter','torah','service','event','birthday','anniversary','meldatho')), preference TEXT NOT NULL CHECK(preference IN ('default','subscribed','unsubscribed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(person_id,category))",
    "CREATE TABLE IF NOT EXISTS comm_delivery_history (delivery_id TEXT PRIMARY KEY, category TEXT NOT NULL, recipient TEXT NOT NULL, occurrence_key TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','sent','failed','uncertain')), provider_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(category,recipient,occurrence_key))",
+   "CREATE TABLE IF NOT EXISTS comm_provider_outcomes (delivery_id TEXT PRIMARY KEY REFERENCES comm_delivery_history(delivery_id), provider_id TEXT NOT NULL, last_event TEXT NOT NULL, checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_email_campaigns (campaign_key TEXT PRIMARY KEY, category TEXT NOT NULL, subject TEXT NOT NULL, review_fingerprint TEXT NOT NULL, payload_json TEXT NOT NULL, recipient_count INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','processing','paused','complete','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, person_id TEXT REFERENCES persons(person_id), action TEXT NOT NULL, before_json TEXT, after_json TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
   ];
-  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_email_campaigns','comm_audit'];
+  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_email_campaigns','comm_provider_outcomes','comm_audit'];
   if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);await db.batch(definitions.map(sql=>db.prepare(sql)))}
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
-  return respond({ok:true,version:2,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
+  return respond({ok:true,version:3,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
  if(action==='communications-person'&&['GET','POST'].includes(request.method)){
   if(!(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='life_status'))return respond({error:'Install core person model first'},409);
@@ -1277,10 +1283,13 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
     const data=await response.json();
     const status=String(data.last_event||'unknown');
     if(data.id!==row.provider_id){outcomes.push({deliveryId:row.delivery_id,status:'receipt mismatch'});continue}
+    const known=['sent','delivered','delivery_delayed','bounced','complained','failed','opened','clicked','scheduled','canceled'];
+    if(!known.includes(status)){outcomes.push({deliveryId:row.delivery_id,status:'unknown'});continue}
+    await db.prepare("INSERT INTO comm_provider_outcomes(delivery_id,provider_id,last_event,checked_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(delivery_id) DO UPDATE SET provider_id=excluded.provider_id,last_event=excluded.last_event,checked_at=CURRENT_TIMESTAMP").bind(row.delivery_id,row.provider_id,status).run();
     outcomes.push({deliveryId:row.delivery_id,status});
    }catch{outcomes.push({deliveryId:row.delivery_id,status:'unavailable'})}
   }
-  return respond({ok:true,outcomes,readOnly:true,limit:20});
+  return respond({ok:true,outcomes,readOnly:false,deliveryAttempted:false,limit:20});
  }
  if(b.confirm!==true||b.action!=='cancel'||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit campaign cancellation required'},400);
  const result=await db.prepare("UPDATE comm_email_campaigns SET status='cancelled' WHERE campaign_key=? AND status IN ('queued','paused')").bind(b.campaignKey).run();
