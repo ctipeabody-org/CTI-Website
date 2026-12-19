@@ -1277,6 +1277,10 @@ if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='PO
  return respond({ok:true,emails});
 }
 // Unified email workflow. Sending is deliberately gated until domain verification and live testing.
+if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
+ if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'?'':'rabbi@ctipeabody.org',explicitReplyTo:env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true',testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
+}
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
