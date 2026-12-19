@@ -39,6 +39,12 @@
       "subject": "Upcoming Meldatho Observance",
       "heading": "Dear [First Name],",
       "message": "We join you in remembering [Remembered Person] on the upcoming Meldatho, [Observance Date]. May their memory be a blessing."
+    },
+    "emergency-announcement": {
+      "label": "Emergency Announcement",
+      "subject": "Important CTI Announcement",
+      "heading": "Important Announcement",
+      "message": ""
     }
   }
 }
