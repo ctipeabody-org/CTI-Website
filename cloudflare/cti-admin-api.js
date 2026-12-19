@@ -737,6 +737,12 @@ if(url.pathname==='/email-templates'){
  const body=await request.json().catch(()=>null);
  if(!body||body.sha!==file.sha)return respond({error:'Reload templates before saving changes'},409);
  const {id,label,subject,heading,message}=body;
+ if(body.action==='delete'){
+  if(body.confirm!==true||typeof id!=='string'||!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
+  delete catalog.templates[id];
+  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Delete reusable email template '+id);
+  return respond({ok:true});
+ }
  if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id)||typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000||body.confirm!==true)return respond({error:'Invalid template or missing public-content confirmation'},400);
  catalog.templates[id]={label:label.trim(),subject,heading,message};
  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email template '+id);
