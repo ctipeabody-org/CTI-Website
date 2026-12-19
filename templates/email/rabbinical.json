@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "closing": "Rabbi Phillip Blue",
+  "templates": {
+    "rabbinical": {
+      "label": "Rabbinical Message",
+      "subject": "A Message from Rabbi Blue",
+      "heading": "Dear Congregants,",
+      "message": ""
+    }
+  }
+}
