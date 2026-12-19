@@ -1,53 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CTI Admin — Service Schedule</title><style>body{font:16px system-ui,sans-serif;margin:0;background:#f6f7f9;color:#192d3b}main{max-width:1050px;margin:auto;padding:28px 18px}h1{margin-bottom:4px}p{line-height:1.5}.panel{background:white;border:1px solid #d9dfe4;border-radius:12px;padding:18px;margin:18px 0}table{border-collapse:collapse;width:100%}th{text-align:left;font-size:13px}td,th{padding:7px;border-bottom:1px solid #e2e7ea}input,select{font:inherit;padding:8px;border:1px solid #b9c4cb;border-radius:5px;max-width:100%;box-sizing:border-box}input[type=date]{width:160px}input.time{width:110px}input.desc{width:220px}button,.button{display:inline-block;padding:10px 14px;border:0;border-radius:6px;background:#174a66;color:white;font:inherit;cursor:pointer;text-decoration:none;margin:4px}button.secondary{background:#596c77}button.danger{background:#944444}small{color:#576b78}textarea{font:inherit;width:100%;min-height:90px;padding:12px;border:1px solid #b9c4cb;border-radius:6px;box-sizing:border-box}.scroll{overflow:auto}#status{font-weight:600}a{color:#125477}</style><link rel="stylesheet" href="admin-shell.css?v=9"><style>body.cti-module{--module-width:1350px}.cti-module main button:not(.secondary):not(.danger){background:var(--deep,#244642);color:white}.cti-module main button:not(.secondary):not(.danger):hover:not(:disabled){background:#365e58}.cti-module main .scroll{overflow:auto}</style><style>.activity-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px;border-bottom:1px solid #d9e0e4;padding-bottom:12px}.activity-tabs a{padding:8px 12px;color:var(--deep,#244642);text-decoration:none;border-radius:5px}.activity-tabs a[aria-current="page"]{background:var(--deep,#244642);color:white}.activity-tabs a:hover{text-decoration:underline}</style></head><body class="cti-module"><main id="admin-main" hidden><h1>Events &amp; Services</h1><nav aria-label="Events and Services tools" class="activity-tabs"><a href="events.html">Events</a><a href="schedule.html#service-schedule">Service Schedule</a><a href="schedule.html#emergency-announcements">Emergency Announcements</a><a href="zoom-settings.html">Zoom Settings</a></nav><p>Update service dates, times, locations, and announcements. Preview your changes below.</p><section class="panel" id="emergency-announcements"><h2>Emergency / Service Announcement</h2><p>Share an important update with congregants, such as a weather-related change or a Zoom-only service. Leave blank when there is no announcement.</p><label for="announcement">Announcement shown on the Services page</label><textarea id="announcement" maxlength="1000" placeholder="For example: Due to snow, this Friday’s service will be held on Zoom only."></textarea><p><small>Remember to update the service location below if the announcement changes how services will be held.</small></p><input type="checkbox" id="email-announcement" hidden disabled><div id="announcement-previews"></div><p><button id="publish-announcement" type="button">Publish Announcement Only</button><button id="clear-announcement" type="button" class="secondary">Clear Announcement</button></p><p id="announcement-status" role="status"></p></section><section class="panel" id="service-schedule"><h2>Schedule</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Description</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p><button id="add">Add service</button></p></section><section class="panel"><h2>Schedule Preview</h2><p id="next">Loading…</p><div id="preview" hidden></div><div id="schedule-previews"></div></section><section class="panel"><h2>Save changes</h2><p>Save your changes to the website, or download a tab-separated schedule for the newsletter.</p><button id="publish-schedule" type="button">Save Schedule to Website</button><button id="download" type="button" class="secondary">Download Newsletter Schedule (Excel)</button><p id="status" role="status"></p><p><a href="../services.html">View public Services page</a></p></section></main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="cti-auth.js?v=3"></script><script src="content-editor.js?v=1"></script><script src="email-layout.js?v=2"></script><script src="activity-preview.js?v=3"></script><script src="../assets/service-calendar.js?v=20261021a"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CTI Admin — Service Schedule</title><style>body{font:16px system-ui,sans-serif;margin:0;background:#f6f7f9;color:#192d3b}main{max-width:1050px;margin:auto;padding:28px 18px}h1{margin-bottom:4px}p{line-height:1.5}.panel{background:white;border:1px solid #d9dfe4;border-radius:12px;padding:18px;margin:18px 0}table{border-collapse:collapse;width:100%}th{text-align:left;font-size:13px}td,th{padding:7px;border-bottom:1px solid #e2e7ea}input,select{font:inherit;padding:8px;border:1px solid #b9c4cb;border-radius:5px;max-width:100%;box-sizing:border-box}input[type=date]{width:160px}input.time{width:110px}input.desc{width:220px}button,.button{display:inline-block;padding:10px 14px;border:0;border-radius:6px;background:#174a66;color:white;font:inherit;cursor:pointer;text-decoration:none;margin:4px}button.secondary{background:#596c77}button.danger{background:#944444}small{color:#576b78}textarea{font:inherit;width:100%;min-height:90px;padding:12px;border:1px solid #b9c4cb;border-radius:6px;box-sizing:border-box}.scroll{overflow:auto}#status{font-weight:600}a{color:#125477}</style><link rel="stylesheet" href="admin-shell.css?v=9"><style>body.cti-module{--module-width:1350px}.cti-module main button:not(.secondary):not(.danger){background:var(--deep,#244642);color:white}.cti-module main button:not(.secondary):not(.danger):hover:not(:disabled){background:#365e58}.cti-module main .scroll{overflow:auto}</style><style>.activity-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px;border-bottom:1px solid #d9e0e4;padding-bottom:12px}.activity-tabs a{padding:8px 12px;color:var(--deep,#244642);text-decoration:none;border-radius:5px}.activity-tabs a[aria-current="page"]{background:var(--deep,#244642);color:white}.activity-tabs a:hover{text-decoration:underline}</style></head><body class="cti-module"><main id="admin-main" hidden><h1>Service Schedule</h1><p>Maintain service dates, times and locations. Communications are prepared separately.</p><section class="panel"><h2>Service Zoom configuration</h2><p><a href="zoom-settings.html">Manage persistent service Zoom link</a></p></section><section class="panel" id="service-schedule"><h2>Schedule</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Description</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p><button id="add">Add service</button></p></section><section class="panel"><h2>Schedule Preview</h2><p id="next">Loading…</p><div id="preview"></div></section><section class="panel"><h2>Save changes</h2><p>Save your changes to the website, or download a tab-separated schedule for the newsletter.</p><button id="publish-schedule" type="button">Save Schedule to Website</button><button id="download" type="button" class="secondary">Download Newsletter Schedule (Excel)</button><p id="status" role="status"></p><p><a href="../services.html">View public Services page</a></p></section></main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="cti-auth.js?v=3"></script><script src="content-editor.js?v=1"></script><script src="../assets/service-calendar.js?v=20261021a"></script><script>
 let published={services:[],overrides:[],announcement:''},working=[],cancelled=new Set();
 const rows=document.getElementById('rows'),status=document.getElementById('status');
-const schedulePreview=CTIActivityPreview.mount(document.getElementById('schedule-previews')),announcementPreview=CTIActivityPreview.mount(document.getElementById('announcement-previews'));
-function previewAnnouncement(){const message=document.getElementById('announcement').value.trim();announcementPreview.update({template:'custom',title:'Service Announcement',subject:'Important CTI Service Update',heading:'Important Service Update',message:'',details:message||'No active announcement.'})}
-document.getElementById('announcement').addEventListener('input',previewAnnouncement);
-const emailCheckbox=document.getElementById('email-announcement');
-const announcementButton=document.getElementById('publish-announcement');
-emailCheckbox.addEventListener('change',()=>{announcementButton.textContent=emailCheckbox.checked?'Publish and Email Announcement':'Publish Announcement Only';});
-document.getElementById('publish-announcement').onclick=async()=>{
- const button=document.getElementById('publish-announcement'),message=document.getElementById('announcement-status');
- const sendEmail=false;
- const announcement=document.getElementById('announcement').value.trim();
- if(sendEmail&&!announcement){message.textContent='Enter an announcement to send an email.';return;}
- button.disabled=true;message.textContent='Publishing announcement…';
- try{
-  await CTIAuth.requireRole(true);
-  const file=await CTIAuth.api('/file?path='+encodeURIComponent('content/services.json'));
-  const data=JSON.parse(file.content);
-  const upcoming=CTIServiceCalendar.build(data).filter(s=>s.date>=CTIServiceCalendar.today());
-  data.announcement=announcement;
-  if(announcement){
-   if(!upcoming.length)throw Error('No upcoming service is scheduled. Add a service before publishing this announcement.');
-   data.announcementExpiresAfter=upcoming[0].date;
-  }else delete data.announcementExpiresAfter;
-  await CTIAuth.api('/publish',{path:'content/services.json',content:JSON.stringify(data,null,2)+'\n',expectedSha:file.sha});
-  published.announcement=data.announcement;published.announcementExpiresAfter=data.announcementExpiresAfter;
-  message.textContent=announcement?'Announcement published. It will disappear after the next scheduled service.':'Announcement removed from the website.';
-  if(sendEmail){try{const sent=await CTIAuth.api('/announcements/email',{announcement});message.textContent+=' Test email sent to '+sent.recipientCount+' recipient.';}catch(emailError){message.textContent+=' Email was not sent: '+emailError.message;}}
-  emailCheckbox.checked=false;
-  announcementButton.textContent='Publish Announcement Only';
- }catch(e){message.textContent='Unable to publish: '+e.message}
- finally{button.disabled=false}
-};
-document.getElementById('clear-announcement').onclick=async()=>{
- const button=document.getElementById('clear-announcement'),message=document.getElementById('announcement-status');
- button.disabled=true;message.textContent='Removing announcement…';
- try{
-  await CTIAuth.requireRole(true);
-  const file=await CTIAuth.api('/file?path='+encodeURIComponent('content/services.json'));
-  const data=JSON.parse(file.content);
-  data.announcement='';delete data.announcementExpiresAfter;
-  await CTIAuth.api('/publish',{path:'content/services.json',content:JSON.stringify(data,null,2)+'\n',expectedSha:file.sha});
-  published.announcement='';delete published.announcementExpiresAfter;
-  document.getElementById('announcement').value='';previewAnnouncement();
-  emailCheckbox.checked=false;announcementButton.textContent='Publish Announcement Only';
-  message.textContent='Announcement removed. Please allow up to 5 minutes for the website to refresh.';
- }catch(e){message.textContent='Unable to remove announcement: '+e.message}
- finally{button.disabled=false}
-};
 const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 function render(){
  rows.replaceChildren();
@@ -70,13 +23,12 @@ function preview(){
  const ordered=[...working].filter(s=>dateOK(s.date)).sort((a,b)=>a.date.localeCompare(b.date));
  const next=ordered[0],fmt=d=>new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
  document.getElementById('next').textContent=next?'Next listed service: '+fmt(next.date)+' — '+next.description:'No services in preview.';
- schedulePreview.update({template:'shabbat',title:'Upcoming Services',subject:'CTI Upcoming Services',heading:'Upcoming Services',message:'Please see our upcoming service schedule.',details:ordered.slice(0,20).map(s=>fmt(s.date)+' · '+(s.time||'Time to be confirmed')+' — '+s.description+' · '+s.location).join('\n')||'No services scheduled.'});
  const list=document.getElementById('preview');list.replaceChildren(...ordered.slice(0,20).map(s=>{const p=document.createElement('p');p.textContent=fmt(s.date)+' · '+(s.time||'Time to be confirmed')+' — '+s.description;return p}));
 }
 function load(){
  status.textContent='Loading published calendar…';
  fetch('../content/services.json?refresh='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{
-  published={services:data.services||[],overrides:data.overrides||[],announcement:data.announcement||''};document.getElementById('announcement').value=published.announcement;previewAnnouncement();
+  published={...data,services:data.services||[],overrides:data.overrides||[]};
   working=CTIServiceCalendar.build(published).map(s=>({...s}));
   cancelled=new Set((published.overrides||[]).filter(o=>o.cancelled).map(o=>o.id));
   render();status.textContent='Schedule generated automatically. Any edits will override the automatic schedule.';
@@ -132,4 +84,4 @@ document.getElementById('download').onclick=()=>{
  status.textContent='Excel schedule downloaded for the newsletter.';
 };
 CTIAuth.requireRole(true).then(({role})=>{if(role!=='rabbi'&&role!=='secretary'){location.replace('index.html');return;}document.getElementById('admin-main').hidden=false;load();}).catch(()=>{});
-</script><script src="admin-shell.js?v=9"></script><script>(()=>{function select(){const hash=location.hash==='#emergency-announcements'?'#emergency-announcements':'#service-schedule';document.querySelectorAll('.activity-tabs a').forEach(a=>{if(a.getAttribute('href')==='schedule.html'+hash)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});const emergency=hash==='#emergency-announcements';document.querySelectorAll('#admin-main > section').forEach(p=>p.hidden=emergency?p.id!=='emergency-announcements':p.id==='emergency-announcements');}window.addEventListener('hashchange',select);select()})();</script></body></html>
+</script><script src="admin-shell.js?v=12"></script></body></html>
