@@ -199,6 +199,22 @@ async function databaseManagement(request,env,respond){
   }
   const installed=await exists();return respond({ok:true,installed,lists:installed?(await db.prepare('SELECT category,label,description,default_eligibility,active,system_required FROM comm_mailing_lists ORDER BY label').all()).results:[],deliveryEnabled:false});
  }
+ if(action==='mailing-list-settings'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_mailing_lists'").first())return respond({error:'Install mailing list schema first'},409);
+  const read=async()=>(await db.prepare('SELECT category,label,description,default_eligibility,active,system_required FROM comm_mailing_lists ORDER BY label').all()).results;
+  if(request.method==='POST'){
+   const b=await request.json(),label=typeof b.label==='string'?b.label.trim():'',description=typeof b.description==='string'?b.description.trim():'';
+   if(b.confirm!==true||!label||label.length>100||description.length>500||!['individual','members','all'].includes(b.defaultEligibility))return respond({error:'Invalid mailing list configuration'},400);
+   const before=await read();
+   if(b.expected!==JSON.stringify(before))return respond({error:'Configuration changed; reload'},409);
+   if(b.operation!=='add')return respond({error:'Unsupported operation'},400);
+   if(before.some(x=>x.label.toLowerCase()===label.toLowerCase()))return respond({error:'Mailing list name already exists'},409);
+   const id='custom-'+crypto.randomUUID();
+   await db.batch([db.prepare('INSERT INTO comm_mailing_lists(category,label,description,default_eligibility,active,system_required) VALUES(?,?,?,?,0,0)').bind(id,label,description,b.defaultEligibility),db.prepare('INSERT INTO comm_audit(action,before_json,after_json,actor) VALUES(?,?,?,?)').bind('mailing-list-add',null,JSON.stringify({category:id,label,description,defaultEligibility:b.defaultEligibility,active:0}),role)]);
+  }
+  const lists=await read();return respond({ok:true,lists,expected:JSON.stringify(lists),deliveryEnabled:false});
+ }
  if(action==='provider-address-review'&&request.method==='GET'){
   const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
   if(!installed)return respond({error:'Install communications schema first'},409);
