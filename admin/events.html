@@ -7,4 +7,4 @@ $('form').addEventListener('input',()=>{pending=null;$('preview').hidden=true;})
 $('cancel').onclick=()=>{$('preview').hidden=true;pending=null};
 $('save').onclick=async()=>{if(!pending)return;$('save').disabled=true;$('status').textContent='Publishing event…';try{await CTIAuth.api(editing?'/events/edit':'/events/add',editing?{...pending,...editing}:pending);$('status').textContent=editing?'Event updated successfully. Website updates may take a few minutes.':'Event published successfully. Website updates may take a few minutes.';editing=null;$('form').reset();$('preview').hidden=true;pending=null;await load()}catch(err){$('status').textContent=err.message}finally{$('save').disabled=false}};
 setInterval(()=>{if(events.length)render()},30000);CTIAuth.requireRole(true).then(({role})=>{if(!['rabbi','secretary'].includes(role)){location.replace('index.html');return;}$('main').hidden=false;return load()}).catch(e=>{$('list').textContent=e.message});
-</script><script src="admin-shell.js?v=12"></script></body></html>
+</script><script src="admin-shell.js?v=16"></script></body></html>
