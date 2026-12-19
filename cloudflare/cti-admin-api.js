@@ -187,6 +187,13 @@ async function databaseManagement(request,env,respond){
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
   return respond({ok:true,version:3,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
+ if(action==='provider-address-review'&&request.method==='GET'){
+  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
+  if(!installed)return respond({error:'Install communications schema first'},409);
+  const rows=(await db.prepare("SELECT h.recipient AS email,o.last_event AS reason,MAX(o.checked_at) AS checked_at FROM comm_delivery_history h JOIN comm_provider_outcomes o ON o.delivery_id=h.delivery_id WHERE o.last_event IN ('bounced','complained') GROUP BY h.recipient,o.last_event ORDER BY h.recipient LIMIT 500").all()).results;
+  const contacts=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE lower(c.method_type)='email'").all()).results;
+  return respond({ok:true,rows:rows.map(r=>({...r,people:contacts.filter(c=>String(c.email).trim().toLowerCase()===r.email).map(c=>({personId:c.person_id,name:c.display_name}))}))});
+ }
  if(action==='communications-person'&&['GET','POST'].includes(request.method)){
   if(!(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='life_status'))return respond({error:'Install core person model first'},409);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
@@ -1285,7 +1292,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
     if(data.id!==row.provider_id){outcomes.push({deliveryId:row.delivery_id,status:'receipt mismatch'});continue}
     const known=['sent','delivered','delivery_delayed','bounced','complained','failed','opened','clicked','scheduled','canceled'];
     if(!known.includes(status)){outcomes.push({deliveryId:row.delivery_id,status:'unknown'});continue}
-    await db.prepare("INSERT INTO comm_provider_outcomes(delivery_id,provider_id,last_event,checked_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(delivery_id) DO UPDATE SET provider_id=excluded.provider_id,last_event=excluded.last_event,checked_at=CURRENT_TIMESTAMP").bind(row.delivery_id,row.provider_id,status).run();
+    await db.prepare("INSERT INTO comm_provider_outcomes(delivery_id,provider_id,last_event,checked_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(delivery_id) DO UPDATE SET provider_id=excluded.provider_id,last_event=CASE WHEN comm_provider_outcomes.last_event IN ('bounced','complained') THEN comm_provider_outcomes.last_event ELSE excluded.last_event END,checked_at=CURRENT_TIMESTAMP").bind(row.delivery_id,row.provider_id,status).run();
     outcomes.push({deliveryId:row.delivery_id,status});
    }catch{outcomes.push({deliveryId:row.delivery_id,status:'unavailable'})}
   }
