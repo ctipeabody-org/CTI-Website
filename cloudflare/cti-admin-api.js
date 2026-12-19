@@ -1294,20 +1294,23 @@ if(url.pathname==='/leadership/photo'&&request.method==='POST'){
  await save(env,'content/leaders.json',JSON.stringify(latest,null,2)+'\n',fresh.sha,'Update CTI-BIO photograph inventory: '+person.ctiId);
  return respond({ok:true,photo:thumbPath,originalPath,photoOriginals:target.photoOriginals});
 }
-if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));return respond({events:d.events||[]})}
+if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const events=d.events||[];if(['rabbi','secretary'].includes(role)&&env.CTI_PRIVATE_SETTINGS){for(const e of events)e.zoomUrl=(await env.CTI_PRIVATE_SETTINGS.get('event:zoom:'+e.id,'json'))?.url||''}return respond({events})}
 if(url.pathname==='/events/add'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const b=await request.json();
+ if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||Number.isNaN(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'A valid event name and date are required'},400);
  for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
  if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));if(!Array.isArray(d.events))d.events=[];
  if(d.events.some(e=>e.date===b.date&&e.title.toLowerCase().trim()===b.title.toLowerCase().trim()))return respond({error:'An event with that title and date already exists'},409);
- d.events.push({id:'event-'+crypto.randomUUID(),title:b.title.trim(),date:b.date,time:b.time.trim(),endDate:b.endDate||'',endTime:b.endTime.trim(),location:b.location.trim(),description:b.description.trim()});
- await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Add upcoming CTI event: '+b.title.trim());return respond({ok:true});
+ const id='event-'+crypto.randomUUID();
+ d.events.push({id,title:b.title.trim(),date:b.date,time:b.time.trim(),endDate:b.endDate||'',endTime:b.endTime.trim(),location:b.location.trim(),description:b.description.trim()});
+ await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Add upcoming CTI event: '+b.title.trim());if(b.zoomUrl!==undefined)await env.CTI_PRIVATE_SETTINGS.put('event:zoom:'+id,JSON.stringify({url:b.zoomUrl.trim()}));return respond({ok:true});
 }
 if(url.pathname==='/events/edit'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const b=await request.json();
+ if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.id!=='string'||typeof b.originalDate!=='string'||typeof b.originalTitle!=='string'||typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||!Number.isFinite(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'Enter a valid event name and date'},400);
  for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
  if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
@@ -1316,14 +1319,15 @@ if(url.pathname==='/events/edit'&&request.method==='POST'){
  if(d.events.some(x=>x.id!==b.id&&x.date===b.date&&x.title.toLowerCase().trim()===b.title.toLowerCase().trim()))return respond({error:'An event with that name and date already exists'},409);
  Object.assign(e,{title:b.title.trim(),date:b.date,time:b.time.trim(),endDate:b.endDate||'',endTime:b.endTime.trim(),location:b.location.trim(),description:b.description.trim()});
  await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Edit CTI event: '+e.title);
- return respond({ok:true});
+ if(b.zoomUrl!==undefined)await env.CTI_PRIVATE_SETTINGS.put('event:zoom:'+e.id,JSON.stringify({url:b.zoomUrl.trim()}));return respond({ok:true});
 }
 if(url.pathname==='/events/delete'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const b=await request.json();
+ if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.id!=='string'||typeof b.date!=='string'||typeof b.title!=='string')return respond({error:'Invalid event'},400);
  if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const i=d.events.findIndex(e=>e.id===b.id&&e.date===b.date&&e.title===b.title);
  if(i<0)return respond({error:'Event no longer exists. Reload the list.'},409);d.events.splice(i,1);
- await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Remove CTI event: '+b.title);return respond({ok:true});
+ await save(env,'content/events.json',JSON.stringify(d,null,2)+'\n',f.sha,'Remove CTI event: '+b.title);if(env.CTI_PRIVATE_SETTINGS)await env.CTI_PRIVATE_SETTINGS.delete('event:zoom:'+b.id);return respond({ok:true});
 }
 if(url.pathname==='/unsubscribe/request'&&request.method==='POST'){
  if(!env.CTI_MAILING_LISTS||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Unsubscribe service is not configured'},503);
