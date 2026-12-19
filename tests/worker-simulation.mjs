@@ -34,8 +34,8 @@ env.CTI_TORAH_QUEUE={async list(){return {keys:[...queue.keys()].map(name=>({nam
 globalThis.fetch=async(url,opts={})=>{
  const prefix='https://api.github.com/repos/'+env.GITHUB_REPOSITORY+'/contents/';
  assert.ok(String(url).startsWith(prefix),'Unexpected external request');
- const p=String(url).slice(prefix.length),old=files.get(p);
- if(opts.method==='PUT'){const body=JSON.parse(opts.body);assert.equal(body.sha,old?.sha);files.set(p,{sha:'new-'+writes.length,text:Buffer.from(body.content,'base64').toString()});writes.push(p);return Response.json({ok:true})}
+ const p=decodeURIComponent(String(url).slice(prefix.length)),old=files.get(p);
+ if(opts.method==='PUT'){const body=JSON.parse(opts.body);assert.equal(body.sha,old?.sha);files.set(p,{sha:'new-'+writes.length,text:Buffer.from(body.content,'base64').toString()});writes.push(p);return Response.json({ok:true,content:{sha:files.get(p).sha},commit:{sha:'fixture-commit'}})}
  return old?Response.json({sha:old.sha,content:Buffer.from(old.text).toString('base64')}):Response.json({message:'Not found'},{status:404});
 };
 const item={recordId:id,sourcePath:readerPath,sourceSha:'unpublished',content:'# Fixture Reader',revision:'r1',status:'pending',releaseAt:new Date(Date.now()+3600000).toISOString()};
@@ -143,3 +143,24 @@ assert.equal((await request('/events/edit',editEvent,sessions.secretary)).status
 assert.equal((await request('/events/edit',editEvent,sessions.rabbi)).status,409);
 assert.equal(JSON.parse(files.get(events).text).events[0].title,editEvent.title);
 console.log('PASS leadership biography, memorial biography and field preservation, event creation and editing, role and conflict checks');
+
+/* Rabbi publication workflow: isolated fixtures, no live GitHub or email. */
+const newRecord={book:1,portion:12,year:2027,name:'Fixture',title:'Fixture sermon'};
+const newId='torah-1-12-2027',newPath='content/dvar-torah/Genesis/1-12-27-Reader (Fixture).md';
+const draftBody={recordId:newId,proposed:newRecord,sourceSha:'unpublished',expectedDraftSha:null,content:'Fixture body — שלום'};
+const beforeWrites=writes.length;
+assert.equal((await request('/torah/draft',draftBody,sessions.board)).status,403);
+const savedDraft=await request('/torah/draft',draftBody,sessions.rabbi);
+assert.equal(savedDraft.status,200,await savedDraft.clone().text());
+const revision=(await savedDraft.json()).sha;
+assert.equal(writes.length,beforeWrites,'Private draft must not write public files');
+assert.equal((await request('/torah/draft',draftBody,sessions.rabbi)).status,409);
+const recovered=await request('/torah/draft?recordId='+newId,undefined,sessions.rabbi);
+assert.equal((await recovered.json()).draft.content,draftBody.content);
+assert.equal((await request('/torah/publish',{recordId:newId,expectedDraftSha:revision},sessions.rabbi)).status,403);
+const released=await request('/torah/publish',{recordId:newId,expectedDraftSha:revision,confirm:true},sessions.rabbi);
+assert.equal(released.status,200,await released.clone().text());
+assert.equal(files.get(newPath).text,draftBody.content);
+assert.equal(JSON.parse(files.get(indexPath).text).items.filter(x=>x.name==='Fixture').length,1);
+assert.equal(JSON.parse(queue.get('reader:'+newId)).status,'published');
+console.log('PASS new Reader private draft, stale revision, recovery, explicit confirmation and immediate publication');
