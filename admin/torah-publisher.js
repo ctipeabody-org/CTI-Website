@@ -143,5 +143,5 @@ $('editMetadata').onclick=async()=>{
  }catch(e){publication('Metadata editor unavailable: '+e.message)}
 };
 
-CTIAuth.requireRole(true).then(async()=>{$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
+CTIAuth.requireRole(true).then(async(session)=>{if(session?.role!=='rabbi'){say('Rabbi access required');return}$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
 })();
