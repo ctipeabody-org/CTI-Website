@@ -857,6 +857,19 @@ if(url.pathname==='/torah/publication'&&request.method==='POST'){
  const saved=await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\\n',file.sha,(b.published?'Publish':'Unpublish')+' CTI Dvar Torah: '+b.recordId);
  return respond({ok:true,sha:saved.content.sha,commit:saved.commit.sha,published:b.published});
 }
+if(url.pathname==='/torah/metadata'&&request.method==='POST'){
+ if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ const b=await request.json();
+ if(b.confirm!==true||typeof b.recordId!=='string'||!/^[-a-z0-9]{3,100}$/.test(b.recordId)||typeof b.expectedSha!=='string'||!/^[a-f0-9]{40}$/.test(b.expectedSha)||typeof b.title!=='string'||!b.title.trim()||b.title.length>200||typeof b.description!=='string'||b.description.length>1000||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return respond({error:'Invalid metadata'},400);
+ const date=new Date(b.date+'T12:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==b.date)return respond({error:'Invalid date'},400);
+ const file=await gh(env,'content/dvar-torah/index.json');if(file.sha!==b.expectedSha)return respond({error:'Catalog changed. Reload before editing.'},409);
+ const catalog=torahDecode(file),item=catalog.items.find(r=>torahRecordKey(r)===b.recordId);if(!item)return respond({error:'Record not found'},404);
+ if(Number(b.date.slice(0,4))!==Number(item.year))return respond({error:'Date must remain within the record year'},400);
+ item.title=b.title.trim();item.description=b.description.trim();item.date=b.date;
+ item.eyebrow=(item.category==='holiday'?'High Holiday Sermon':'D’var Torah · '+item.name)+' · '+date.toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'});
+ const saved=await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\n',file.sha,'Update CTI sermon metadata: '+b.recordId);
+ return respond({ok:true,item,sha:saved.content.sha});
+}
 if(url.pathname==='/torah/podcast'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const b=await request.json();
