@@ -1,7 +1,3 @@
-Different Languages, Same Table
-Parashat Vayetzei | Genesis 28:10–32:3
-
-
 Thanksgiving is almost here. And for many families, that means gathering around a table with people who share our history, our memories, and sometimes even our childhood bedrooms.
 
 
