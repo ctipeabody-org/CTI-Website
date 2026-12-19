@@ -199,6 +199,25 @@ async function databaseManagement(request,env,respond){
   }
   const installed=await exists();return respond({ok:true,installed,lists:installed?(await db.prepare('SELECT category,label,description,default_eligibility,active,system_required FROM comm_mailing_lists ORDER BY label').all()).results:[],deliveryEnabled:false});
  }
+ if(action==='mailing-preference-schema'&&['GET','POST'].includes(request.method)){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_mailing_lists'").first())return respond({error:'Install mailing list registry first'},409);
+  const installed=async()=>{const row=await db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='comm_preferences'").first();return !!row?.sql?.includes('REFERENCES comm_mailing_lists')};
+  if(request.method==='POST'){
+   const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);
+   if(!await installed()){
+    const unknown=await db.prepare('SELECT COUNT(*) AS n FROM comm_preferences p LEFT JOIN comm_mailing_lists l ON l.category=p.category WHERE l.category IS NULL').first();
+    if(unknown.n)return respond({error:'Unregistered preference categories require review'},409);
+    await db.batch([
+     db.prepare("CREATE TABLE comm_preferences_next (person_id TEXT NOT NULL REFERENCES persons(person_id), category TEXT NOT NULL REFERENCES comm_mailing_lists(category), preference TEXT NOT NULL CHECK(preference IN ('default','subscribed','unsubscribed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(person_id,category))"),
+     db.prepare('INSERT INTO comm_preferences_next(person_id,category,preference,updated_at) SELECT person_id,category,preference,updated_at FROM comm_preferences'),
+     db.prepare('DROP TABLE comm_preferences'),
+     db.prepare('ALTER TABLE comm_preferences_next RENAME TO comm_preferences')
+    ]);
+   }
+  }
+  return respond({ok:true,installed:await installed(),deliveryEnabled:false});
+ }
  if(action==='mailing-list-settings'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_mailing_lists'").first())return respond({error:'Install mailing list schema first'},409);
