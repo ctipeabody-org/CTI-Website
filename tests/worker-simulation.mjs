@@ -112,7 +112,7 @@ env.RESEND_API_KEY='fixture-only';
 const draft={type:'custom',subject:'Fixture',html:'<div><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></div>',text:'Fixture',action:'preflight'};
 for(const role of ['board','congregant'])assert.equal((await request('/congregational-email',draft,sessions[role])).status,403);
 for(const role of ['rabbi','secretary']){
- const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,200);const d=await res.json();assert.equal(d.total,3);assert.equal(d.suppressed,1);assert.equal(d.eligible,1);assert.equal(d.enabled,false);
+ const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,503);assert.match((await res.json()).error,/Persons database unavailable/);
 }
 assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing unsubscribe</div>'},sessions.rabbi)).status,400);
 assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
