@@ -27,6 +27,19 @@ test('Canonical Miketz 5787 filenames resolve independently',()=>{
  assert.equal(D.choose([...files,{...reader,name:'ReaderPath APPROVED 2026.md',mimeType:'text/markdown'}],'reader',2026,'1-10 Miketz'),null);
  for(const name of ['ReaderPath APPROVED backup 2026','EmailPath APPROVED PARTIAL 2026','ReaderPath DRAFT 2026'])assert.equal(D.type(doc(name)),'');
 });
+test('Canonical inventory derives holiday identity without hardcoded file IDs',()=>{
+ const f={...doc('2026 — Rosh Hashanah Day 2 — ReaderPath — Teshuvah — PUBLISHED — CTIWebsite',['5787']),id:'new-source-id'};
+ const m=D.describe(f,'holidays','Rosh Hashanah');
+ assert.equal(m.category,'holiday');assert.equal(m.occasionLabel,'Rosh Hashanah Day 2');assert.equal(m.hebrewYear,5787);assert.equal(m.title,'Teshuvah');assert.equal(m.fileId,f.id);
+ assert.equal(D.describe(f,'holidays','Passover'),null);
+ assert.equal(D.describe({...f,ancestors:['5785']},'holidays','Rosh Hashanah'),null);
+});
+test('Canonical inventory derives weekly book and portion from folder',()=>{
+ const f={...doc('2026 — Miketz — ReaderPath — Inclusive Without Becoming Indistinguishable — APPROVED',['5787']),id:'fixture'};
+ const m=D.describe(f,'parasha','1-10 Miketz');
+ assert.equal(m.book,1);assert.equal(m.portion,10);assert.equal(m.year,2026);assert.equal(m.artifactType,'ReaderPath');
+ assert.equal(D.describe(f,'parasha','1-11 Vayigash'),null);
+});
 test('Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/rabbinical-email.js');assert.match(s,/session.role!=='rabbi'/);assert.match(s,/CTIEmailLayout.render/);assert.match(s,/CTIContentEditor.open/);assert.doesNotMatch(s,/action\s*:\s*['"]send['"]|\/send/);assert.match(s,/sessionStorage/);assert.doesNotMatch(s,/localStorage/)});
 test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
 test('All Rabbi script DOM IDs exist',()=>{for(const [js,html] of [['admin/torah-publisher.js','admin/torah-studio.html'],['admin/rabbinical-email.js','admin/rabbinical-email.html']]){const h=read(html);for(const m of read(js).matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),js+' missing '+m[1])}});
