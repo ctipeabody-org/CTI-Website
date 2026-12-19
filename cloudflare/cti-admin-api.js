@@ -173,12 +173,13 @@ async function databaseManagement(request,env,respond){
    "CREATE TABLE IF NOT EXISTS comm_person_status (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), life_status TEXT NOT NULL DEFAULT 'unknown' CHECK(life_status IN ('unknown','living','deceased')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_preferences (person_id TEXT NOT NULL REFERENCES persons(person_id), category TEXT NOT NULL CHECK(category IN ('newsletter','torah','service','event','birthday','anniversary','meldatho')), preference TEXT NOT NULL CHECK(preference IN ('default','subscribed','unsubscribed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(person_id,category))",
    "CREATE TABLE IF NOT EXISTS comm_delivery_history (delivery_id TEXT PRIMARY KEY, category TEXT NOT NULL, recipient TEXT NOT NULL, occurrence_key TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','sent','failed','uncertain')), provider_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(category,recipient,occurrence_key))",
+   "CREATE TABLE IF NOT EXISTS comm_email_campaigns (campaign_key TEXT PRIMARY KEY, category TEXT NOT NULL, subject TEXT NOT NULL, review_fingerprint TEXT NOT NULL, payload_json TEXT NOT NULL, recipient_count INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','processing','paused','complete','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
    "CREATE TABLE IF NOT EXISTS comm_audit (audit_id INTEGER PRIMARY KEY AUTOINCREMENT, person_id TEXT REFERENCES persons(person_id), action TEXT NOT NULL, before_json TEXT, after_json TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
   ];
-  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_audit'];
+  const names=['comm_person_status','comm_preferences','comm_delivery_history','comm_email_campaigns','comm_audit'];
   if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);await db.batch(definitions.map(sql=>db.prepare(sql)))}
   const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'comm_%'").all()).results.map(x=>x.name);
-  return respond({ok:true,version:1,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
+  return respond({ok:true,version:2,installed:names.every(n=>tables.includes(n)),tables:names.map(name=>({name,exists:tables.includes(name)})),deliveryEnabled:false});
  }
  if(action==='communications-person'&&['GET','POST'].includes(request.method)){
   if(!(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='life_status'))return respond({error:'Install core person model first'},409);
@@ -1290,30 +1291,20 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
- if(recipients.length>50)return respond({error:'Sending is limited to 50 recipients per run pending a durable batch queue'},400);
+ if(recipients.length>500)return respond({error:'Campaign exceeds current 500-recipient reservation limit'},400);
  const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
  if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
  if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Message, attachment, sender or recipients changed. Review again before sending.'},409);
- // Atomically reserve the entire campaign before contacting the provider.
+ // Persist the immutable campaign and all recipients in one atomic D1 batch.
  const campaignKey='email:'+draftHash;
- const claims=recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey));
- try{await db.batch(claims)}catch(e){return respond({error:'Unable to reserve delivery records. Check delivery history before retrying.'},409)}
- let sent=0;let failure=null;
- for(const email of recipients){
-  const update=(status,providerId=null)=>db.prepare('UPDATE comm_delivery_history SET status=?,provider_id=? WHERE category=? AND recipient=? AND occurrence_key=?').bind(status,providerId,category,email,campaignKey).run();
-  try{
-   const recipientHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email)))).map(v=>v.toString(16).padStart(2,'0')).join('');
-   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+draftHash+'-'+recipientHash},body:JSON.stringify({from:sender,to:[email],subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})})});
-   if(!response.ok){await update(response.status>=500||response.status===429?'uncertain':'failed');failure='Provider rejected or could not confirm submission at recipient '+(sent+1);break}
-   const receipt=await response.json();if(typeof receipt.id!=='string'||!receipt.id){await update('uncertain');failure='Provider receipt missing';break}
-   await update('sent',receipt.id);sent++;
-  }catch(e){try{await update('uncertain')}catch{}failure='Submission or receipt recording uncertain at recipient '+(sent+1);break}
- }
- const report={status:failure?'partial':'submitted',at:new Date().toISOString(),type:b.type,subject:b.subject,eligible:recipients.length,submitted:sent,error:failure,campaignKey};
-
- return respond({ok:!failure,...report},failure?502:200);
+ const payload={from:sender,subject:b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:b.type==='custom'&&b.attachments?.length?{attachments:b.attachments}:{})};
+ const serialized=JSON.stringify(payload);
+ if(enc.encode(serialized).length>1800000)return respond({error:'Campaign exceeds current durable storage limit'},400);
+ const claims=[db.prepare("INSERT INTO comm_email_campaigns(campaign_key,category,subject,review_fingerprint,payload_json,recipient_count) VALUES(?,?,?,?,?,?)").bind(campaignKey,category,b.subject,reviewFingerprint,serialized,recipients.length),...recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey))];
+ try{await db.batch(claims)}catch(e){return respond({error:'Unable to reserve campaign. Check delivery history before retrying.'},409)}
+ return respond({ok:true,status:'queued',campaignKey,eligible:recipients.length,submitted:0},202);
 }
 if(url.pathname==='/newsletter/email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
