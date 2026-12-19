@@ -4,14 +4,18 @@
     {
       "name": "Korach",
       "year": 2026,
-      "sourceFileId": null,
-      "status": "historical-year-unconfirmed"
+      "sourceFileId": "1x20Meey6hO4duE5_zBY62sLFRbrnynfZ-uao0Hwctyg",
+      "status": "website-content-match",
+      "hebrewYear": 5786,
+      "note": "31 body lines match normalized; three website section headings added."
     },
     {
       "name": "Vaetchanan",
       "year": 2026,
-      "sourceFileId": null,
-      "status": "historical-year-unconfirmed"
+      "sourceFileId": "1Jjb6IyLBijxBl3T-Tn_lwdx2JZdK4FV9Mqgib8jQDbQ",
+      "status": "website-content-match",
+      "hebrewYear": 5786,
+      "note": "62 website lines match normalized."
     },
     {
       "name": "Forgotten New Year",
