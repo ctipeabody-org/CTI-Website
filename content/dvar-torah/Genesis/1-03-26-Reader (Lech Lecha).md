@@ -1,7 +1,3 @@
-# With Great Power Comes Great Responsibility
-
-*Parashat Lech Lecha*
-
 What if the Israelites' enslavement in Egypt began not with Pharaoh's cruelty, but with Abram's failure to protect his own wife?
 
 That sounds like an extraordinary accusation against the father of the Jewish people. But the accusation is not mine. It comes from Nachmanides—the Ramban—one of Judaism's great biblical commentators.
