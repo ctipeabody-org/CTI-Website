@@ -15,6 +15,13 @@ $('resetSchedule').onclick=()=>{scheduleOverride=false;void updateSchedule(true)
 const escapeHtml=s=>CTITorahMarkdown.escape(s);
 let currentEmailHtml='',sharedEmailFrame=null;
 fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
+function cleanReaderBody(text,title,byline,eyebrow){
+ const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n');
+ const plain=v=>v.trim().replace(/^#{1,6}\s+/,'').replace(/^\*\*(.*?)\*\*$/,'$1').trim();
+ const header=new Set([title,byline,eyebrow].filter(Boolean).map(norm));
+ while(lines.length){const line=plain(lines[0]);if(!line||header.has(norm(line))||/^(?:status:\s*)?(?:draft|approved|published)$/i.test(line)||/^d[’'ʼ]var torah\s*[·|]/i.test(line)){lines.shift();continue}break}
+ return lines.join('\n').trim();
+}
 function updatePreviews(mode, draft){
  const editing=mode==='reader'||mode==='email';
  const readerText=mode==='reader'?draft:$('reader').value,emailText=mode==='email'?draft:$('email').value;
@@ -22,7 +29,7 @@ function updatePreviews(mode, draft){
  const record=source;
  const title=record?.title||readerText.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
  const byline=record?.byline||'Rabbi Phillip Blue',eyebrow=record?.eyebrow||'D’var Torah';
- const body=CTITorahMarkdown.render(readerText);
+ const body=CTITorahMarkdown.render(cleanReaderBody(readerText,title,byline,eyebrow));
  const reader='<!doctype html><html><head><meta charset="utf-8"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
  if(mode==='reader')return reader;
  const raw=emailText.replace(/\r\n?/g,'\n');
