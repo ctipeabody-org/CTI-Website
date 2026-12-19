@@ -735,7 +735,7 @@ if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  const b=await request.json().catch(()=>null);
  if(!b||b.confirm!==true||b.sha!==file.sha)return respond({error:'Reload templates before saving changes'},409);
- const {id,label,subject,heading,message}=b;
+ const {id,label,subject,heading,message,greeting}=b;
  if(typeof id!=='string'||!/^[a-z][a-z0-9-]{0,59}$/.test(id)||['constructor','prototype'].includes(id))return respond({error:'Invalid template ID'},400);
  if(b.action==='delete'){
   if(!id.startsWith('custom-')||!Object.hasOwn(catalog.templates,id))return respond({error:'Only user-created templates may be deleted'},400);
@@ -743,7 +743,8 @@ if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
  }else{
   if(!Object.hasOwn(catalog.templates,id)&&!/^custom-[a-f0-9-]{36}$/.test(id))return respond({error:'Invalid new template ID'},400);
   if(typeof label!=='string'||!label.trim()||label.length>100||typeof subject!=='string'||!subject.trim()||subject.length>200||typeof heading!=='string'||heading.length>180||typeof message!=='string'||message.length>5000)return respond({error:'Invalid template'},400);
-  catalog.templates[id]={label:label.trim(),subject,heading,message};
+  if(greeting!==undefined&&(typeof greeting!=='string'||greeting.length>240))return respond({error:'Invalid closing greeting'},400);
+  catalog.templates[id]={label:label.trim(),subject,heading,message,greeting:greeting??catalog.templates[id]?.greeting??''};
  }
  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email templates');
  return respond({ok:true});
