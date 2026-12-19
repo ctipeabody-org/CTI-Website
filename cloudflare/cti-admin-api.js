@@ -778,10 +778,10 @@ if(url.pathname==='/settings/congregation/zoom'){
   const link=body.url.trim();
   if(link){try{const target=new URL(link);if(target.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(target.hostname)||target.username||target.password||target.port)throw Error('Invalid URL')}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}
   const previous=await env.CTI_PRIVATE_SETTINGS.get(key,'json')||{};
-  const rawId=body.meetingId??(previous.url===link?previous.meetingId:'')??'',passcode=body.passcode??(previous.url===link?previous.passcode:'')??'';
-  if(typeof rawId!=='string'||typeof passcode!=='string'||passcode.length>64||/[\r\n]/.test(passcode))return respond({error:'Invalid meeting details'},400);
-  const meetingId=rawId.replace(/[ -]/g,'')||(link?new URL(link).pathname.match(/\/j\/(\d{9,11})(?:\/|$)/)?.[1]||'':'');
-  if(meetingId&&!/^\d{9,11}$/.test(meetingId))return respond({error:'Enter a valid Zoom meeting ID'},400);
+  const passcode=body.passcode??(previous.url===link?previous.passcode:'')??'';
+  if(typeof passcode!=='string'||passcode.length>64||/[\r\n]/.test(passcode))return respond({error:'Invalid meeting details'},400);
+  const meetingId=link?new URL(link).pathname.match(/\/(?:j|my\/)?\/?(\d{9,11})(?:\/|$)/)?.[1]||'':'';
+  if(link&&!meetingId)return respond({error:'Use a Zoom meeting link containing the numeric meeting ID'},400);
   const settings={url:link,meetingId:link?meetingId:'',passcode:link?passcode:'',updatedAt:new Date().toISOString(),updatedBy:role};
   await env.CTI_PRIVATE_SETTINGS.put(key,JSON.stringify(settings));
   return respond({ok:true,settings});
