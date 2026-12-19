@@ -202,6 +202,7 @@ assert.equal(JSON.parse(queue.get('reader:'+scheduledId)).status,'cancelled');
 await tick();assert.equal(writes.length,beforeSchedule);
 console.log('PASS future scheduling, Eastern time, rescheduling and cancellation without public writes');
 
+{
 /* Email preflight: all addresses and database responses are synthetic. */
 env.CTI_MAILING_LISTS={async get(k){return k==='congregation'||k==='torah'?JSON.stringify(['legacy@example.invalid']):k==='unsubscribed:suppressed@example.invalid'?'1':null}};
 const fixtureRows=[
@@ -221,3 +222,5 @@ const rabbiPre=await request('/congregational-email',{...mail,type:'rabbinical'}
 assert.equal((await request('/congregational-email/history',undefined,sessions.board)).status,403);
 assert.equal((await request('/congregational-email/history',undefined,sessions.rabbi)).status,200);
 console.log('PASS locked email preflight, Persons eligibility, deduplication, event attachment, Rabbi reply routing and history permissions');
+
+}
