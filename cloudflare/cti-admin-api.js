@@ -662,6 +662,37 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='group-bulk-import'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json();
+  const specs={group:{table:'person_groups',id:'group_id',fields:['group_id','name']},membership:{table:'person_group_memberships',id:'membership_id',fields:['membership_id','group_id','person_id','position','notes','start_date','end_date','display_order']}};
+  const spec=Object.hasOwn(specs,b.kind)?specs[b.kind]:null, row=b.record;
+  if(!spec||!row||typeof row!=='object'||Array.isArray(row)||!['preview','apply'].includes(b.mode)||Object.keys(row).some(k=>!spec.fields.includes(k))||typeof row[spec.id]!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(row[spec.id]))return respond({error:'Invalid group import record'},400);
+  const cols=(await db.prepare('PRAGMA table_info('+spec.table+')').all()).results.map(c=>c.name);
+  if(!spec.fields.every(k=>cols.includes(k)))return respond({error:'Groups schema migration required'},409);
+  const before=await db.prepare('SELECT * FROM '+spec.table+' WHERE '+spec.id+'=?').bind(row[spec.id]).first();
+  const after={...before,...row};
+  if(b.kind==='group'){
+   if(typeof after.name!=='string'||!after.name.trim()||after.name.length>150)return respond({error:'Invalid group name'},400);
+   if(await db.prepare('SELECT group_id FROM person_groups WHERE name=? COLLATE NOCASE AND group_id<>?').bind(after.name,after.group_id).first())return respond({error:'Group name already exists'},409);
+  }else{
+   if(typeof after.group_id!=='string'||typeof after.person_id!=='string'||!await db.prepare('SELECT group_id FROM person_groups WHERE group_id=?').bind(after.group_id).first()||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(after.person_id).first())return respond({error:'Missing group or person reference'},409);
+   if(before&&(before.group_id!==after.group_id||before.person_id!==after.person_id))return respond({error:'Membership identity cannot be reassigned'},409);
+   for(const k of ['position','notes','start_date','end_date'])if(after[k]!=null&&(typeof after[k]!=='string'||after[k].length>1000))return respond({error:'Invalid membership field'},400);
+   if(after.display_order!=null&&!Number.isSafeInteger(after.display_order))return respond({error:'Invalid display order'},400);
+   if(await db.prepare('SELECT membership_id FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS ? AND start_date IS ? AND end_date IS ? AND membership_id<>?').bind(after.group_id,after.person_id,after.position??null,after.start_date??null,after.end_date??null,after.membership_id).first())return respond({error:'Equivalent membership already exists; reuse its ID'},409);
+  }
+  const keys=Object.keys(row).filter(k=>k!==spec.id&&(!before||before[k]!==row[k])),expected=JSON.stringify(before),operation=before?(keys.length?'update':'unchanged'):'create';
+  if(b.mode==='preview')return respond({ok:true,kind:b.kind,id:row[spec.id],expected,operation,changes:keys.map(k=>({field:k,before:before?.[k]??null,after:row[k]}))});
+  if(b.expected!==expected)return respond({error:'Record changed; preview again'},409);
+  if(operation==='unchanged')return respond({ok:true,operation});
+  const insert=Object.keys(row);
+  const stmt=before?db.prepare('UPDATE '+spec.table+' SET '+keys.map(k=>k+'=?').join(',')+' WHERE '+Object.keys(before).map(k=>'"'+k+'" IS ?').join(' AND ')).bind(...keys.map(k=>row[k]),...Object.values(before)):db.prepare('INSERT INTO '+spec.table+' ('+insert.join(',')+') VALUES ('+insert.map(()=>'?').join(',')+')').bind(...insert.map(k=>row[k]));
+  const result=await stmt.run();
+  if(result.meta.changes!==1)return respond({error:'Concurrent change; preview again'},409);
+  return respond({ok:true,operation,kind:b.kind,id:row[spec.id]});
+ }
  if(action==='person-bulk-import'&&request.method==='POST'){
   if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
