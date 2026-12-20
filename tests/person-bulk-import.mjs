@@ -201,3 +201,12 @@ events.length=0;
 await assert.rejects(()=>orchestration(true,fakeApi,[null,async()=>{throw Error('Backup failed')}],()=>true,()=>{})(executionPreview,()=>{}),/Backup failed/);
 assert.deepEqual(events,['consolidated-import-preview']);
 console.log('PASS: backup gate, cancellation and interrupted execution recovery report');
+
+const adminScript=adminSource.match(/<script>([\s\S]*?)<\/script>/)[1];
+assert.doesNotThrow(()=>new Function(adminScript));
+for(const id of ['consolidatedFile','consolidatedPreview','consolidatedReport','consolidatedCheck','consolidatedPlanReport','consolidatedApply','consolidatedStatus']){
+ assert.equal((adminSource.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+}
+assert.match(adminSource,/<button id="consolidatedApply" disabled>/);
+assert.match(adminScript,/\$\('consolidatedApply'\)\.disabled=true/);
+console.log('PASS: consolidated admin script syntax, unique controls and disabled application gate');
