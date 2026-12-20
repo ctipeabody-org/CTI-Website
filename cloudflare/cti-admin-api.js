@@ -329,6 +329,7 @@ async function databaseManagement(request,env,respond){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const months="'Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul'";
   const fields={title:'TEXT',hebrew_given_name:'TEXT',tribal_designation:"TEXT NOT NULL DEFAULT 'unknown' CHECK(tribal_designation IN ('kohen','levi','yisrael','unknown'))"};
+  Object.assign(fields,{memorial_biography:'TEXT',memorial_photo:'TEXT',memorial_source:'TEXT',memorial_legacy_id:'TEXT',memorial_notes:'TEXT',memorial_review_status:'TEXT'});
   for(const kind of ['birth','death']){
    const prefix='hebrew_'+kind+'_';
    fields[prefix+'day']='INTEGER CHECK('+prefix+'day BETWEEN 1 AND 30)';
