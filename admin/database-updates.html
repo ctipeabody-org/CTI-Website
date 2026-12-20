@@ -47,6 +47,29 @@ $('consolidatedCheck').onclick=async()=>{
   $('consolidatedStatus').textContent=plan.ok?'Reviewed records remain unchanged. Application is disabled pending final verification.':'Preview is stale. Generate a fresh preview.\\n'+plan.conflicts.map(x=>JSON.stringify(x)).join('\\n');
  }catch(e){$('consolidatedStatus').textContent=e.message}finally{busy=false;render()}
 };
+// Shared execution routine; intentionally not connected to Apply until verification.
+async function executeConsolidatedRecords(report,onProgress){
+ const results=[];
+ for(const item of report.records){
+  const {kind,record,expected,operation}=item;
+  try{
+   let result;
+   if(operation==='unchanged'){results.push({kind,record,ok:true,operation});continue}
+   if(kind==='person'){
+    const {person_id,...fields}=record;
+    result=await api('person-bulk-import',{person_id,fields,create:operation==='create',mode:'apply',expected});
+   }else if(kind==='group'||kind==='membership'){
+    result=await api('group-bulk-import',{kind,record,mode:'apply',expected});
+   }else if(kind==='relationship'||kind==='memorial'){
+    result=await api(kind+'-bulk-import',{record,mode:'apply',expected});
+   }else throw Error('Unsupported record kind');
+   if(!result.ok)throw Error(result.error||'Application failed');
+   results.push({kind,record,ok:true,operation:result.operation});
+  }catch(e){results.push({kind,record,ok:false,error:e.message});break}
+  onProgress(results.length,report.records.length);
+ }
+ return {format:'cti-consolidated-result-v1',results,complete:results.length===report.records.length&&results.every(x=>x.ok),retry:{format:'cti-consolidated-import-v1',records:report.records.slice(results.filter(x=>x.ok).length).map(({kind,record})=>({kind,record}))}};
+}
 $('consolidatedPreview').onclick=async()=>{
  if(!authorized||busy)return;busy=true;consolidatedReport=null;consolidatedPlan=null;render();
  try{
