@@ -25,7 +25,21 @@ const death={person_id:'P00001',fields:{life_status:'deceased',death_date:'2020-
 p=await call(death,'preview');assert.equal((await call(death,'apply',p.expected)).status,200);
 assert.equal(sqlite.prepare("SELECT opted_in FROM person_directory_preferences").get().opted_in,0);
 assert.equal(sqlite.prepare("SELECT life_status FROM comm_person_status").get().life_status,'deceased');
-for(let i=2;i<=301;i++){const rec={person_id:'P'+String(i).padStart(5,'0'),create:true,fields:{display_name:'Synthetic '+i}};p=await call(rec,'preview');assert.equal(p.status,200,JSON.stringify(p));assert.equal((await call(rec,'apply',p.expected)).status,200);}
+// Simulate an interrupted batch and resume with fresh previews.
+const records=Array.from({length:300},(_,i)=>({person_id:'P'+String(i+2).padStart(5,'0'),create:true,fields:{display_name:'Synthetic '+(i+2),given_name:'Synthetic',family_name:String(i+2),life_status:'living'}}));
+const duplicate={person_id:'P00999',create:true,fields:{display_name:'Fixture One'}};
+assert.equal((await call(duplicate,'preview')).status,409);
+sqlite.exec("INSERT INTO person_identity_aliases VALUES('P00998')");
+assert.equal((await call({...duplicate,person_id:'P00998',fields:{display_name:'Retired fixture'}},'preview')).status,409);
+const previews=[];
+for(const rec of records){const p=await call(rec,'preview');assert.equal(p.status,200,JSON.stringify(p));previews.push(p);}
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n,1);
+for(let i=0;i<137;i++)assert.equal((await call(records[i],'apply',previews[i].expected)).status,200);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n,138);
+// Replay the complete file, including already imported identities.
+for(let i=0;i<records.length;i++){const p=await call(records[i],'preview');assert.equal(p.status,200,JSON.stringify(p));assert.equal(p.operation,i<137?'unchanged':'create');assert.equal((await call(records[i],'apply',p.expected)).status,200);}
 assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n,301);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM comm_audit').get().n,302);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM comm_person_status').get().n,301);
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
-console.log('PASS isolated bulk import: authorization, preview, stale guard, update, preservation, audit, validation, deceased privacy, 300 creations and foreign keys');
+console.log('PASS: 300 new identities, interruption at 137, full replay without duplicates, audit and foreign keys');
