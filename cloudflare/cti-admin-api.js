@@ -639,6 +639,40 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='person-bulk-import'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),id=b.person_id,patch=b.fields;
+  if(typeof id!=='string'||!/^P[0-9]{1,5}$/.test(id)||!patch||typeof patch!=='object'||Array.isArray(patch)||!['preview','apply'].includes(b.mode))return respond({error:'Invalid import record'},400);
+  const allowed=['display_name','given_name','family_name','title','membership_status','birth_month','birth_day','birth_year','life_status','death_date'];
+  const keys=Object.keys(patch),info=(await db.prepare('PRAGMA table_info(persons)').all()).results;
+  if(!keys.length||keys.some(k=>!allowed.includes(k)||!info.some(c=>c.name===k)))return respond({error:'Unsupported import field'},400);
+  const before=await db.prepare('SELECT * FROM persons WHERE person_id=?').bind(id).first();
+  const after={...(before||{person_id:id,identity_status:'confirmed_by_user',life_status:'unknown'}),...patch};
+  for(const k of ['display_name','given_name','family_name','title'])if(after[k]!=null&&(typeof after[k]!=='string'||after[k].length>(k==='display_name'?200:100)))return respond({error:'Invalid name field'},400);
+  if(!after.display_name?.trim()||![null,undefined,'Current','Former','Future'].includes(after.membership_status)||!['unknown','living','deceased'].includes(after.life_status))return respond({error:'Invalid name or classification'},400);
+  for(const [k,min,max] of [['birth_month',1,12],['birth_day',1,31],['birth_year',1800,new Date().getFullYear()]])if(after[k]!=null&&(!Number.isInteger(after[k])||after[k]<min||after[k]>max))return respond({error:'Invalid birthday'},400);
+  if(after.birth_month&&after.birth_day&&after.birth_day>new Date(Date.UTC(after.birth_year||2000,after.birth_month,0)).getUTCDate())return respond({error:'Invalid birthday'},400);
+  if(after.death_date!=null&&(after.life_status!=='deceased'||typeof after.death_date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(after.death_date)||!Number.isFinite(Date.parse(after.death_date))||new Date(after.death_date).toISOString().slice(0,10)!==after.death_date||after.death_date>new Date().toISOString().slice(0,10)))return respond({error:'Invalid death date'},400);
+  if(!before){
+   if(b.create!==true)return respond({error:'Unknown ID; explicit create required'},409);
+   if(await db.prepare('SELECT retired_person_id FROM person_identity_aliases WHERE retired_person_id=?').bind(id).first())return respond({error:'Retired ID'},409);
+   if(await db.prepare('SELECT person_id FROM persons WHERE lower(trim(display_name))=lower(trim(?))').bind(after.display_name).first())return respond({error:'Matching name exists'},409);
+  }
+  const changed=keys.filter(k=>!before||before[k]!==patch[k]),expected=JSON.stringify(before);
+  if(b.mode==='preview')return respond({ok:true,person_id:id,expected,changes:changed.map(k=>({field:k,before:before?.[k]??null,after:patch[k]})),operation:before?(changed.length?'update':'unchanged'):'create'});
+  if(b.expected!==expected)return respond({error:'Record changed; preview again'},409);
+  if(before&&!changed.length)return respond({ok:true,person_id:id,operation:'unchanged'});
+  // Guard the write with the entire previously read row, including null values.
+  const guard=before?Object.keys(before).map(k=>'"'+k+'" IS ?').join(' AND '):'';
+  const vals=before?Object.values(before):[];
+  const insertKeys=Object.keys(after);
+  const statement=before?db.prepare('UPDATE persons SET '+changed.map(k=>k+'=?').join(',')+' WHERE '+guard).bind(...changed.map(k=>patch[k]),...vals):db.prepare('INSERT INTO persons ('+insertKeys.join(',')+') VALUES ('+insertKeys.map(()=>'?').join(',')+')').bind(...insertKeys.map(k=>after[k]));
+  const audit=db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT ?,?,?,?,? WHERE changes()=1').bind(id,'person-bulk-import',expected,JSON.stringify(after),role);
+  const result=await db.batch([statement,audit]);
+  if(result[0].meta.changes!==1)return respond({error:'Concurrent change; preview again'},409);
+  return respond({ok:true,person_id:id,operation:before?'update':'create'});
+ }
  if(action==='replacement-preview'&&request.method==='POST'){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const raw=await request.text();if(raw.length>25000000)return respond({error:'Export too large'},413);
