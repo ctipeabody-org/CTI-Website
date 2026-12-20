@@ -106,3 +106,22 @@ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM memorial_links').get().n,1);
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM comm_audit WHERE action='memorial-bulk-import'").get().n,1);
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('PASS: memorial subject preview, deceased eligibility, replay, audit and foreign keys');
+
+sqlite.exec("CREATE TABLE relationships(relationship_id TEXT PRIMARY KEY,person_id_1 TEXT REFERENCES persons(person_id),person_id_2 TEXT REFERENCES persons(person_id),relationship_type TEXT,status TEXT)");
+const rp='/database/contacts/relationship-bulk-import';
+async function relCall(record,mode,expected){const r=await request(rp,{record,mode,expected},token);return {status:r.status,...await r.json()}}
+const edge={relationship_id:'R-test',person_id_1:'P00001',person_id_2:'P00002',relationship_type:'parent',status:'confirmed_by_user'};
+assert.equal((await request(rp,{record:edge,mode:'preview'})).status,401);
+assert.equal((await relCall({...edge,person_id_2:'P99999'},'preview')).status,409);
+let e=await relCall(edge,'preview');assert.equal(e.status,200,JSON.stringify(e));
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM relationships').get().n,0);
+assert.equal((await relCall(edge,'apply','stale')).status,409);
+assert.equal((await relCall(edge,'apply',e.expected)).status,200);
+e=await relCall(edge,'preview');assert.equal(e.operation,'unchanged');
+assert.equal((await relCall(edge,'apply',e.expected)).status,200);
+assert.equal((await relCall({...edge,relationship_id:'R-duplicate'},'preview')).status,409);
+assert.equal((await relCall({...edge,relationship_id:'R-cycle',person_id_1:'P00002',person_id_2:'P00001'},'preview')).status,409);
+assert.equal((await relCall({...edge,person_id_2:'P00003'},'preview')).status,409);
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM comm_audit WHERE action='relationship-bulk-import'").get().n,1);
+assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
+console.log('PASS: relationship import preview, replay, circular ancestry and audit');
