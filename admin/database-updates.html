@@ -47,6 +47,22 @@ $('consolidatedCheck').onclick=async()=>{
   $('consolidatedStatus').textContent=plan.ok?'Reviewed records remain unchanged. Application is disabled pending final verification.':'Preview is stale. Generate a fresh preview.\\n'+plan.conflicts.map(x=>JSON.stringify(x)).join('\\n');
  }catch(e){$('consolidatedStatus').textContent=e.message}finally{busy=false;render()}
 };
+// Application orchestration remains disabled until integration tests pass.
+async function applyReviewedConsolidated(report,onProgress){
+ if(!authorized||!report?.ok||report.errors.length)throw Error('Successful reviewed preview required');
+ const fresh=await api('consolidated-import-preview',{format:'cti-consolidated-import-v1',records:report.records.map(({kind,record})=>({kind,record}))});
+ const fingerprint=p=>JSON.stringify(p.records.map(({kind,record,expected,operation})=>({kind,record,expected,operation})));
+ if(!fresh.ok||fingerprint(fresh)!==fingerprint(report))throw Error('Preview changed; obtain a new technical review');
+ await tasks[1]();
+ if(!confirm('Confirm that the fresh private backup downloaded successfully.'))throw Error('Application cancelled');
+ const plan=await api('consolidated-import-apply-plan',{preview:report});
+ if(!plan.ok||plan.readOnly!==true)throw Error('Database changed after backup; obtain a fresh preview');
+ const result=await executeConsolidatedRecords(report,onProgress);
+ try{result.integrity=await api('integrity-diagnostics')}catch(e){result.integrityError=e.message}
+ result.verified=result.complete&&result.integrity?.ok===true&&result.integrity.foreignKeyViolationCount===0&&Array.isArray(result.integrity.integrity)&&result.integrity.integrity.length>0&&result.integrity.integrity.every(x=>x.quick_check==='ok')&&!result.integrity.missingOriginalTables?.length;
+ download('cti-consolidated-import-result.json',result);
+ return result;
+}
 // Shared execution routine; intentionally not connected to Apply until verification.
 async function executeConsolidatedRecords(report,onProgress){
  const results=[];
