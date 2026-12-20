@@ -662,6 +662,40 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='consolidated-import-preview'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json();
+  if(b.format!=='cti-consolidated-import-v1'||!Array.isArray(b.records)||!b.records.length||b.records.length>3000)return respond({error:'Invalid consolidated package'},400);
+  const specs={person:{table:'persons',id:'person_id',rank:0},group:{table:'person_groups',id:'group_id',rank:1},membership:{table:'person_group_memberships',id:'membership_id',rank:2},relationship:{table:'relationships',id:'relationship_id',rank:3},memorial:{table:'memorial_links',id:'link_id',rank:4}};
+  const errors=[],seen=new Set(),planned=new Map(),summary={},records=[];
+  for(const [index,item] of b.records.entries()){
+   const spec=item&&Object.hasOwn(specs,item.kind)?specs[item.kind]:null,row=item?.record;
+   if(!spec||!row||typeof row!=='object'||Array.isArray(row)||typeof row[spec.id]!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(row[spec.id])){errors.push({index,error:'Invalid record identity'});continue}
+   const key=item.kind+':'+row[spec.id];if(seen.has(key)){errors.push({index,error:'Duplicate package identity'});continue}seen.add(key);
+   planned.set(key,row);records.push({index,kind:item.kind,record:row,rank:spec.rank});
+  }
+  const existing=new Map();
+  for(const [kind,spec] of Object.entries(specs)){
+   const cols=(await db.prepare('PRAGMA table_info('+spec.table+')').all()).results.map(c=>c.name);
+   if(!cols.includes(spec.id)){errors.push({kind,error:'Required schema missing'});continue}
+   for(const row of (await db.prepare('SELECT * FROM '+spec.table).all()).results)existing.set(kind+':'+row[spec.id],row);
+  }
+  const resolve=(kind,id)=>{const key=kind+':'+id,old=existing.get(key),next=planned.get(key);return old||next?{...old,...next}:null};
+  for(const item of records){
+   const {kind,record:row,index}=item,spec=specs[kind],old=existing.get(kind+':'+row[spec.id])||null;
+   const after={...old,...row},changes=Object.keys(row).filter(k=>!old||old[k]!==row[k]).map(k=>({field:k,before:old?.[k]??null,after:row[k]}));
+   const operation=old?(changes.length?'update':'unchanged'):'create';
+   if(kind==='membership'&&(!resolve('group',after.group_id)||!resolve('person',after.person_id)))errors.push({index,error:'Missing group or person dependency'});
+   if(kind==='relationship'&&(!resolve('person',after.person_id_1)||!resolve('person',after.person_id_2)||after.person_id_1===after.person_id_2))errors.push({index,error:'Invalid relationship dependency'});
+   if(kind==='memorial'){const p=resolve('person',after.person_id);if(!p||p.life_status!=='deceased'||p.membership_status==='Current')errors.push({index,error:'Invalid memorial subject dependency'})}
+   if(kind==='person'&&after.life_status==='deceased'&&after.membership_status==='Current')errors.push({index,error:'Deceased Person cannot be current member'});
+   summary[kind]??={create:0,update:0,unchanged:0};summary[kind][operation]++;
+   Object.assign(item,{operation,expected:JSON.stringify(old),changes});
+  }
+  records.sort((a,c)=>a.rank-c.rank||a.index-c.index);
+  return respond({ok:errors.length===0,format:'cti-consolidated-preview-v1',stage:'dependency-preflight',applyEnabled:false,summary,errors,records});
+ }
  if(action==='relationship-bulk-import'&&request.method==='POST'){
   if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
