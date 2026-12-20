@@ -204,9 +204,11 @@ console.log('PASS: backup gate, cancellation and interrupted execution recovery 
 
 const adminScript=adminSource.match(/<script>([\s\S]*?)<\/script>/)[1];
 assert.doesNotThrow(()=>new Function(adminScript));
-for(const id of ['consolidatedFile','consolidatedPreview','consolidatedReport','consolidatedCheck','consolidatedPlanReport','consolidatedApply','consolidatedStatus']){
+for(const id of ['consolidatedFile','consolidatedPreview','consolidatedReport','consolidatedCheck','consolidatedPlanReport','consolidatedReviewed','consolidatedApply','consolidatedStatus']){
  assert.equal((adminSource.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
 }
 assert.match(adminSource,/<button id="consolidatedApply" disabled>/);
-assert.match(adminScript,/\$\('consolidatedApply'\)\.disabled=true/);
+assert.match(adminScript,/\$\('consolidatedApply'\)\.disabled=(?:true|!canApplyConsolidated\(\))/);
+assert.match(adminScript,/api\('groups-history-schema',\{confirm:true,expected:hp.columns\}\)/);
+assert.match(adminScript,/await tasks\[1\]\(\);if\(!confirm\('Confirm the private backup downloaded successfully and install historical Group memberships/);
 console.log('PASS: consolidated admin script syntax, unique controls and disabled application gate');
