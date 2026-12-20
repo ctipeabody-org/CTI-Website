@@ -362,6 +362,29 @@ async function databaseManagement(request,env,respond){
   }
   return respond({ok:true,pending:await pending(),deliveryEnabled:false});
  }
+ if(action==='groups-history-schema'&&['GET','POST'].includes(request.method)){
+  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const columns=async()=>(await db.prepare('PRAGMA table_info(person_group_memberships)').all()).results.map(c=>c.name);
+  const before=await columns();
+  if(!before.length)return respond({error:'Install Groups schema first'},409);
+  if(request.method==='POST'){
+   const b=await request.json();
+   if(b.confirm!==true||JSON.stringify(b.expected)!==JSON.stringify(before))return respond({error:'Confirm current schema plan and verified backup'},409);
+   if(!before.includes('membership_id')){
+    await db.batch([
+     db.prepare("CREATE TABLE person_group_memberships_next (membership_id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES person_groups(group_id), person_id TEXT NOT NULL REFERENCES persons(person_id), position TEXT, notes TEXT, start_date TEXT, end_date TEXT, display_order INTEGER)"),
+     db.prepare("INSERT INTO person_group_memberships_next(membership_id,group_id,person_id,position,notes) SELECT lower(hex(randomblob(16))),group_id,person_id,position,notes FROM person_group_memberships"),
+     db.prepare("DROP TABLE person_group_memberships"),
+     db.prepare("ALTER TABLE person_group_memberships_next RENAME TO person_group_memberships"),
+     db.prepare("CREATE INDEX person_group_memberships_group_idx ON person_group_memberships(group_id,display_order)"),
+     db.prepare("CREATE INDEX person_group_memberships_person_idx ON person_group_memberships(person_id)")
+    ]);
+   }
+  }
+  const current=await columns();
+  return respond({ok:true,columns:current,installed:current.includes('membership_id'),deliveryEnabled:false});
+ }
  if(action==='person-title-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const installed=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='title');
