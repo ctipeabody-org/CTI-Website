@@ -75,15 +75,15 @@ const zoom='/settings/congregation/zoom';
 assert.equal((await request(zoom)).status,401);
 for(const role of ['board','congregant']){
  assert.equal((await request(zoom,undefined,sessions[role])).status,403);
- assert.equal((await request(zoom,{url:'https://zoom.us/j/123'},sessions[role])).status,403);
+ assert.equal((await request(zoom,{url:'https://zoom.us/j/12345678901'},sessions[role])).status,403);
 }
 for(const role of ['rabbi','secretary']){
  assert.equal((await request(zoom,undefined,sessions[role])).status,200);
  assert.equal((await request(zoom,{url:'https://example.invalid/j/123'},sessions[role])).status,400);
- assert.equal((await request(zoom,{url:'https://zoom.us/j/123'},sessions[role])).status,200);
+ assert.equal((await request(zoom,{url:'https://zoom.us/j/12345678901'},sessions[role])).status,200);
 }
 assert.equal((await request('/congregation/zoom',{password:'wrong'})).status,401);
-const zr=await request('/congregation/zoom',{password:'fixture-congregation'});assert.equal(zr.status,200);assert.equal((await zr.json()).url,'https://zoom.us/j/123');
+const zr=await request('/congregation/zoom',{password:'fixture-congregation'});assert.equal(zr.status,200);assert.equal((await zr.json()).url,'https://zoom.us/j/12345678901');
 console.log('PASS five password separation, private Zoom read/write permissions and URL validation');
 
 const master='content/collection-records.json', services='content/services.json';
