@@ -154,3 +154,25 @@ assert.equal((await request(ap,{preview:{...reviewed,ok:false}},token)).status,4
 assert.equal((await request(ap,{preview:reviewed})).status,401);
 assert.equal((await preflight([{...plannedPerson,record:{...plannedPerson.record,person_id:'P99996',birth_month:2,birth_day:30}}])).ok,false);
 console.log('PASS: consolidated application plan detects stale records and remains read-only');
+
+ // Exercise the actual admin execution routine against the isolated worker.
+const adminSource=fs.readFileSync('admin/database-updates.html','utf8');
+const executionSource=adminSource.slice(adminSource.indexOf('async function executeConsolidatedRecords('),adminSource.indexOf("$('consolidatedPreview').onclick="));
+assert.ok(executionSource.startsWith('async function'));
+const execute=new Function('api',executionSource+';return executeConsolidatedRecords;')(async(action,body)=>{
+ const response=await request('/database/contacts/'+action,body,token);
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Request failed');return result;
+});
+const fixturePerson={kind:'person',record:{person_id:'P99995',display_name:'Execution fixture',life_status:'living'}};
+const fixtureGroup={kind:'group',record:{group_id:'execution-group',name:'Execution group'}};
+const fixtureMembership={kind:'membership',record:{membership_id:'execution-link',group_id:'execution-group',person_id:'P99995'}};
+const executionPreview=await preflight([fixtureMembership,fixtureGroup,fixturePerson]);
+assert.equal(executionPreview.ok,true,JSON.stringify(executionPreview.errors));
+const executionResult=await execute(executionPreview,()=>{});
+assert.equal(executionResult.complete,true,JSON.stringify(executionResult.results));
+assert.equal(executionResult.retry.records.length,0);
+assert.equal(sqlite.prepare("SELECT person_id FROM person_group_memberships WHERE membership_id='execution-link'").get().person_id,'P99995');
+const retryPreview=await preflight([fixtureMembership,fixtureGroup,fixturePerson]);
+assert.equal(retryPreview.ok,true,JSON.stringify(retryPreview.errors));
+assert.equal((await execute(retryPreview,()=>{})).complete,true);
+console.log('PASS: actual admin consolidated execution against isolated worker');
