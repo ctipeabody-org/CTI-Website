@@ -212,3 +212,11 @@ assert.match(adminScript,/\$\('consolidatedApply'\)\.disabled=(?:true|!canApplyC
 assert.match(adminScript,/api\('groups-history-schema',\{confirm:true,expected:hp.columns\}\)/);
 assert.match(adminScript,/await tasks\[1\]\(\);if\(!confirm\('Confirm the private backup downloaded successfully and install historical Group memberships/);
 console.log('PASS: consolidated admin script syntax, unique controls and disabled application gate');
+
+const gateSource=adminScript.slice(adminScript.indexOf('function canApplyConsolidated()'),adminScript.indexOf('function consolidatedRender()'));
+const gate=new Function('authorized','busy','consolidatedReport','consolidatedPlan','$',gateSource+';return canApplyConsolidated();');
+for(const authorized of [false,true])for(const busy of [false,true])for(const preview of [false,true])for(const plan of [false,true])for(const reviewed of [false,true]){
+ assert.equal(Boolean(gate(authorized,busy,{ok:preview},{ok:plan},()=>({checked:reviewed}))),authorized&&!busy&&preview&&plan&&reviewed);
+}
+assert.match(adminScript,/consolidatedApply'\)\.onclick=async\(\)=>\{\s*if\(!canApplyConsolidated\(\)\)return/);
+console.log('PASS: all 32 application authorization and review gate combinations');
