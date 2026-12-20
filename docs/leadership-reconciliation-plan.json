@@ -1,0 +1,326 @@
+{
+  "status": "staging-only",
+  "records": [
+    {
+      "leadershipId": "rabbi-phillip-blue",
+      "name": "Rabbi Phillip Blue",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Rabbi",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "jerry-pressman",
+      "name": "Jerry Pressman",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "President",
+      "notes": "2022–present",
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "betty-polonsky",
+      "name": "Betty Polonsky",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Vice President",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "harvey-elefson",
+      "name": "Harvey Elefson",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Treasurer",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "joanne-pressman",
+      "name": "Joanne Pressman",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Secretary",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "fran-arsenaultshaheen",
+      "name": "Fran Arsenault-Shaheen",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member · Ladies Auxiliary President",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "millie-becker",
+      "name": "Millie Becker",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "doris-hershoff",
+      "name": "Doris Hershoff",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "marvin-menovich",
+      "name": "Marvin Menovich",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "david-podradchik",
+      "name": "David Podradchik",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "jay-polonsky",
+      "name": "Jay Polonsky",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "wendy-tirck",
+      "name": "Wendy Tirck",
+      "groups": [
+        "current_leadership"
+      ],
+      "position": "Board Member",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "leon-eskenas",
+      "name": "Leon Eskenas",
+      "groups": [
+        "founder",
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1922–1944",
+      "memorialSourceId": "newsletter-leon-eskenas-cheshvan",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "nissim-eskenazi",
+      "name": "Nissim Eskenazi",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "yahrzeit-nissimeskenazi-iyar-10",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "morris-gibely",
+      "name": "Morris A. Gibely",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "yahrzeit-morrisallengibely-sivan-11",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "robert-hasday",
+      "name": "Robert M. Hasday",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "yahrzeit-robertmhasday-tevet-11",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "joseph-havian",
+      "name": "Joseph Havian",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "yahrzeit-josephhavian-shevat-2",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "david-leon",
+      "name": "David Leon",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "newsletter-david-leon-tishrei",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "joseph-pernitchi",
+      "name": "Joseph Pernitchi",
+      "groups": [
+        "founder"
+      ],
+      "position": null,
+      "notes": null,
+      "memorialSourceId": "yahrzeit-josephpernitchi-shevat-3",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "ralph-bencangey",
+      "name": "Ralph Bencangey",
+      "groups": [
+        "historical_associate"
+      ],
+      "position": "Historical spiritual leader",
+      "notes": null,
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "david-fermon",
+      "name": "David Fermon",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1944–1945",
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "victor-eskenas",
+      "name": "Victor Eskenas",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1945–1947",
+      "memorialSourceId": "yahrzeit-victoreskenas-sivan-16",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "irving-gibely",
+      "name": "Irving Gibely",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1947–1948",
+      "memorialSourceId": "yahrzeit-irvinggibley-iyar-16",
+      "identityReview": "review spelling"
+    },
+    {
+      "leadershipId": "william-benater",
+      "name": "William Benater",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1948–1957",
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    },
+    {
+      "leadershipId": "joseph-gibely",
+      "name": "Joseph Gibeley I",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1955–1972",
+      "memorialSourceId": "yahrzeit-josephgibeleyi-nissan-9",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "joseph-gibely-ii",
+      "name": "Joseph Gibely II",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "1972–2003",
+      "memorialSourceId": "newsletter-joseph-gibely-ii-cheshvan",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "elliot-hershoff",
+      "name": "Elliot Hershoff",
+      "groups": [
+        "past_president"
+      ],
+      "position": null,
+      "notes": "2004–2022",
+      "memorialSourceId": "newsletter-elliot-hershoff-tishrei",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "rabbi-dov-pikelny",
+      "name": "Rabbi Dov B. Pikelny",
+      "groups": [
+        "past_rabbi"
+      ],
+      "position": "Former Rabbi",
+      "notes": "1982–2001",
+      "memorialSourceId": "yahrzeit-rabbidovbpikelny-iyar-16",
+      "identityReview": "candidate"
+    },
+    {
+      "leadershipId": "rabbi-howard-kosovske",
+      "name": "Rabbi Howard Kosovske",
+      "groups": [
+        "past_rabbi",
+        "rabbi_emeritus"
+      ],
+      "position": "Rabbi Emeritus",
+      "notes": "2008–at least 2012",
+      "memorialSourceId": null,
+      "identityReview": "review existing Persons"
+    }
+  ]
+}
