@@ -662,6 +662,32 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='relationship-bulk-import'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),row=b.record,fields=['relationship_id','person_id_1','person_id_2','relationship_type','status'];
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!fields.includes(k))||!['preview','apply'].includes(b.mode)||typeof row.relationship_id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(row.relationship_id)||!['parent','spouse','former_spouse','sibling','guardian','grandparent','other'].includes(row.relationship_type)||row.status!=='confirmed_by_user'||row.person_id_1===row.person_id_2)return respond({error:'Invalid canonical relationship'},400);
+  for(const id of [row.person_id_1,row.person_id_2])if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())return respond({error:'Missing Person reference'},409);
+  const before=await db.prepare('SELECT * FROM relationships WHERE relationship_id=?').bind(row.relationship_id).first();
+  if(before&&fields.slice(1,4).some(k=>before[k]!==row[k]))return respond({error:'Existing relationship cannot be reassigned'},409);
+  const edges=(await db.prepare('SELECT relationship_id,person_id_1,person_id_2,relationship_type,status FROM relationships WHERE relationship_id<>?').bind(row.relationship_id).all()).results;
+  const inverse={child:'parent',grandchild:'grandparent',dependent:'guardian'},symmetric=['spouse','former_spouse','sibling','other'];
+  const graph=new Map();
+  for(const edge of edges){
+   const reverse=Object.hasOwn(inverse,edge.relationship_type),type=reverse?inverse[edge.relationship_type]:edge.relationship_type,a=reverse?edge.person_id_2:edge.person_id_1,c=reverse?edge.person_id_1:edge.person_id_2;
+   if(type===row.relationship_type&&((a===row.person_id_1&&c===row.person_id_2)||(symmetric.includes(type)&&a===row.person_id_2&&c===row.person_id_1)))return respond({error:'Equivalent relationship exists; reuse its ID'},409);
+   if(['parent','grandparent'].includes(type)&&['confirmed','confirmed_by_user'].includes(edge.status)){if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
+  }
+  if(['parent','grandparent'].includes(row.relationship_type)){const pending=[row.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===row.person_id_1)return respond({error:'Circular ancestry'},409);if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}}
+  const expected=JSON.stringify(before),operation=before?(before.status===row.status?'unchanged':'update'):'create';
+  if(b.mode==='preview')return respond({ok:true,expected,operation,record:row});
+  if(b.expected!==expected)return respond({error:'Record changed; preview again'},409);
+  if(operation==='unchanged')return respond({ok:true,operation});
+  const stmt=before?db.prepare('UPDATE relationships SET status=? WHERE '+Object.keys(before).map(k=>'"'+k+'" IS ?').join(' AND ')).bind(row.status,...Object.values(before)):db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(...fields.map(k=>row[k]));
+  const audit=db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT ?,?,?,?,? WHERE changes()=1').bind(row.person_id_1,'relationship-bulk-import',expected,JSON.stringify({...before,...row}),role);
+  const result=await db.batch([stmt,audit]);if(result[0].meta.changes!==1)return respond({error:'Concurrent change; preview again'},409);
+  return respond({ok:true,operation,relationship_id:row.relationship_id});
+ }
  if(action==='memorial-bulk-import'&&request.method==='POST'){
   if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
