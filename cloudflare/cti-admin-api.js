@@ -662,6 +662,27 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='memorial-bulk-import'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),row=b.record;
+  const fields=['link_id','person_id','meldatho_id','relationship_type','review_status'];
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!fields.includes(k))||!['preview','apply'].includes(b.mode)||!fields.slice(0,3).every(k=>typeof row[k]==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(row[k]))||row.relationship_type!=='subject'||row.review_status!=='confirmed_by_user')return respond({error:'Invalid memorial subject record'},400);
+  const person=await db.prepare('SELECT person_id,life_status,membership_status FROM persons WHERE person_id=?').bind(row.person_id).first();
+  if(!person||person.life_status!=='deceased'||person.membership_status==='Current')return respond({error:'Memorial subject must be a deceased non-current Person'},409);
+  const before=await db.prepare('SELECT * FROM memorial_links WHERE link_id=?').bind(row.link_id).first();
+  if(before&&(before.person_id!==row.person_id||before.meldatho_id!==row.meldatho_id||before.relationship_type!==row.relationship_type))return respond({error:'Existing memorial link cannot be reassigned'},409);
+  if(await db.prepare("SELECT link_id FROM memorial_links WHERE meldatho_id=? AND relationship_type='subject' AND link_id<>?").bind(row.meldatho_id,row.link_id).first())return respond({error:'Memorial subject already linked; reuse existing ID'},409);
+  const expected=JSON.stringify(before),operation=before?(before.review_status===row.review_status?'unchanged':'update'):'create';
+  if(b.mode==='preview')return respond({ok:true,expected,operation,record:row});
+  if(b.expected!==expected)return respond({error:'Record changed; preview again'},409);
+  if(operation==='unchanged')return respond({ok:true,operation});
+  const stmt=before?db.prepare('UPDATE memorial_links SET review_status=? WHERE '+Object.keys(before).map(k=>'"'+k+'" IS ?').join(' AND ')).bind(row.review_status,...Object.values(before)):db.prepare('INSERT INTO memorial_links(link_id,person_id,meldatho_id,relationship_type,review_status) VALUES(?,?,?,?,?)').bind(...fields.map(k=>row[k]));
+  const audit=db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT ?,?,?,?,? WHERE changes()=1').bind(row.person_id,'memorial-bulk-import',expected,JSON.stringify({...before,...row}),role);
+  const result=await db.batch([stmt,audit]);
+  if(result[0].meta.changes!==1)return respond({error:'Concurrent change; preview again'},409);
+  return respond({ok:true,operation,link_id:row.link_id});
+ }
  if(action==='group-bulk-import'&&request.method==='POST'){
   if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
