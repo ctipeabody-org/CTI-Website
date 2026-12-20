@@ -346,6 +346,22 @@ async function databaseManagement(request,env,respond){
   }
   return respond({ok:true,version:1,pending:await missing(),applied,deliveryEnabled:false});
  }
+ if(action==='groups-schema'&&['GET','POST'].includes(request.method)){
+  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const definitions={
+   person_groups:"CREATE TABLE IF NOT EXISTS person_groups (group_id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE)",
+   person_group_memberships:"CREATE TABLE IF NOT EXISTS person_group_memberships (group_id TEXT NOT NULL REFERENCES person_groups(group_id), person_id TEXT NOT NULL REFERENCES persons(person_id), position TEXT, notes TEXT, PRIMARY KEY(group_id,person_id))"
+  };
+  const pending=async()=>{const rows=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results;return Object.keys(definitions).filter(k=>!rows.some(x=>x.name===k))};
+  const before=await pending();
+  if(request.method==='POST'){
+   const b=await request.json();
+   if(b.confirm!==true||JSON.stringify(b.expected)!==JSON.stringify(before))return respond({error:'Confirm current schema plan and verified backup'},409);
+   if(before.length)await db.batch(before.map(k=>db.prepare(definitions[k])));
+  }
+  return respond({ok:true,pending:await pending(),deliveryEnabled:false});
+ }
  if(action==='person-title-schema'&&['GET','POST'].includes(request.method)){
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
   const installed=async()=>(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='title');
