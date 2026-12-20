@@ -639,6 +639,27 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='replacement-preview'&&request.method==='POST'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const raw=await request.text();if(raw.length>25000000)return respond({error:'Export too large'},413);
+  const p=JSON.parse(raw);
+  if(p.format!=='cti-database-export-v1'||p.database!==parts[2]||!Array.isArray(p.data)||!p.counts)return respond({error:'Invalid export'},400);
+  const inventory=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()).results.map(x=>x.name).filter(n=>/^[A-Za-z][A-Za-z0-9_]*$/.test(n)&&!n.startsWith('sqlite_'));
+  const names=p.data.map(t=>t.name);
+  if(JSON.stringify([...names].sort())!==JSON.stringify(inventory))return respond({error:'Table inventory differs from production'},409);
+  const tables=[];let total=0;
+  for(const t of p.data){
+   const info=(await db.prepare('PRAGMA table_info("'+t.name+'")').all()).results;
+   const columns=info.map(c=>c.name);
+   if(JSON.stringify(t.columns)!==JSON.stringify(columns)||!Array.isArray(t.rows)||t.rows.length!==p.counts[t.name]||t.rows.some(r=>!Array.isArray(r)||r.length!==columns.length||r.some(v=>v!==null&&typeof v!=='string'&&!(typeof v==='number'&&Number.isFinite(v)))))return respond({error:'Invalid columns or rows: '+t.name},400);
+   const pk=info.filter(c=>c.pk).sort((a,b)=>a.pk-b.pk).map(c=>columns.indexOf(c.name)),keys=new Set();
+   for(const row of t.rows){if(pk.length){const key=JSON.stringify(pk.map(i=>row[i]));if(keys.has(key)||pk.some(i=>row[i]===null))return respond({error:'Duplicate or missing primary key: '+t.name},400);keys.add(key)}}
+   const live=(await db.prepare('SELECT COUNT(*) AS n FROM "'+t.name+'"').first()).n;
+   tables.push({name:t.name,live,uploaded:t.rows.length});total+=t.rows.length;
+  }
+  if(total!==p.totalRows)return respond({error:'Total row count differs'},400);
+  return respond({ok:true,readOnly:true,replacementEnabled:false,total,tables,digest:await dbDigest(p.data),warning:'Preview validates inventory, columns and primary keys only. Foreign-key validation and atomic replacement are not enabled.'});
+ }
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
