@@ -31,7 +31,7 @@ test('service calendar engine loads',()=>{
  const cancelled=build({services:[],overrides:[{id:monthly.id,cancelled:true}]},opts);
  assert.ok(!cancelled.some(s=>s.id===monthly.id));
 });
-test('admin calendar editor uses shared engine',()=>{const s=read('admin/schedule.html');assert.match(s,/CTIServiceCalendar\.build/);assert.match(s,/overrides/);assert.match(s,/Download Newsletter Schedule/);assert.match(s,/CTIAuth\.api\('\/publish'/);assert.match(s,/expectedSha/)});
+test('admin calendar editor uses shared engine',()=>{const s=read('admin/schedule.html');assert.match(s,/CTIServiceCalendar\.build/);assert.match(s,/overrides/);assert.match(s,/saveRow\(s,false,save\)/);assert.match(s,/saveRow\(s,true,del\)/);assert.match(s,/CTIAuth\.api\('\/publish'/);assert.match(s,/expectedSha/)});
 test('Meldados editor uses authenticated API',()=>{const s=read('admin/meldados-editor.js');assert.match(s,/CTIAuth\.api/);assert.match(s,/expectedSha/)});
 test('Friday email preview generates portable absolute links',()=>{
  const src=read('admin/torah-publisher.js');
