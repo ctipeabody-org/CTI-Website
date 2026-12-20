@@ -125,3 +125,20 @@ assert.equal((await relCall({...edge,person_id_2:'P00003'},'preview')).status,40
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM comm_audit WHERE action='relationship-bulk-import'").get().n,1);
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('PASS: relationship import preview, replay, circular ancestry and audit');
+
+const cp='/database/contacts/consolidated-import-preview';
+const pkg=records=>({format:'cti-consolidated-import-v1',records});
+async function preflight(records){const r=await request(cp,pkg(records),token);assert.equal(r.status,200,await r.clone().text());return r.json()}
+const plannedPerson={kind:'person',record:{person_id:'P99998',display_name:'New consolidated fixture',life_status:'living'}};
+const plannedGroup={kind:'group',record:{group_id:'planned-group',name:'Planned group'}};
+const plannedMember={kind:'membership',record:{membership_id:'planned-link',group_id:'planned-group',person_id:'P99998'}};
+const baseline=sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n;
+let c=await preflight([plannedMember,plannedGroup,plannedPerson]);assert.equal(c.ok,true,JSON.stringify(c.errors));assert.equal(c.applyEnabled,false);assert.deepEqual(c.records.map(x=>x.kind),['person','group','membership']);assert.equal(c.summary.person.create,1);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n,baseline);
+assert.equal((await preflight([plannedMember])).ok,false);
+assert.equal((await preflight([plannedPerson,plannedPerson])).ok,false);
+assert.equal((await preflight([{...plannedPerson,record:{...plannedPerson.record,unsupported:'x'}}])).ok,false);
+assert.equal((await preflight([plannedPerson,{kind:'person',record:{...plannedPerson.record,person_id:'P99997'}}])).ok,false);
+assert.equal((await preflight([{kind:'relationship',record:{relationship_id:'planned-cycle',person_id_1:'P00002',person_id_2:'P00001',relationship_type:'parent',status:'confirmed_by_user'}}])).ok,false);
+assert.equal((await request(cp,pkg([plannedPerson]))).status,401);
+console.log('PASS: consolidated read-only preflight, planned dependencies, duplicate and cycle checks');
