@@ -40,9 +40,9 @@ test('Canonical inventory derives weekly book and portion from folder',()=>{
  assert.equal(m.book,1);assert.equal(m.portion,10);assert.equal(m.year,2026);assert.equal(m.artifactType,'ReaderPath');
  assert.equal(D.describe(f,'parasha','1-11 Vayigash'),null);
 });
-test('Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/rabbinical-email.js');assert.match(s,/session.role!=='rabbi'/);assert.match(s,/CTIEmailLayout.render/);assert.match(s,/CTIContentEditor.open/);assert.doesNotMatch(s,/action\s*:\s*['"]send['"]|\/send/);assert.match(s,/sessionStorage/);assert.doesNotMatch(s,/localStorage/)});
+test('Unified Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/email.html');assert.match(read('admin/rabbinical-email.html'),/email\.html\?mode=rabbi/);assert.ok(s.includes("session.role!=='rabbi'"));assert.ok(s.includes("CTIEmailLayout.render"));assert.ok(s.includes("rabbi@ctipeabody.org"));assert.ok(s.includes("readOnly=true"));assert.ok(s.includes("/rabbinical-email-templates"));});
 test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
-test('All Rabbi script DOM IDs exist',()=>{for(const [js,html] of [['admin/torah-publisher.js','admin/torah-studio.html'],['admin/rabbinical-email.js','admin/rabbinical-email.html']]){const h=read(html);for(const m of read(js).matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),js+' missing '+m[1])}});
+test('Active Rabbi script DOM IDs exist',()=>{const h=read('admin/torah-studio.html');for(const m of read('admin/torah-publisher.js').matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),'Torah Studio missing '+m[1]);const email=read('admin/email.html'),framework=read('templates/email/framework.html');for(const id of ['subject','message','reply-to','recipient-mode','send-email','email-framework'])assert.ok(email.includes('id="'+id+'"'),id);for(const id of ['preview-heading','preview-message','preview-extra','preview-closing'])assert.ok(framework.includes('id="'+id+'"'),id)});
 test('Podcast matching prefers exact Apple episode and rejects ambiguous or wrong-year matches',()=>{
  vm.runInNewContext(read('assets/podcast-match.js'),sandbox);
  const P=sandbox.window.CTIPodcast,item={title:'Fixture sermon',year:2027};
