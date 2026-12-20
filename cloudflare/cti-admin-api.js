@@ -723,6 +723,22 @@ async function databaseManagement(request,env,respond){
    }
   }
   for(const {kind,record:row} of records)if(kind==='relationship'&&['parent','grandparent'].includes(row.relationship_type)){const pending=[row.person_id_2],visited=new Set();while(pending.length){const id=pending.pop();if(id===row.person_id_1){errors.push({record:row.relationship_id,error:'Circular ancestry in package'});break}if(visited.has(id))continue;visited.add(id);pending.push(...(graph.get(id)||[]))}}
+  for(const {kind,record:row,index} of records){
+   const spec=specs[kind],old=existing.get(kind+':'+row[spec.id]),after={...old,...row};
+   const fail=error=>errors.push({index,error});
+   if(kind==='person'){
+    if(!old&&!row.display_name)fail('New Person requires display name');
+    for(const k of ['display_name','given_name','family_name','title'])if(after[k]!=null&&(typeof after[k]!=='string'||after[k].length>(k==='display_name'?200:100)))fail('Invalid name field: '+k);
+    for(const [k,min,max] of [['birth_month',1,12],['birth_day',1,31],['birth_year',1800,new Date().getFullYear()]])if(after[k]!=null&&(!Number.isInteger(after[k])||after[k]<min||after[k]>max))fail('Invalid birthday field: '+k);
+    if(after.birth_month&&after.birth_day&&after.birth_day>new Date(Date.UTC(after.birth_year||2000,after.birth_month,0)).getUTCDate())fail('Invalid birthday');
+    if(after.death_date!=null&&(after.life_status!=='deceased'||typeof after.death_date!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(after.death_date)||!Number.isFinite(Date.parse(after.death_date))||new Date(after.death_date).toISOString().slice(0,10)!==after.death_date||after.death_date>new Date().toISOString().slice(0,10)))fail('Invalid death date');
+   }
+   if(kind==='membership'){
+    for(const k of ['position','notes','start_date','end_date'])if(after[k]!=null&&(typeof after[k]!=='string'||after[k].length>1000))fail('Invalid membership field: '+k);
+    if(after.display_order!=null&&!Number.isSafeInteger(after.display_order))fail('Invalid display order');
+   }
+   if(kind==='memorial'&&![after.link_id,after.person_id,after.meldatho_id].every(v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v)))fail('Invalid memorial identifier');
+  }
   records.sort((a,c)=>a.rank-c.rank||a.index-c.index);
   return respond({ok:errors.length===0,format:'cti-consolidated-preview-v1',stage:'dependency-preflight',applyEnabled:false,summary,errors,records});
  }
