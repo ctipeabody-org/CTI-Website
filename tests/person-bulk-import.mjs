@@ -43,3 +43,24 @@ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM comm_audit').get().n,302);
 assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM comm_person_status').get().n,301);
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('PASS: 300 new identities, interruption at 137, full replay without duplicates, audit and foreign keys');
+
+ // Exercise the real Groups migration against populated legacy tables.
+sqlite.exec("CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE); CREATE TABLE person_group_memberships(group_id TEXT NOT NULL REFERENCES person_groups(group_id),person_id TEXT NOT NULL REFERENCES persons(person_id),position TEXT,notes TEXT,PRIMARY KEY(group_id,person_id)); INSERT INTO person_groups VALUES('presidents','Presidents'),('board','Board'); INSERT INTO person_group_memberships VALUES('presidents','P00001','President','Historical note'),('board','P00002','Treasurer',NULL)");
+const gp='/database/contacts/groups-history-schema';
+const legacy=sqlite.prepare('PRAGMA table_info(person_group_memberships)').all().map(c=>c.name);
+assert.equal((await request(gp,{confirm:true,expected:legacy})).status,401);
+assert.equal((await request(gp,{confirm:true,expected:[]},token)).status,409);
+assert.equal((await request(gp,{confirm:false,expected:legacy},token)).status,409);
+const migrated=await request(gp,{confirm:true,expected:legacy},token);
+assert.equal(migrated.status,200,await migrated.clone().text());
+const result=await migrated.json();assert.equal(result.installed,true);
+assert.deepEqual(sqlite.prepare('SELECT group_id,person_id,position,notes FROM person_group_memberships ORDER BY group_id').all().map(x=>({...x})),[{group_id:'board',person_id:'P00002',position:'Treasurer',notes:null},{group_id:'presidents',person_id:'P00001',position:'President',notes:'Historical note'}]);
+const ids=sqlite.prepare('SELECT membership_id FROM person_group_memberships ORDER BY membership_id').all().map(x=>x.membership_id);
+assert.equal(new Set(ids).size,2);
+assert.equal((await request(gp,{confirm:true,expected:result.columns},token)).status,200);
+assert.deepEqual(sqlite.prepare('SELECT membership_id FROM person_group_memberships ORDER BY membership_id').all().map(x=>x.membership_id),ids);
+sqlite.exec("INSERT INTO person_group_memberships(membership_id,group_id,person_id,position,start_date,end_date,display_order) VALUES('term2','presidents','P00001','President','2000','2002',2)");
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM person_group_memberships WHERE group_id='presidents' AND person_id='P00001'").get().n,2);
+assert.throws(()=>sqlite.exec("INSERT INTO person_group_memberships(membership_id,group_id,person_id) VALUES('bad','board','missing')"));
+assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
+console.log('PASS: Groups migration preserves legacy associations, supports repeat terms, rejects stale plans and preserves foreign keys');
