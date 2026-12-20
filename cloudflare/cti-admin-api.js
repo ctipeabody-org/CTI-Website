@@ -669,7 +669,12 @@ async function databaseManagement(request,env,respond){
   const insertKeys=Object.keys(after);
   const statement=before?db.prepare('UPDATE persons SET '+changed.map(k=>k+'=?').join(',')+' WHERE '+guard).bind(...changed.map(k=>patch[k]),...vals):db.prepare('INSERT INTO persons ('+insertKeys.join(',')+') VALUES ('+insertKeys.map(()=>'?').join(',')+')').bind(...insertKeys.map(k=>after[k]));
   const audit=db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT ?,?,?,?,? WHERE changes()=1').bind(id,'person-bulk-import',expected,JSON.stringify(after),role);
-  const result=await db.batch([statement,audit]);
+  const statements=[statement,audit];
+  if(changed.includes('life_status')||!before){
+   statements.push(db.prepare('INSERT INTO comm_person_status(person_id,life_status) SELECT ?,? WHERE changes()=1 AND EXISTS (SELECT 1 FROM persons WHERE person_id=? AND life_status IS ?) ON CONFLICT(person_id) DO UPDATE SET life_status=excluded.life_status,updated_at=CURRENT_TIMESTAMP').bind(id,after.life_status,id,after.life_status));
+   if(after.life_status==='deceased'&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first())statements.push(db.prepare("UPDATE person_directory_preferences SET opted_in=0,consent_at=NULL WHERE changes()=1 AND person_id=? AND EXISTS (SELECT 1 FROM persons WHERE person_id=? AND life_status='deceased')").bind(id,id));
+  }
+  const result=await db.batch(statements);
   if(result[0].meta.changes!==1)return respond({error:'Concurrent change; preview again'},409);
   return respond({ok:true,person_id:id,operation:before?'update':'create'});
  }
