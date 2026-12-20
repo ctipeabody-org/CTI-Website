@@ -26,6 +26,7 @@ $('bulkApply').onclick=async()=>{if(busy||bulkBusy||!bulkPlan.length||bulkPlan.s
  }catch(e){$('bulkStatus').textContent=e.message}finally{busy=false;bulkBusy=false;render();bulkRender()}};
 
 let consolidatedReport=null,consolidatedPlan=null;
+function canApplyConsolidated(){return authorized&&!busy&&consolidatedReport?.ok===true&&consolidatedPlan?.ok===true&&$('consolidatedReviewed').checked;}
 function consolidatedRender(){
  $('consolidatedFile').disabled=!authorized||busy;
  $('consolidatedPreview').disabled=!authorized||busy||!$('consolidatedFile').files.length;
@@ -33,7 +34,7 @@ function consolidatedRender(){
  $('consolidatedCheck').disabled=!authorized||busy||!consolidatedReport?.ok;
  $('consolidatedPlanReport').disabled=!authorized||busy||!consolidatedPlan;
  $('consolidatedReviewed').disabled=!authorized||busy||!consolidatedReport?.ok||!consolidatedPlan?.ok;
- $('consolidatedApply').disabled=true;
+ $('consolidatedApply').disabled=!canApplyConsolidated();
 }
 $('consolidatedFile').onchange=()=>{consolidatedReport=null;consolidatedPlan=null;$('consolidatedReviewed').checked=false;$('consolidatedStatus').textContent='';consolidatedRender()};
 $('consolidatedReport').onclick=()=>{if(consolidatedReport)download('cti-consolidated-preview.json',consolidatedReport)};
@@ -45,10 +46,10 @@ $('consolidatedCheck').onclick=async()=>{
   const plan=await api('consolidated-import-apply-plan',{preview:consolidatedReport});
   if(plan.format!=='cti-consolidated-apply-plan-v1'||plan.readOnly!==true||plan.applyEnabled!==false||!Array.isArray(plan.conflicts))throw Error('Unexpected application plan');
   consolidatedPlan={...plan,generatedAt:new Date().toISOString()};
-  $('consolidatedStatus').textContent=plan.ok?'Reviewed records remain unchanged. Application is disabled pending final verification.':'Preview is stale. Generate a fresh preview.\\n'+plan.conflicts.map(x=>JSON.stringify(x)).join('\\n');
+  $('consolidatedStatus').textContent=plan.ok?'Reviewed records remain unchanged. Confirm technical approval before applying.':'Preview is stale. Generate a fresh preview.\\n'+plan.conflicts.map(x=>JSON.stringify(x)).join('\\n');
  }catch(e){$('consolidatedStatus').textContent=e.message}finally{busy=false;render()}
 };
-// Application orchestration remains disabled until integration tests pass.
+// Application orchestration revalidates the approved preview before writing.
 async function applyReviewedConsolidated(report,onProgress){
  if(!authorized||!report?.ok||report.errors.length)throw Error('Successful reviewed preview required');
  const fresh=await api('consolidated-import-preview',{format:'cti-consolidated-import-v1',records:report.records.map(({kind,record})=>({kind,record}))});
@@ -64,7 +65,7 @@ async function applyReviewedConsolidated(report,onProgress){
  download('cti-consolidated-import-result.json',result);
  return result;
 }
-// Shared execution routine; intentionally not connected to Apply until verification.
+// Shared execution routine; stops at the first failed record.
 async function executeConsolidatedRecords(report,onProgress){
  const results=[];
  for(const item of report.records){
@@ -99,6 +100,17 @@ $('consolidatedPreview').onclick=async()=>{
   consolidatedReport={...report,generatedAt:new Date().toISOString(),packageName:file.name};
   $('consolidatedStatus').textContent=(report.ok?'Dependency preflight passed. Further validation required.':'Conflicts detected. Do not apply.')+'\\n'+Object.entries(report.summary).map(([kind,c])=>kind+': '+c.create+' new, '+c.update+' updated, '+c.unchanged+' unchanged').join('\\n')+'\\nConflicts: '+report.errors.length+'\\n'+report.errors.slice(0,20).map(x=>JSON.stringify(x)).join('\\n')+'\\nDownload the private report for review.';
  }catch(e){$('consolidatedStatus').textContent=e.message}finally{busy=false;render()}
+};
+$('consolidatedReviewed').onchange=consolidatedRender;
+$('consolidatedApply').onclick=async()=>{
+ if(!canApplyConsolidated())return;
+ if(!confirm('Apply the technically reviewed package? Writes are sequential; an interruption may leave completed records applied.'))return;
+ const report=consolidatedReport;
+ busy=true;$('consolidatedReviewed').checked=false;consolidatedPlan=null;render();
+ try{
+  const result=await applyReviewedConsolidated(report,(done,total)=>{$('consolidatedStatus').textContent='Applying '+done+' of '+total+' records…'});
+  $('consolidatedStatus').textContent=result.verified?'Import completed and integrity checks passed. Download a fresh backup for final review.':'Import incomplete or integrity not verified. Review the downloaded result before retrying.';
+ }catch(e){$('consolidatedStatus').textContent=e.message}finally{consolidatedReport=null;busy=false;render()}
 };
 for(let i=0;i<4;i++)$('step'+i).onclick=async()=>{if(busy||step!==i||!authorized)return;busy=true;render();$('state'+i).textContent='Working…';try{await tasks[i]();$('state'+i).textContent='✓ Complete — download initiated';step++;$('message').textContent=step===4?'Maintenance complete.':'Continue to step '+(step+1)}catch(e){$('state'+i).textContent='Not complete: '+e.message}finally{busy=false;render()}};
 $('reset').onclick=()=>{step=0;for(let i=0;i<4;i++)$('state'+i).textContent='Waiting';$('message').textContent='New maintenance session';render()};
