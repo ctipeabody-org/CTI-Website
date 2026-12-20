@@ -176,3 +176,28 @@ const retryPreview=await preflight([fixtureMembership,fixtureGroup,fixturePerson
 assert.equal(retryPreview.ok,true,JSON.stringify(retryPreview.errors));
 assert.equal((await execute(retryPreview,()=>{})).complete,true);
 console.log('PASS: actual admin consolidated execution against isolated worker');
+
+const orchestrationSource=adminSource.slice(adminSource.indexOf('async function applyReviewedConsolidated('),adminSource.indexOf("$('consolidatedPreview').onclick="));
+const events=[];
+const orchestration=new Function('authorized','api','tasks','confirm','download',orchestrationSource+';return applyReviewedConsolidated;');
+const fakeApi=async(action,body)=>{
+ events.push(action);
+ if(action==='consolidated-import-preview')return executionPreview;
+ if(action==='consolidated-import-apply-plan')return {ok:true,readOnly:true};
+ if(action==='integrity-diagnostics')return {ok:true,foreignKeyViolationCount:0,integrity:[{quick_check:'ok'}],missingOriginalTables:[]};
+ if(action==='group-bulk-import')throw Error('Simulated interrupted write');
+ return {ok:true,operation:'create'};
+};
+const backup=async()=>events.push('backup');
+const applyFixture=orchestration(true,fakeApi,[null,backup],()=>true,(name,data)=>events.push('report'));
+const interrupted=await applyFixture(executionPreview,()=>{});
+assert.equal(interrupted.complete,false);assert.equal(interrupted.verified,false);
+assert.deepEqual(interrupted.retry.records.map(x=>x.kind),['group','membership']);
+assert.deepEqual(events,['consolidated-import-preview','backup','consolidated-import-apply-plan','person-bulk-import','group-bulk-import','integrity-diagnostics','report']);
+events.length=0;
+await assert.rejects(()=>orchestration(true,fakeApi,[null,backup],()=>false,()=>{})(executionPreview,()=>{}),/cancelled/);
+assert.deepEqual(events,['consolidated-import-preview','backup']);
+events.length=0;
+await assert.rejects(()=>orchestration(true,fakeApi,[null,async()=>{throw Error('Backup failed')}],()=>true,()=>{})(executionPreview,()=>{}),/Backup failed/);
+assert.deepEqual(events,['consolidated-import-preview']);
+console.log('PASS: backup gate, cancellation and interrupted execution recovery report');
