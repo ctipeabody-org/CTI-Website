@@ -662,6 +662,24 @@ async function databaseManagement(request,env,respond){
   const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id),db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)]);
   return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:results[2].results});
  }
+ if(action==='consolidated-import-apply-plan'&&request.method==='POST'){
+  if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const b=await request.json(),p=b.preview;
+  if(!p||p.format!=='cti-consolidated-preview-v1'||p.ok!==true||!Array.isArray(p.errors)||p.errors.length||!Array.isArray(p.records)||!p.records.length||p.records.length>3000)return respond({error:'Successful reviewed preview required'},400);
+  const specs={person:{table:'persons',id:'person_id',rank:0},group:{table:'person_groups',id:'group_id',rank:1},membership:{table:'person_group_memberships',id:'membership_id',rank:2},relationship:{table:'relationships',id:'relationship_id',rank:3},memorial:{table:'memorial_links',id:'link_id',rank:4}};
+  const conflicts=[],steps=[],seen=new Set();
+  for(const item of p.records){
+   const spec=item&&Object.hasOwn(specs,item.kind)?specs[item.kind]:null,row=item?.record;
+   if(!spec||!row||typeof row[spec.id]!=='string'||typeof item.expected!=='string'||!['create','update','unchanged'].includes(item.operation))return respond({error:'Invalid reviewed record'},400);
+   const id=row[spec.id],key=item.kind+':'+id;if(seen.has(key))return respond({error:'Duplicate reviewed record'},400);seen.add(key);
+   const live=await db.prepare('SELECT * FROM '+spec.table+' WHERE '+spec.id+'=?').bind(id).first();
+   if(JSON.stringify(live)!==item.expected)conflicts.push({kind:item.kind,id,error:'Record changed since preview'});
+   steps.push({kind:item.kind,id,rank:spec.rank,operation:item.operation});
+  }
+  steps.sort((a,c)=>a.rank-c.rank);
+  return respond({ok:conflicts.length===0,format:'cti-consolidated-apply-plan-v1',readOnly:true,applyEnabled:false,conflicts,steps,warning:'Stale-record check only; no records written. Full validation and backup required before application.'});
+ }
  if(action==='consolidated-import-preview'&&request.method==='POST'){
   if(role!=='rabbi'||parts[2]!=='contacts')return respond({error:'Rabbi contacts access required'},403);
   if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
