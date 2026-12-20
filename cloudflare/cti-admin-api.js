@@ -675,6 +675,8 @@ async function databaseManagement(request,env,respond){
    const key=item.kind+':'+row[spec.id];if(seen.has(key)){errors.push({index,error:'Duplicate package identity'});continue}seen.add(key);
    planned.set(key,row);records.push({index,kind:item.kind,record:row,rank:spec.rank});
   }
+  const allowed={person:['person_id','display_name','given_name','family_name','title','membership_status','birth_month','birth_day','birth_year','life_status','death_date'],group:['group_id','name'],membership:['membership_id','group_id','person_id','position','notes','start_date','end_date','display_order'],relationship:['relationship_id','person_id_1','person_id_2','relationship_type','status'],memorial:['link_id','person_id','meldatho_id','relationship_type','review_status']};
+  for(const {kind,record,index} of records)if(Object.keys(record).some(k=>!allowed[kind].includes(k))||Object.values(record).some(v=>v!==null&&typeof v!=='string'&&!(typeof v==='number'&&Number.isFinite(v))))errors.push({index,error:'Unsupported field or value'});
   const existing=new Map();
   for(const [kind,spec] of Object.entries(specs)){
    const cols=(await db.prepare('PRAGMA table_info('+spec.table+')').all()).results.map(c=>c.name);
@@ -693,6 +695,34 @@ async function databaseManagement(request,env,respond){
    summary[kind]??={create:0,update:0,unchanged:0};summary[kind][operation]++;
    Object.assign(item,{operation,expected:JSON.stringify(old),changes});
   }
+  const aliases=new Set((await db.prepare('SELECT retired_person_id FROM person_identity_aliases').all()).results.map(x=>x.retired_person_id));
+  const all=new Map(existing);for(const [key,row] of planned)all.set(key,{...existing.get(key),...row});
+  const names=new Map(),groupNames=new Map(),links=new Map(),relations=new Map(),memberships=new Map(),graph=new Map();
+  const normalize=v=>typeof v==='string'?v.trim().toLowerCase():'';
+  const unique=(map,key,id)=>{if(map.has(key)&&map.get(key)!==id&&(planned.has(id)||planned.has(map.get(key))))errors.push({record:id,error:'Conflicting identity: '+map.get(key)});else if(!map.has(key))map.set(key,id)};
+  for(const [key,row] of all){
+   const kind=key.split(':')[0],old=existing.get(key),changed=planned.has(key);
+   if(kind==='person'){
+    if(changed&&(!/^P[0-9]{1,5}$/.test(row.person_id)||!normalize(row.display_name)||aliases.has(row.person_id)||![null,undefined,'Current','Former','Future'].includes(row.membership_status)||!['living','deceased','unknown',undefined].includes(row.life_status)))errors.push({record:key,error:'Invalid Person identity or classification'});
+    if(!old&&changed)unique(names,normalize(row.display_name),key);else if(old)unique(names,normalize(row.display_name),key);
+   }
+   if(kind==='group'){if(changed&&(!normalize(row.name)||row.name.length>150))errors.push({record:key,error:'Invalid group name'});unique(groupNames,normalize(row.name),key)}
+   if(kind==='membership'){
+    if(changed&&old&&(old.group_id!==row.group_id||old.person_id!==row.person_id))errors.push({record:key,error:'Membership reassignment forbidden'});
+    unique(memberships,JSON.stringify([row.group_id,row.person_id,row.position??null,row.start_date??null,row.end_date??null]),key);
+   }
+   if(kind==='memorial'){
+    if(changed&&(row.relationship_type!=='subject'||row.review_status!=='confirmed_by_user'||!row.meldatho_id||old&&['person_id','meldatho_id','relationship_type'].some(k=>old[k]!==row[k])))errors.push({record:key,error:'Invalid memorial subject or reassignment'});
+    if(row.relationship_type==='subject')unique(links,row.meldatho_id,key);
+   }
+   if(kind==='relationship'){
+    if(changed&&(!['parent','grandparent','guardian','spouse','former_spouse','sibling','other'].includes(row.relationship_type)||row.status!=='confirmed_by_user'||old&&['person_id_1','person_id_2','relationship_type'].some(k=>old[k]!==row[k])))errors.push({record:key,error:'Invalid relationship or reassignment'});
+    const inverse={child:'parent',grandchild:'grandparent',dependent:'guardian'},reverse=Object.hasOwn(inverse,row.relationship_type),type=reverse?inverse[row.relationship_type]:row.relationship_type,a=reverse?row.person_id_2:row.person_id_1,c=reverse?row.person_id_1:row.person_id_2;
+    const pair=['spouse','former_spouse','sibling','other'].includes(type)?[a,c].sort():[a,c];unique(relations,JSON.stringify([type,...pair]),key);
+    if(['parent','grandparent'].includes(type)&&['confirmed','confirmed_by_user'].includes(row.status)){if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
+   }
+  }
+  for(const {kind,record:row} of records)if(kind==='relationship'&&['parent','grandparent'].includes(row.relationship_type)){const pending=[row.person_id_2],visited=new Set();while(pending.length){const id=pending.pop();if(id===row.person_id_1){errors.push({record:row.relationship_id,error:'Circular ancestry in package'});break}if(visited.has(id))continue;visited.add(id);pending.push(...(graph.get(id)||[]))}}
   records.sort((a,c)=>a.rank-c.rank||a.index-c.index);
   return respond({ok:errors.length===0,format:'cti-consolidated-preview-v1',stage:'dependency-preflight',applyEnabled:false,summary,errors,records});
  }
