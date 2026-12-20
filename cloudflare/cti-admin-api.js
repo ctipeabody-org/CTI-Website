@@ -658,7 +658,35 @@ async function databaseManagement(request,env,respond){
    tables.push({name:t.name,live,uploaded:t.rows.length});total+=t.rows.length;
   }
   if(total!==p.totalRows)return respond({error:'Total row count differs'},400);
-  return respond({ok:true,readOnly:true,replacementEnabled:false,total,tables,digest:await dbDigest(p.data),warning:'Preview validates inventory, columns and primary keys only. Foreign-key validation and atomic replacement are not enabled.'});
+  // Validate references against the uploaded dataset, never against live rows.
+  // SQLite affinity and collation can make differently represented values equal;
+  // this conservative preview requires exact exported key representations.
+  const uploaded=new Map(p.data.map(t=>[t.name,t]));
+  let foreignKeysChecked=0;
+  for(const t of p.data){
+   const refs=(await db.prepare('PRAGMA foreign_key_list("'+t.name+'")').all()).results;
+   const groups=new Map();
+   for(const f of refs){if(!groups.has(f.id))groups.set(f.id,[]);groups.get(f.id).push(f)}
+   for(const group of groups.values()){
+    group.sort((a,b)=>a.seq-b.seq);
+    const parent=uploaded.get(group[0].table);
+    if(!parent)return respond({error:'Missing referenced table: '+group[0].table},400);
+    const parentInfo=(await db.prepare('PRAGMA table_info("'+parent.name+'")').all()).results;
+    const primary=parentInfo.filter(c=>c.pk).sort((a,b)=>a.pk-b.pk).map(c=>c.name);
+    const from=group.map(f=>t.columns.indexOf(f.from));
+    const to=group.map((f,i)=>parent.columns.indexOf(f.to||primary[i]));
+    if([...from,...to].some(i=>i<0))return respond({error:'Unresolved foreign key: '+t.name},400);
+    const keys=new Set(parent.rows.map(row=>JSON.stringify(to.map(i=>row[i]))));
+    for(const row of t.rows){
+     const values=from.map(i=>row[i]);
+     if(values.some(v=>v===null))continue;
+     foreignKeysChecked++;
+     if(!keys.has(JSON.stringify(values)))return respond({error:'Unmatched foreign key: '+t.name+' -> '+parent.name},400);
+    }
+   }
+  }
+
+  return respond({ok:true,readOnly:true,replacementEnabled:false,total,tables,digest:await dbDigest(p.data),foreignKeysChecked,warning:'Preview validates inventory, columns, primary keys and exact foreign-key representations. Atomic replacement is not enabled.'});
  }
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
