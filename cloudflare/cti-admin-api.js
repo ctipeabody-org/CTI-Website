@@ -642,7 +642,7 @@ async function databaseManagement(request,env,respond){
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
-  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>['comm_person_status','comm_preferences','comm_delivery_history','comm_audit','person_associations','email_verification','person_groups','person_group_memberships'].includes(n));const exportTables=[...config.tables,...extras];
+  const extras=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name).filter(n=>!config.tables.includes(n)&&/^[A-Za-z][A-Za-z0-9_]*$/.test(n)&&!n.startsWith('sqlite_'));const exportTables=[...config.tables,...extras];
   if(!table){const manifest=JSON.parse(s.manifest);const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('table','index','trigger','view') ORDER BY type,name").all()).results.filter(x=>!x.name.startsWith('_cf_')&&!x.name.startsWith('sqlite_'));return respond({ok:true,format:'cti-database-export-v1',database:parts[2],packageId:s.package_id,tables:[...manifest.tables,...extras.map(name=>({name}))],counts:Object.fromEntries(await Promise.all(exportTables.map(async name=>[name,(await db.prepare('SELECT COUNT(*) AS n FROM "'+name+'"').first()).n]))),schema,importState:{completedAt:s.completed_at,total:s.total}})}
   if(!exportTables.includes(table))return respond({error:'Unknown table'},400);
   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
