@@ -142,3 +142,15 @@ assert.equal((await preflight([plannedPerson,{kind:'person',record:{...plannedPe
 assert.equal((await preflight([{kind:'relationship',record:{relationship_id:'planned-cycle',person_id_1:'P00002',person_id_2:'P00001',relationship_type:'parent',status:'confirmed_by_user'}}])).ok,false);
 assert.equal((await request(cp,pkg([plannedPerson]))).status,401);
 console.log('PASS: consolidated read-only preflight, planned dependencies, duplicate and cycle checks');
+
+const ap='/database/contacts/consolidated-import-apply-plan';
+const reviewed=await preflight([plannedMember,plannedGroup,plannedPerson]);
+let planResponse=await request(ap,{preview:reviewed},token);assert.equal(planResponse.status,200,await planResponse.clone().text());
+let plan=await planResponse.json();assert.equal(plan.ok,true);assert.equal(plan.readOnly,true);assert.equal(plan.applyEnabled,false);assert.deepEqual(plan.steps.map(x=>x.kind),['person','group','membership']);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM persons').get().n,baseline);
+sqlite.prepare("INSERT INTO persons(person_id,display_name,life_status) VALUES(?,?,?)").run('P99998','Concurrent fixture','living');
+planResponse=await request(ap,{preview:reviewed},token);plan=await planResponse.json();assert.equal(plan.ok,false);assert.equal(plan.conflicts[0].id,'P99998');
+assert.equal((await request(ap,{preview:{...reviewed,ok:false}},token)).status,400);
+assert.equal((await request(ap,{preview:reviewed})).status,401);
+assert.equal((await preflight([{...plannedPerson,record:{...plannedPerson.record,person_id:'P99996',birth_month:2,birth_day:30}}])).ok,false);
+console.log('PASS: consolidated application plan detects stale records and remains read-only');
