@@ -64,3 +64,25 @@ assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM person_group_memberships WHE
 assert.throws(()=>sqlite.exec("INSERT INTO person_group_memberships(membership_id,group_id,person_id) VALUES('bad','board','missing')"));
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('PASS: Groups migration preserves legacy associations, supports repeat terms, rejects stale plans and preserves foreign keys');
+
+const groupPath='/database/contacts/group-bulk-import';
+async function groupCall(kind,record,mode,expected){const r=await request(groupPath,{kind,record,mode,expected},token);return {status:r.status,...await r.json()}}
+const newGroup={group_id:'newsletter',name:'Newsletter'};
+let g=await groupCall('group',newGroup,'preview');assert.equal(g.status,200,JSON.stringify(g));assert.equal(g.operation,'create');
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM person_groups WHERE group_id='newsletter'").get().n,0);
+assert.equal((await groupCall('group',newGroup,'apply','stale')).status,409);
+assert.equal((await groupCall('group',newGroup,'apply',g.expected)).status,200);
+g=await groupCall('group',newGroup,'preview');assert.equal(g.operation,'unchanged');
+assert.equal((await groupCall('group',newGroup,'apply',g.expected)).status,200);
+assert.equal((await groupCall('group',{group_id:'duplicate',name:'newsletter'},'preview')).status,409);
+const link={membership_id:'newsletter-P00002',group_id:'newsletter',person_id:'P00002'};
+assert.equal((await groupCall('membership',{...link,person_id:'missing'},'preview')).status,409);
+g=await groupCall('membership',link,'preview');assert.equal(g.status,200,JSON.stringify(g));
+assert.equal((await groupCall('membership',link,'apply',g.expected)).status,200);
+g=await groupCall('membership',link,'preview');assert.equal(g.operation,'unchanged');
+assert.equal((await groupCall('membership',link,'apply',g.expected)).status,200);
+assert.equal((await groupCall('membership',{...link,membership_id:'duplicate'},'preview')).status,409);
+assert.equal((await groupCall('membership',{...link,person_id:'P00003'},'preview')).status,409);
+assert.equal((await request(groupPath,{kind:'group',record:newGroup,mode:'preview'})).status,401);
+assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
+console.log('PASS: Group import preview, stale guard, replay, duplicate and reference validation');
