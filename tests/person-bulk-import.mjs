@@ -86,3 +86,23 @@ assert.equal((await groupCall('membership',{...link,person_id:'P00003'},'preview
 assert.equal((await request(groupPath,{kind:'group',record:newGroup,mode:'preview'})).status,401);
 assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
 console.log('PASS: Group import preview, stale guard, replay, duplicate and reference validation');
+
+sqlite.exec("CREATE TABLE memorial_links(link_id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons(person_id),meldatho_id TEXT NOT NULL,relationship_type TEXT,review_status TEXT NOT NULL DEFAULT 'proposed',source_fact_id TEXT)");
+const mp='/database/contacts/memorial-bulk-import';
+async function memorialCall(record,mode,expected){const r=await request(mp,{record,mode,expected},token);return {status:r.status,...await r.json()}}
+const memorial={link_id:'ML-test',person_id:'P00001',meldatho_id:'M-test',relationship_type:'subject',review_status:'confirmed_by_user'};
+assert.equal((await request(mp,{record:memorial,mode:'preview'})).status,401);
+assert.equal((await memorialCall({...memorial,person_id:'P00002'},'preview')).status,409);
+assert.equal((await memorialCall({...memorial,person_id:'P99999'},'preview')).status,409);
+let m=await memorialCall(memorial,'preview');assert.equal(m.status,200,JSON.stringify(m));assert.equal(m.operation,'create');
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM memorial_links').get().n,0);
+assert.equal((await memorialCall(memorial,'apply','stale')).status,409);
+assert.equal((await memorialCall(memorial,'apply',m.expected)).status,200);
+m=await memorialCall(memorial,'preview');assert.equal(m.operation,'unchanged');
+assert.equal((await memorialCall(memorial,'apply',m.expected)).status,200);
+assert.equal((await memorialCall({...memorial,link_id:'ML-duplicate'},'preview')).status,409);
+assert.equal((await memorialCall({...memorial,meldatho_id:'M-other'},'preview')).status,409);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM memorial_links').get().n,1);
+assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM comm_audit WHERE action='memorial-bulk-import'").get().n,1);
+assert.equal(sqlite.prepare('PRAGMA foreign_key_check').all().length,0);
+console.log('PASS: memorial subject preview, deceased eligibility, replay, audit and foreign keys');
