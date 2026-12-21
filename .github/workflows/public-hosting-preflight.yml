@@ -1,0 +1,38 @@
+name: Public hosting preflight
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/public-hosting-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error
+          base='https://api.cloudflare.com/client/v4'
+          account=os.environ['CLOUDFLARE_ACCOUNT_ID']
+          def get(path):
+              try:
+                  req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN']})
+                  with urllib.request.urlopen(req) as r: return json.load(r).get('result')
+              except urllib.error.HTTPError as e:
+                  print(path.split('/')[-1], 'HTTP',e.code)
+                  return None
+          projects=get('/accounts/'+account+'/pages/projects')
+          if projects is not None:
+              print('Pages projects:',[{k:p.get(k) for k in ('name','subdomain','domains','production_branch')} for p in projects])
+          zones=get('/zones?name=ctipeabody.org')
+          if zones:
+              for z in zones:
+                  records=get('/zones/'+z['id']+'/dns_records?per_page=100')
+                  if records is not None: print('Web DNS:',[{k:r.get(k) for k in ('name','type','content','proxied')} for r in records if r['name'] in ('ctipeabody.org','www.ctipeabody.org')])
+          PY
+          for host in https://ctipeabody.org/ https://www.ctipeabody.org/ https://ctipeabody-org.github.io/CTI-Website/; do
+            curl -LsS --max-time 20 -o /dev/null -w '%{http_code} %{url_effective}\n' "$host" || true
+          done
