@@ -1,0 +1,58 @@
+name: CTI V2 canonical assets staging
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-assets-stage.yml'
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-assets
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare canonical assets
+        run: |
+          python -m pip install Pillow
+          python scripts/operational-v2-archive-plan.py > /tmp/cti-plan.json
+          python scripts/operational-v2-canonical-assets.py /tmp/cti-plan.json /tmp/cti-canonical
+          python - <<'PY'
+          import pathlib,json,hashlib
+          from PIL import Image
+          root=pathlib.Path('/tmp/cti-canonical')
+          d=json.loads((root/'asset-mapping.json').read_text())
+          for e in d['files']:
+              p=root/e['path']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==e['sha256']
+              if e.get('generated'):
+                  with Image.open(p) as im: assert im.size==(800,600)
+          print('Staged hashes and generated thumbnail dimensions verified')
+          PY
+      - name: Publish isolated staging branch
+        run: |
+          git config user.name "CTI migration workflow"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin operational-v2-assets >/dev/null 2>&1; then
+            echo "Staging branch already exists; refusing overwrite"
+            exit 1
+          fi
+          git switch -c operational-v2-assets
+          python - <<'PY'
+          import pathlib,shutil,json
+          root=pathlib.Path('/tmp/cti-canonical')
+          d=json.loads((root/'asset-mapping.json').read_text())
+          for e in d['files']:
+              p=pathlib.Path(e['path'])
+              if p.exists() and p.read_bytes()!=(root/p).read_bytes(): raise RuntimeError('Existing destination collision')
+              p.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(root/p,p)
+          dest=pathlib.Path('content/migration/v2-asset-mapping.json')
+          dest.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copy2(root/'asset-mapping.json',dest)
+          PY
+          git add assets/originals assets/enhanced assets/thumbnails content/migration/v2-asset-mapping.json
+          git commit -m "Stage canonical historical assets without removing legacy files"
+          git push origin HEAD:refs/heads/operational-v2-assets
