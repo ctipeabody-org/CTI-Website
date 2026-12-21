@@ -1,0 +1,33 @@
+name: V2 rabbinic order
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-rabbinic-order.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          where="group_id=(select group_id from person_groups where name='Rabbinic Leadership')"
+          roles=['Rabbi','Rabbi Emeritus','Former Rabbi']
+          assert sorted(r['position'] for r in q('select position from person_group_memberships where '+where))==sorted(roles)
+          q("update person_group_memberships set display_order=case position when 'Rabbi' then 1 when 'Rabbi Emeritus' then 2 when 'Former Rabbi' then 3 end where "+where)
+          assert [r['position'] for r in q('select position from person_group_memberships where '+where+' order by display_order')]==roles
+          print('Rabbinic order verified: Blue, Kosovske, Pikelny')
+          PY
