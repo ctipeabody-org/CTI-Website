@@ -63,10 +63,27 @@ jobs:
           names=ordered(c)
           dump=[c.execute("select sql from sqlite_master where type='table' and name=?",(n,)).fetchone()[0]+';' for n in names]
           for n in names:
+              cols=c.execute('pragma table_info('+q(n)+')').fetchall()
+              pk=sorted((x[5],i) for i,x in enumerate(cols) if x[5])
               prefix='INSERT INTO '+q(n)+' VALUES('
               for row in c.execute('select * from '+q(n)):
                   vals=[c.execute('select quote(?)',(v,)).fetchone()[0] for v in row]
+                  stmt=prefix+','.join(vals)+');'
+                  if len(stmt.encode())<80000:
+                      dump.append(stmt); continue
+                  assert pk, 'Oversized row without primary key'
+                  where=' AND '.join(q(cols[i][1])+' IS '+vals[i] for _,i in pk)
+                  large=[i for i,v in enumerate(vals) if len(v.encode())>20000]
+                  assert large and not any(i in large for _,i in pk)
+                  for i in large:
+                      assert isinstance(row[i],str), 'Oversized non-text value'
+                      vals[i]="''"
                   dump.append(prefix+','.join(vals)+');')
+                  for i in large:
+                      col=q(cols[i][1])
+                      for j in range(0,len(row[i]),8000):
+                          chunk=c.execute('select quote(?)',(row[i][j:j+8000],)).fetchone()[0]
+                          dump.append('UPDATE '+q(n)+' SET '+col+'='+col+'||'+chunk+' WHERE '+where+';')
           for typ in ('index','view','trigger'):
               dump.extend(sql+';' for (sql,) in c.execute("select sql from sqlite_master where type=? and sql is not null",(typ,)))
           sql='PRAGMA defer_foreign_keys=ON;\n'+'\n'.join(drops+dump)+'\n'
@@ -76,6 +93,8 @@ jobs:
           tables=[n for (n,) in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'")]
           counts={n:c.execute('select count(*) from '+q(n)).fetchone()[0] for n in tables}
           assert all(old.execute('select count(*) from '+q(n)).fetchone()[0]==v for n,v in counts.items())
+          for n in tables:
+              assert sorted(map(repr,old.execute('select * from '+q(n))))==sorted(map(repr,c.execute('select * from '+q(n)))), 'Rehearsal data mismatch'
           # Use bounded API batches, retaining a recovery bookmark for the entire operation.
           statements=drops+dump
           print('Maximum statement bytes:',max(len(x.encode()) for x in statements))
