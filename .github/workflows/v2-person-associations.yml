@@ -1,0 +1,52 @@
+name: Reconcile V2 historical Person associations
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-associations.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage documented identities and match unique candidates
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          people=q('SELECT person_id,given_name,family_name,display_name FROM persons')
+          def norm(s): return re.sub(r'[^a-z0-9]','',str(s or '').lower())
+          entries={
+            'ITM001001':['Joanne Pressman','Sophie Pernitchi'],
+            'ITM026002':['Elliot Hershoff','Doris Hershoff','Joanne Pressman'],
+            'ITM027002':['Jay Polonsky','Betty Polonsky','Joanne Pressman','Jerry Pressman','Doris Hershoff','Elliot Hershoff'],
+            'ITM038001':['Rose Harsfield','Joanne Pressman','Dov B Pikelny','Barbara D Pikelny'],
+            'ITM039001':['Robert Hasday','Fannie Havian'],
+            'ITM041002':['Michael Ragozin','Phillip Blue'],
+            'ITM041003':['Janet Kramer Kosovske','Michael Ragozin'],
+            'ITM041004':['Mark Messenger','Jerry Pressman','Joanne Pressman','Michael Ragozin','Marc Winer','Howard Abrams'],
+            'ITM041005':['Harvey Elefson','Diane Elefson','Leslie Emack'],
+            'ITM044001':['Elliot Hershoff'],
+            'ITM044002':['Elliot Hershoff']}
+          for item,names in entries.items():
+              for order,name in enumerate(names):
+                  matches=[p['person_id'] for p in people if norm(name) in (norm(p['display_name']),norm((p['given_name'] or '')+' '+(p['family_name'] or '')))]
+                  rid=item+'-NAME-'+str(order+1)
+                  # Exact name candidates are not sufficient to confirm identity.
+                  q('INSERT OR IGNORE INTO rebuild_identity_review(review_id,item_id,name_as_printed,role,source_reference,status,notes) VALUES(?,?,?,?,?,?,?)',[rid,item,name,'subject','Approved historical caption or association','candidate' if len(matches)==1 else 'pending',json.dumps({'candidatePersonIds':matches})])
+          assert not q('PRAGMA foreign_key_check')
+          assert len(people)==q('SELECT COUNT(*) n FROM persons')[0]['n']
+          print('Historical identity review counts:',q('SELECT status,COUNT(*) n FROM rebuild_identity_review GROUP BY status'))
+          PY
