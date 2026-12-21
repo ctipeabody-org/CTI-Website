@@ -1,0 +1,68 @@
+name: CTI V2 database integrity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-integrity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+      - name: Verify fingerprints and update isolated database
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,hashlib
+          from PIL import Image,ImageOps
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=None):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params or []}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          cols={x['name'] for x in q('PRAGMA table_info(item_files)')}
+          for name,definition in [('sha256','TEXT CHECK(sha256 IS NULL OR (length(sha256)=64 AND sha256 NOT GLOB ''*[^0-9a-f]*''))'),('size_bytes','INTEGER CHECK(size_bytes IS NULL OR size_bytes>=0)'),('perceptual_hash','TEXT')]:
+              if name not in cols:
+                  if name=='sha256': definition="TEXT CHECK(sha256 IS NULL OR (length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'))"
+                  q('ALTER TABLE item_files ADD COLUMN '+name+' '+definition)
+          q('CREATE INDEX IF NOT EXISTS idx_item_files_sha256 ON item_files(sha256)')
+          q('CREATE INDEX IF NOT EXISTS idx_item_files_size ON item_files(size_bytes)')
+          # Fingerprints are metadata, not modifications to original bytes.
+          # Existing immutable-original triggers may prohibit updates: use a
+          # separate fingerprint table in that case, preserving the guard.
+          q('CREATE TABLE IF NOT EXISTS item_file_fingerprints(file_id TEXT PRIMARY KEY REFERENCES item_files(file_id) ON DELETE CASCADE,sha256 TEXT NOT NULL CHECK(length(sha256)=64),size_bytes INTEGER NOT NULL CHECK(size_bytes>=0),perceptual_hash TEXT)')
+          q('CREATE INDEX IF NOT EXISTS idx_file_fingerprints_hash ON item_file_fingerprints(sha256)')
+          rows=q('SELECT file_id,github_path FROM item_files WHERE github_path IS NOT NULL')
+          n=0
+          for row in rows:
+              p=pathlib.Path(row['github_path'])
+              if not p.is_file(): continue
+              h=hashlib.sha256(p.read_bytes()).hexdigest()
+              ph=None
+              try:
+                  with Image.open(p) as im:
+                      pix=list(ImageOps.exif_transpose(im).convert('L').resize((9,8),Image.Resampling.LANCZOS).getdata())
+                      ph='dhash64:'+format(sum((pix[y*9+x]>pix[y*9+x+1])<<(y*8+x) for y in range(8) for x in range(8)),'016x')
+              except (OSError,ValueError): pass
+              q('INSERT INTO item_file_fingerprints VALUES(?,?,?,?) ON CONFLICT(file_id) DO UPDATE SET sha256=excluded.sha256,size_bytes=excluded.size_bytes,perceptual_hash=excluded.perceptual_hash',[row['file_id'],h,p.stat().st_size,ph])
+              n+=1
+          q("UPDATE items SET publication_status='draft' WHERE intake_status='incomplete'")
+          q("CREATE TRIGGER IF NOT EXISTS item_publish_complete_insert BEFORE INSERT ON items WHEN NEW.publication_status IN ('active','published') AND NEW.intake_status!='complete' BEGIN SELECT RAISE(ABORT,'Incomplete Item cannot be published'); END")
+          q("CREATE TRIGGER IF NOT EXISTS item_publish_complete_update BEFORE UPDATE ON items WHEN NEW.publication_status IN ('active','published') AND NEW.intake_status!='complete' BEGIN SELECT RAISE(ABORT,'Incomplete Item cannot be published'); END")
+          assert not q('PRAGMA foreign_key_check')
+          print('Fingerprinted registered files:',n)
+          print('Duplicate hash groups:',q('SELECT COUNT(*) AS n FROM (SELECT sha256 FROM item_file_fingerprints GROUP BY sha256 HAVING COUNT(*)>1)')[0]['n'])
+          print('Incomplete Items:',q("SELECT COUNT(*) AS n FROM items WHERE intake_status='incomplete'")[0]['n'])
+          print('Foreign key check passed')
+          PY
