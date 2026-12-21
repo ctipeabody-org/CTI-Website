@@ -1,0 +1,88 @@
+name: Install V2 acceptance database
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-acceptance-install.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DB: 988109b4-e6db-4521-856d-5e173669f235
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 85bb67c16517ba408c097fba50fa5c631345688c
+          persist-credentials: false
+      - name: Prepare and validate replacement
+        run: |
+          set -eu
+          umask 077
+          mkdir -p /tmp/cti-install
+          npx --yes wrangler d1 time-travel info "$DB" --json > /tmp/cti-install/bookmark.json 2>/tmp/cti-install/error || { echo 'Recovery bookmark unavailable; no changes made'; exit 1; }
+          cat /tmp/cti-install/bookmark.json
+          npx --yes wrangler d1 export "$DB" --remote --output=/tmp/cti-install/previous.sql >/tmp/cti-install/export.log 2>&1 || { echo 'Backup failed; no changes made'; exit 1; }
+          python - <<'PY'
+          import sqlite3,zipfile,pathlib,json
+          p=pathlib.Path('/tmp/cti-install')
+          z=zipfile.ZipFile('assets/new/CTI-V2-acceptance-backup.zip')
+          assert z.testzip() is None
+          f=[n for n in z.namelist() if n.endswith('.sqlite')]
+          assert len(f)==1
+          (p/'desired.sqlite').write_bytes(z.read(f[0]))
+          c=sqlite3.connect(p/'desired.sqlite')
+          assert c.execute('pragma integrity_check').fetchone()[0]=='ok'
+          assert not c.execute('pragma foreign_key_check').fetchall()
+          assert c.execute('select count(*) from persons').fetchone()[0]==550
+          old=sqlite3.connect(':memory:')
+          old.executescript((p/'previous.sql').read_text())
+          def q(s): return '"'+s.replace('"','""')+'"'
+          drops=[]
+          for typ in ('trigger','view','table'):
+              for (n,) in old.execute("select name from sqlite_master where type=? and name not like 'sqlite_%' and name not like '_cf_%' and name != 'd1_migrations'",(typ,)):
+                  drops.append('DROP '+typ.upper()+' IF EXISTS '+q(n)+';')
+          # Drop and rebuild in one import, with deferred foreign keys.
+          dump=[s for s in c.iterdump() if s not in ('BEGIN TRANSACTION;','COMMIT;') and not s.startswith('DELETE FROM "sqlite_sequence"') and not s.startswith('INSERT INTO "sqlite_sequence"')]
+          sql='PRAGMA defer_foreign_keys=ON;\n'+'\n'.join(drops+dump)+'\n'
+          old.execute('pragma foreign_keys=on')
+          old.executescript('BEGIN;\n'+sql+'\nCOMMIT;')
+          assert not old.execute('pragma foreign_key_check').fetchall()
+          tables=[n for (n,) in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'")]
+          counts={n:c.execute('select count(*) from '+q(n)).fetchone()[0] for n in tables}
+          assert all(old.execute('select count(*) from '+q(n)).fetchone()[0]==v for n,v in counts.items())
+          (p/'install.sql').write_text(sql)
+          (p/'counts.json').write_text(json.dumps(counts))
+          print('Replacement rehearsed successfully; tables:',len(tables))
+          PY
+      - name: Import into V2
+        run: |
+          set -eu
+          npx --yes wrangler d1 execute "$DB" --remote --file=/tmp/cti-install/install.sql >/tmp/cti-install/import.log 2>&1 || { echo 'Import failed; inspect recovery bookmark before retry'; exit 1; }
+          echo 'V2 import completed'
+      - name: Verify installed records
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          p=pathlib.Path('/tmp/cti-install')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+os.environ['DB']+'/query'
+          def query(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          counts=json.loads((p/'counts.json').read_text())
+          for n,v in counts.items():
+              assert query('select count(*) as n from "'+n.replace('"','""')+'"')[0]['n']==v, 'Table count mismatch'
+          assert not query('PRAGMA foreign_key_check')
+          assert query("select count(*) as n from persons where person_id not glob 'P[0-9][0-9][0-9][0-9][0-9]'")[0]['n']==0
+          print('Verified all table counts, foreign keys and Person IDs; Persons:',counts['persons'])
+          PY
+      - name: Remove temporary private files
+        if: always()
+        run: rm -rf /tmp/cti-install
