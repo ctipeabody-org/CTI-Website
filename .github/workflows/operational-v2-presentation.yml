@@ -1,0 +1,38 @@
+name: CTI V2 collection presentations
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-presentation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install presentation metadata
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('Schema query failed')
+              return obj['result'][0].get('results',[])
+          for table,col,definition in [
+              ('item_collections','presentation_type',"TEXT NOT NULL DEFAULT 'archive' CHECK(presentation_type IN ('archive','album','tour','timeline','gallery'))"),
+              ('item_collection_memberships','timeline_date','TEXT'),
+              ('item_collection_memberships','timeline_date_label','TEXT')]:
+              if col not in {x['name'] for x in q('PRAGMA table_info('+table+')')}:
+                  q('ALTER TABLE '+table+' ADD COLUMN '+col+' '+definition)
+          q("UPDATE item_collections SET presentation_type='album' WHERE collection_type='album' AND presentation_type='archive'")
+          if q('PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+          print('Collection presentation and timeline metadata verified')
+          PY
