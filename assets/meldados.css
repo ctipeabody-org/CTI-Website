@@ -244,3 +244,18 @@
 
 /* Match the Find a Meldatho panel width to the memorial board. */
 .memorial-shell .memorial-search{max-width:1200px;box-sizing:border-box;width:100%}
+
+/* Shared walnut and brass plaque design */
+.cti-plaque{position:relative;background:#4d3524;border-radius:12px;padding:22px 30px;box-sizing:border-box;align-self:start;color:#453019;text-align:center}
+.cti-plaque-face{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;padding:22px 12px;background:#c4a269;border:3px solid #e4c68a;border-radius:7px}
+.cti-plaque-face:before,.cti-plaque-face:after{content:'';position:absolute;top:10px;width:10px;height:10px;background:#76552d;border-radius:50%}
+.cti-plaque-face:before{left:10px}.cti-plaque-face:after{right:10px}
+.cti-plaque:before,.cti-plaque:after{content:'';position:absolute;top:50%;width:18px;height:18px;transform:translateY(-50%);border-radius:50%;background:#a9956e}
+.cti-plaque:before{left:5px}.cti-plaque:after{right:5px}
+.cti-plaque.memorial-lit:before,.cti-plaque.memorial-lit:after{background:#f6d17a;box-shadow:0 0 12px #ffdc83}
+.cti-plaque-heading{text-transform:uppercase;letter-spacing:.04em;font-size:.85rem}.cti-plaque-face strong{font-size:1.4rem}
+.plaque-slot:before,.plaque-slot.memorial-lit:before{left:0;right:0;top:0;bottom:0;background:#4d3524;border:0;border-radius:5px;box-shadow:none}
+.plaque-slot button{background:#c4a269;border:1px solid #e4c68a;border-radius:3px;text-shadow:none}
+.plaque-slot button:before,.plaque-slot button:after{content:'';position:absolute;top:3px;width:3px;height:3px;background:#76552d;border-radius:50%}
+.plaque-slot button:before{left:3px}.plaque-slot button:after{right:3px}
+@media(max-width:700px){.profile #profile-content{grid-template-columns:1fr}.cti-plaque{max-width:440px;width:100%}}
