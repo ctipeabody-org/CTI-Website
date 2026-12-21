@@ -82,7 +82,7 @@ jobs:
       - name: Import into V2
         run: |
           set -eu
-          npx --yes wrangler d1 execute "$DB" --remote --file=/tmp/cti-install/install.sql >/tmp/cti-install/import.log 2>&1 || { echo 'Import failed; inspect recovery bookmark before retry'; exit 1; }
+          npx --yes wrangler d1 execute "$DB" --remote --file=/tmp/cti-install/install.sql >/tmp/cti-install/import.log 2>&1 || { python -c "import pathlib,re; s=pathlib.Path('/tmp/cti-install/import.log').read_text(); print('Import diagnostic codes:',re.findall(r'\\b(?:D1_ERROR|SQLITE_[A-Z_]+|[0-9]{4,5})\\b',s)[-20:]); print('Recognized causes:',[x for x in ['foreign key','too large','too many','syntax error','not authorized','no such table','already exists','database name','transaction','timeout','authentication'] if x in s.lower()])"; exit 1; }
           echo 'V2 import completed'
       - name: Verify installed records
         run: |
