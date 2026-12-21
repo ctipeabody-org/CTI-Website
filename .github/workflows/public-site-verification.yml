@@ -1,0 +1,31 @@
+name: Public site verification
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/public-site-verification.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import urllib.request,urllib.error,re,hashlib,pathlib
+          for path in ['','index.html','leadership.html','history-archive.html','dvar-torah.html','events.html','assets/leaders-database.js']:
+              try:
+                  with urllib.request.urlopen('https://ctipeabody.org/'+path,timeout=15) as r:
+                      body=r.read()
+                      title=re.search(rb'<title[^>]*>(.*?)</title>',body,re.I|re.S)
+                      local=pathlib.Path(path or 'index.html')
+                      print(path or '/',r.status,'title:',title.group(1).decode(errors='replace')[:150] if title else '', 'matches main:',local.is_file() and hashlib.sha256(local.read_bytes()).digest()==hashlib.sha256(body).digest())
+              except Exception as e: print(path,type(e).__name__,str(e))
+          PY
+          if test -f CNAME; then cat CNAME; fi
+          for h in ctipeabody.org www.ctipeabody.org; do
+            dig +short "$h" A
+            dig +short "$h" CNAME
+          done
