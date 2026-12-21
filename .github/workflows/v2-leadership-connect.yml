@@ -1,0 +1,99 @@
+name: Connect leadership to V2
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-leadership-connect.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python -m pip install beautifulsoup4 pillow
+          python - <<'PY'
+          import os,json,urllib.request,re,pathlib
+          from bs4 import BeautifulSoup
+          from PIL import Image
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def query(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: result=json.load(r)
+              assert result['success']
+              return result['result'][0]['results']
+          rows=query("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership')")
+          def norm(s): return re.sub(r'[^a-z0-9]','',re.sub(r'^rabbi\s+','',s.lower()))
+          aliases={'irvinggibely':'irvinggibley','josephgibeleyi':'josephgibely','dovbpikelny':'dovpikelny'}
+          records=json.loads(pathlib.Path('content/leaders.json').read_text())['leaders']
+          matches=[]
+          for p in records:
+              n=norm(p['name'])
+              candidates=[r for r in rows if norm(r['display_name'])==n or norm(r['display_name'])==aliases.get(n)]
+              if len(candidates)!=1: raise RuntimeError('Unresolved public leader: '+p['name'])
+              matches.append((p,candidates[0]['person_id']))
+          assert len(matches)==29
+          columns={r['name'] for r in query('PRAGMA table_info(persons)')}
+          for col in ['public_biography','public_portrait']:
+              if col not in columns: query('ALTER TABLE persons ADD COLUMN '+col+' TEXT')
+          for p,pid in matches:
+              assert re.fullmatch(r'P[0-9]{5}',pid)
+              photo=p.get('photo')
+              dest=None
+              if photo:
+                  dest='assets/portraits/'+pid+'.jpg'
+                  pathlib.Path(dest).parent.mkdir(exist_ok=True)
+                  Image.open(photo).convert('RGB').save(dest,quality=95)
+              bio='\n\n'.join(x for x in [p.get('introduction'),p.get('biography')] if x)
+              query('UPDATE persons SET public_biography=?,public_portrait=? WHERE person_id=?',[bio,dest,pid])
+          config=pathlib.Path('cloudflare/wrangler.jsonc')
+          c=json.loads(config.read_text())
+          c['d1_databases']=[x for x in c['d1_databases'] if x['binding']!='CTI_V2_DB']+[{'binding':'CTI_V2_DB','database_name':'cti-v2','database_id':'988109b4-e6db-4521-856d-5e173669f235'}]
+          config.write_text(json.dumps(c,indent=2)+'\n')
+          worker=pathlib.Path('cloudflare/cti-admin-api.js')
+          s=worker.read_text()
+          marker="if(url.pathname==='/health')"
+          assert s.count(marker)==1
+          route="""if(url.pathname==='/public/leadership'&&request.method==='GET'){
+          const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.public_biography AS biography,p.public_portrait AS photo,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.life_status='living' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
+          return respond({leaders:results});}
+          """
+          worker.write_text(s.replace(marker,route+marker))
+          print('Canonical leadership biographies and portraits migrated:',len(matches))
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc --dry-run
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc | tee /tmp/deploy.log
+          python - <<'PY'
+          import pathlib,re,json,urllib.request
+          from bs4 import BeautifulSoup
+          log=pathlib.Path('/tmp/deploy.log').read_text()
+          urls=re.findall(r'https://cti-admin-api\.[a-z0-9.-]+\.workers\.dev',log)
+          assert urls,'Worker URL not found'
+          endpoint=urls[0]+'/public/leadership'
+          with urllib.request.urlopen(endpoint) as r: rows=json.load(r)['leaders']
+          assert len(rows)>=29
+          assert all(set(r)<=set('id name biography photo category role startDate endDate displayOrder'.split()) for r in rows)
+          p=pathlib.Path('assets/leaders-database.js')
+          p.write_text("""(async()=>{const grids=[...document.querySelectorAll('[data-leaders-category]')];try{const r=await fetch(ENDPOINT);if(!r.ok)throw Error();const {leaders}=await r.json();const category=p=>p.category==='Board'?'current_leadership':p.category==='Founders'?'founder':p.category==='Presidents'?'past_president':p.category==='Historical Leadership'?'historical_associate':p.role==='Rabbi Emeritus'?'rabbi_emeritus':p.role==='Former Rabbi'?'past_rabbi':'current_leadership';for(const g of grids){g.replaceChildren();for(const p of leaders.filter(p=>category(p)===g.dataset.leadersCategory)){const a=document.createElement('article');a.className='card leader-card heritage-person';const link=document.createElement('a');link.href='leader-profile.html?id='+encodeURIComponent(p.id);if(p.photo){const i=document.createElement('img');i.className='leader-photo';i.src=p.photo;i.alt=p.name;link.append(i);a.append(link)}const c=document.createElement('div');c.className='heritage-person-copy';const h=document.createElement('h3');const n=document.createElement('a');n.href=link.href;n.textContent=p.name;h.append(n);c.append(h);const t=document.createElement('p');t.textContent=[p.role,p.startDate?[p.startDate,p.endDate||'present'].join('–'):''].filter(Boolean).join(' · ');c.append(t);a.append(c);g.append(a)}}}catch{for(const g of grids)g.textContent='Leadership information temporarily unavailable.'}})();""".replace('ENDPOINT',json.dumps(endpoint)))
+          p=pathlib.Path('assets/leader-reader.js')
+          p.write_text("""(async()=>{try{const id=new URLSearchParams(location.search).get('id');const r=await fetch(ENDPOINT);if(!r.ok)throw Error();const p=(await r.json()).leaders.find(x=>x.id===id);if(!p)throw Error();document.getElementById('name').textContent=p.name;document.getElementById('role').textContent=p.role||'';if(p.photo){const i=document.createElement('img');i.src=p.photo;i.alt=p.name;i.style.width='100%';document.getElementById('portrait').append(i)}for(const t of (p.biography||'').split(/\\n\\s*\\n/)){const e=document.createElement('p');e.textContent=t;document.getElementById('bio').append(e)}}catch{document.getElementById('name').textContent='Biography unavailable'}})();""".replace('ENDPOINT',json.dumps(endpoint)))
+          p=pathlib.Path('leadership.html')
+          soup=BeautifulSoup(p.read_text(),'html.parser')
+          for g in soup.select('[data-leaders-category]'): g.clear()
+          p.write_text(str(soup))
+          print('Public endpoint verified, website scripts connected')
+          PY
+          node --check assets/leaders-database.js
+          node --check assets/leader-reader.js
+          git add cloudflare assets/portraits assets/leaders-database.js assets/leader-reader.js leadership.html
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Connect public leadership to relational Persons and Groups"
+          git push origin HEAD:main
