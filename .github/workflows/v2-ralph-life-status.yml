@@ -1,0 +1,33 @@
+name: V2 Ralph life status
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-ralph-life-status.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          assert len(q("select person_id from persons where display_name='Ralph Bencangey'"))==1
+          q("update persons set life_status='deceased' where display_name='Ralph Bencangey'")
+          rows=q("select person_id,life_status from persons where display_name='Ralph Bencangey'")
+          assert rows[0]['life_status']=='deceased'
+          assert not q('pragma foreign_key_check')
+          print(rows)
+          PY
