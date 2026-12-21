@@ -6,7 +6,7 @@ export async function publicLeadership(db) {
     FROM person_group_memberships m
     JOIN person_groups g ON g.group_id=m.group_id
     JOIN persons p ON p.person_id=m.person_id
-    WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership')
+    WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership')
       AND (g.name <> 'Board' OR (p.life_status='living'
         AND (m.start_date IS NULL OR m.start_date <= date('now'))
         AND (m.end_date IS NULL OR m.end_date >= date('now'))))
