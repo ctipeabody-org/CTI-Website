@@ -1,0 +1,69 @@
+name: Apply approved V2 source exceptions
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-source-exceptions.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preserve exact original bytes and update manifest
+        run: |
+          python - <<'PY'
+          import pathlib,json,hashlib,shutil
+          p=pathlib.Path('content/migration/v2-independent-verified.json')
+          m=json.loads(p.read_text())
+          i=next(i for i in m['items'] if i['id']=='ITM026002')
+          f=next(f for f in i['files'] if f['role']=='enhanced')
+          src=pathlib.Path(f['canonicalPath'])
+          data=src.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()=='df22b768493dd06f979f1b3fbaac3fe0bd299d6b'
+          dst=pathlib.Path('assets/originals/ITM026002-ORG-1.png')
+          assert not dst.exists() or dst.read_bytes()==data
+          shutil.copyfile(src,dst)
+          f.update(role='original',canonicalPath=str(dst),provenance='Owner-approved reclassification; prior ENH filename retained in source path; exact bytes preserved')
+          i['reviewFlags']=[x for x in i['reviewFlags'] if x not in ('missing_original','derivative_provenance_review')]
+          for j in m['items']:
+              if j['id']=='ITM015001': j['reviewFlags']=list(set(j['reviewFlags']+['accepted_missing_original']))
+              if j['id']=='ITM040001': j['reviewFlags']=list(set(j['reviewFlags']+['unpublished_missing_source']))
+          p.write_text(json.dumps(m,ensure_ascii=False,indent=2))
+          PY
+          git config user.name 'CTI migration'
+          git config user.email 'migration@ctipeabody.org'
+          git add assets/originals/ITM026002-ORG-1.png content/migration/v2-independent-verified.json
+          git diff --cached --quiet || git commit -m 'Preserve approved original and accepted source exceptions'
+          git push origin HEAD:operational-v2-assets
+      - name: Apply and verify isolated D1 corrections
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          m=json.loads(pathlib.Path('content/migration/v2-independent-verified.json').read_text())
+          i=next(i for i in m['items'] if i['id']=='ITM026002')
+          f=next(f for f in i['files'] if f['role']=='original')
+          before=q('SELECT COUNT(*) n FROM persons')
+          q("UPDATE rebuild_files SET role='original',github_path=? WHERE item_id='ITM026002' AND role='enhanced' AND sequence=1 AND sha256=?",[f['canonicalPath'],f['sha256']])
+          for j in m['items']:
+              if j['id'] in ('ITM015001','ITM026002','ITM040001'):
+                  q('UPDATE rebuild_items SET review_flags_json=? WHERE item_id=?',[json.dumps(j['reviewFlags']),j['id']])
+          assert q("SELECT sha256 FROM rebuild_files WHERE item_id='ITM026002' AND role='original'")==[{'sha256':f['sha256']}]
+          assert q("SELECT publication_status FROM rebuild_items WHERE item_id='ITM040001'")==[{'publication_status':'draft'}]
+          assert q('SELECT COUNT(*) n FROM rebuild_files')==[{'n':161}]
+          assert before==q('SELECT COUNT(*) n FROM persons')
+          assert not q('PRAGMA foreign_key_check')
+          print('Approved exceptions applied and verified; Persons unchanged.')
+          PY
