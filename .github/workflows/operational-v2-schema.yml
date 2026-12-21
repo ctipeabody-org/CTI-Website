@@ -1,0 +1,71 @@
+name: CTI V2 schema extensions
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-schema.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and install schema extensions
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,sqlite3,pathlib,sys
+          uid='988109b4-e6db-4521-856d-5e173669f235'
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+uid+'/query'
+          def q(sql,params=None):
+              payload={'sql':sql}
+              if params is not None: payload['params']=params
+              req=urllib.request.Request(base,data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          try:
+              schema=pathlib.Path('cloudflare/operational-v2-items.sql').read_text()
+              local=sqlite3.connect(':memory:')
+              local.execute('PRAGMA foreign_keys=ON')
+              local.execute('CREATE TABLE persons(person_id TEXT PRIMARY KEY)')
+              local.executescript(schema)
+              local.execute("INSERT INTO items(item_id,title,item_type) VALUES('ID999999','Synthetic test','photo')")
+              try:
+                  local.execute("UPDATE items SET intake_status='complete'")
+              except sqlite3.IntegrityError: pass
+              else: raise RuntimeError('Intake guard failed')
+              print('Local schema and intake guard verified')
+              if not q("SELECT name FROM sqlite_schema WHERE type='table' AND name='persons'"): raise RuntimeError('Core migration missing')
+              if q("SELECT name FROM sqlite_schema WHERE type='table' AND name='items'"): raise RuntimeError('Items already installed; refusing overwrite')
+              if q('SELECT COUNT(*) AS n FROM person_group_memberships')[0]['n'] or q('SELECT COUNT(*) AS n FROM person_groups')[0]['n']: raise RuntimeError('Existing group data requires migration')
+              statement=''
+              for line in schema.splitlines(True):
+                  statement+=line
+                  if sqlite3.complete_statement(statement):
+                      q(statement)
+                      statement=''
+              if statement.strip(): raise RuntimeError('Incomplete SQL')
+              q('CREATE TABLE person_group_memberships_v2 (membership_id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES person_groups(group_id), person_id TEXT NOT NULL REFERENCES persons(person_id), position TEXT, notes TEXT, start_date TEXT, end_date TEXT, display_order INTEGER)')
+              q('DROP TABLE person_group_memberships')
+              q('ALTER TABLE person_group_memberships_v2 RENAME TO person_group_memberships')
+              q('CREATE INDEX group_membership_person_idx ON person_group_memberships(person_id)')
+              q('CREATE INDEX group_membership_group_idx ON person_group_memberships(group_id)')
+              q("ALTER TABLE person_groups ADD COLUMN group_type TEXT NOT NULL DEFAULT 'static' CHECK(group_type IN ('static','dynamic'))")
+              q('ALTER TABLE person_groups ADD COLUMN membership_rule TEXT')
+              groups=[('membership','Membership','dynamic','current_members'),('dvar-torah','Dvar Torah','static',None),('newsletter','Newsletter','static',None),('service-notifications','Service Notifications','static',None),('events','Events','static',None),('torah-study','Torah Study','static',None),('ladies-auxiliary','Ladies’ Auxiliary','static',None),('board','Board','static',None),('founders','Founders','static',None),('presidents','Presidents','static',None),('rabbinical-colleagues','Rabbinical Colleagues','static',None),('meldatho-subscribers','Meldatho Subscribers','static',None)]
+              for g in groups: q('INSERT INTO person_groups(group_id,name,group_type,membership_rule) VALUES(?,?,?,?)',list(g))
+              if q('PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+              print('Items tables:',q("SELECT COUNT(*) AS n FROM sqlite_schema WHERE type='table' AND (name='items' OR name LIKE 'item_%')")[0]['n'])
+              print('Core group definitions:',q('SELECT COUNT(*) AS n FROM person_groups')[0]['n'])
+              print('V2 extensions verified')
+          except Exception as e:
+              print('Schema extension stopped:',type(e).__name__)
+              sys.exit(1)
+          PY
