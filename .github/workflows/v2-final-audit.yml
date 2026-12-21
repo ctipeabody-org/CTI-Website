@@ -1,0 +1,36 @@
+name: V2 final read-only audit
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-final-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Audit V2 aggregate results
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def query(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          def q(n): return '"'+n.replace('"','""')+'"'
+          tables=query("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '_cf_%'")
+          for t in tables:
+              n=t['name']
+              print(n,query('select count(*) as n from '+q(n))[0]['n'])
+              print('Columns:',','.join(x['name'] for x in query('pragma table_info('+q(n)+')')))
+          print('Life and membership totals:',query('select life_status,membership_status,count(*) as n from persons group by life_status,membership_status'))
+          assert not query('pragma foreign_key_check')
+          assert query("select count(*) as n from persons where person_id not glob 'P[0-9][0-9][0-9][0-9][0-9]'")[0]['n']==0
+          assert query("select count(*) as n from persons where membership_status='Current' and life_status!='living'")[0]['n']==0
+          print('Core integrity and living membership checks passed')
+          PY
