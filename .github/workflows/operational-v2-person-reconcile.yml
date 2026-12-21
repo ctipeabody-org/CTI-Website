@@ -1,0 +1,54 @@
+name: CTI V2 Person reconciliation audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-person-reconcile.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare source registers against permanent identities
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,collections,unicodedata,re
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj.get('success') and all(x.get('success') for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          def norm(s):
+              s=unicodedata.normalize('NFKD',s or '').casefold()
+              s=''.join(c for c in s if not unicodedata.combining(c))
+              s=re.sub(r'^(rabbi|dr|mr|mrs|ms)\.?\s+','',s)
+              return ' '.join(re.findall(r'\w+',s))
+          persons=q('SELECT person_id,display_name,given_name,family_name,life_status,death_date,membership_status FROM persons')
+          names=collections.defaultdict(dict)
+          for p in persons:
+              for n in [p['display_name'],' '.join(filter(None,[p['given_name'],p['family_name']]))]:
+                  if norm(n): names[norm(n)][p['person_id']]=p
+          for file,key,name in [('meldados','people','englishName'),('leaders','leaders','name')]:
+              rows=json.loads(pathlib.Path('content/'+file+'.json').read_text())[key]
+              counts=collections.Counter(norm(r.get(name)) for r in rows)
+              stats=collections.Counter()
+              for r in rows:
+                  n=norm(r.get(name))
+                  matches=list(names[n].values())
+                  if not n or counts[n]>1: stats['source_name_ambiguous']+=1
+                  elif len(matches)>1: stats['person_name_ambiguous']+=1
+                  elif not matches: stats['no_exact_match']+=1
+                  elif file=='meldados' and (matches[0]['life_status']=='living' or matches[0]['membership_status']=='Current'): stats['living_or_member_conflict']+=1
+                  elif file=='meldados' and r.get('dateOfDeath') and matches[0]['death_date'] and r['dateOfDeath']!=matches[0]['death_date']: stats['death_date_conflict']+=1
+                  else: stats['unique_name_candidate']+=1
+              print(file,'source count',len(rows),'match categories',dict(stats))
+          print('Person count',len(persons))
+          print('Foreign key violations',len(q('PRAGMA foreign_key_check')))
+          print('Read-only audit; no identity changes made')
+          PY
