@@ -1,0 +1,45 @@
+name: V2 Ralph historical Person
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-ralph-historical-person.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Add historical Person and role
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          rows=q("select person_id,display_name from persons where lower(display_name) like '%bencan%'")
+          assert len(rows)<=1
+          if rows:
+              assert rows[0]['display_name']=='Ralph Bencangey'
+              pid=rows[0]['person_id']
+          else:
+              pid='P%05d'%(q("select max(cast(substr(person_id,2) as integer)) as n from persons")[0]['n']+1)
+              q("insert into persons(person_id,given_name,family_name,display_name,life_status,notes) values(?,?,?,?,?,?)",[pid,'Ralph','Bencangey','Ralph Bencangey','unknown','Historical spiritual leader; existing public biography CTI-BIO-020. Charter membership claimed in legacy introduction but not confirmed by founders plaque. Birth and death dates unverified. Original portrait: assets/biographies/CTI-BIO-020/CTI-BIO-020-ORG-1.png; thumbnail: assets/biographies/CTI-BIO-020/CTI-BIO-020-THM.jpg'])
+          g=q("select group_id from person_groups where name='Historical Leadership'")
+          if not g:
+              q("insert into person_groups(group_id,name,group_type,ordered) values('historical-leadership','Historical Leadership','static',1)")
+              gid='historical-leadership'
+          else: gid=g[0]['group_id']
+          q("insert into person_group_memberships(membership_id,group_id,person_id,position,display_order,notes) select ?,?,?,?,1,? where not exists(select 1 from person_group_memberships where group_id=? and person_id=?)",['historical-leadership-'+pid,gid,pid,'Historical spiritual leader','Public historical portrait CTI-BIO-020; not one of the seven plaque founders.',gid,pid])
+          assert q("select count(*) as n from person_group_memberships m join person_groups g using(group_id) where g.name='Founders'")[0]['n']==7
+          assert not q('pragma foreign_key_check')
+          print('Ralph Bencangey permanent Person:',pid,'Historical Leadership assignment verified; founders unchanged.')
+          PY
