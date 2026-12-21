@@ -1,0 +1,56 @@
+name: CTI V2 archive collections import
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-collections-import.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import archive collections without publishing unresolved records
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python scripts/operational-v2-archive-plan.py > /tmp/cti-plan.json
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=None):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params or []}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          plan=json.loads(pathlib.Path('/tmp/cti-plan.json').read_text())
+          if q('SELECT COUNT(*) AS n FROM items')[0]['n']!=len(plan['items']): raise RuntimeError('Item inventory mismatch')
+          if q('SELECT COUNT(*) AS n FROM item_collections')[0]['n']: raise RuntimeError('Collections already exist')
+          linked=0
+          for c in plan['collections']:
+              a=c['legacy']; cid=c['collection_id']
+              q("INSERT INTO item_collections(collection_id,collection_type,title,description,publication_status,legacy_url,presentation_type) VALUES(?,'archive',?,?,'draft',?,'archive')",[cid,a['title'],a.get('subtitle'),a.get('legacy_page') or a['id']])
+              for order,iid in enumerate(c['members'],1):
+                  q('INSERT INTO item_collection_memberships(collection_id,item_id,display_order) VALUES(?,?,?)',[cid,iid,order])
+                  linked+=1
+              key=c['key_item_id']
+              if key:
+                  q('UPDATE item_collections SET key_item_id=?,cover_item_id=? WHERE collection_id=?',[key,c['cover_item_id'],cid])
+                  if c['transcript']:
+                      existing=q('SELECT transcript FROM items WHERE item_id=?',[key])[0]['transcript']
+                      if not existing:
+                          q("UPDATE items SET transcript=?,transcript_review_status='unreviewed' WHERE item_id=?",[c['transcript'],key])
+                      elif existing!=c['transcript']:
+                          print('Transcript conflict retained for review:',cid)
+              if c['unmatched_scans'] or not key: print('Collection requires reconciliation:',cid)
+          if q('PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+          assert q('SELECT COUNT(*) AS n FROM item_collections')[0]['n']==len(plan['collections'])
+          assert q('SELECT COUNT(*) AS n FROM item_collection_memberships')[0]['n']==linked
+          print('Draft collections registered:',len(plan['collections']))
+          print('Existing Item memberships registered:',linked)
+          PY
