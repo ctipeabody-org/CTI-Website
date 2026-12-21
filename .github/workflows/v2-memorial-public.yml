@@ -64,8 +64,16 @@ jobs:
           base='https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/'
           def get(path):
               with urllib.request.urlopen(urllib.request.Request(base+path,headers={'Origin':'https://ctipeabody-org.github.io','User-Agent':'Mozilla/5.0'})) as r:return json.load(r)
-          leaders=get('leadership')['leaders']
-          memorials=get('meldathos')['people']
+          import time
+          for attempt in range(6):
+              try:
+                  leaders=get('leadership')['leaders']
+                  memorials=get('meldathos')['people']
+                  break
+              except urllib.error.HTTPError as e:
+                  print('Public route status:',e.code,'attempt:',attempt+1)
+                  if attempt==5: raise
+                  time.sleep(10)
           ids={p['id'] for p in memorials}
           assert len(memorials)>=280
           assert all(p['id'] in ids and p['biography'] is None for p in leaders if p['lifeStatus']=='deceased')
