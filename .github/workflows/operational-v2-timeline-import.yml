@@ -1,0 +1,50 @@
+name: CTI V2 timeline collection import
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-timeline-import.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Register timeline memberships
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,re
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=None):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params or []}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          records=json.loads(pathlib.Path('content/collection-records.json').read_text())['items']
+          rows=[]
+          for x in records:
+              if x.get('status')!='active' or x.get('showOnTimeline') is False or not all(x.get(k) for k in ('thumbnailImage','date','title')): continue
+              m=re.search(r'(?:18|19|20)\d{2}',str(x['date']))
+              if m: rows.append((m.group(),x['id'],str(x['date'])))
+          rows.sort()
+          cid='COL000012'
+          if q('SELECT collection_id FROM item_collections WHERE collection_id=?',[cid]): raise RuntimeError('Timeline ID already exists')
+          resolved=[]
+          for year,legacy,label in rows:
+              ids=q('SELECT item_id FROM item_id_aliases WHERE legacy_id=?',[legacy])
+              if len(ids)!=1: raise RuntimeError('Unresolved timeline Item')
+              resolved.append((year,ids[0]['item_id'],label))
+          q("INSERT INTO item_collections(collection_id,collection_type,title,publication_status,legacy_url,presentation_type) VALUES(?,'other','Historical Timeline','draft','history-timeline.html','timeline')",[cid])
+          for order,(year,iid,label) in enumerate(resolved,1):
+              q('INSERT INTO item_collection_memberships(collection_id,item_id,display_order,timeline_date,timeline_date_label) VALUES(?,?,?,?,?)',[cid,iid,order,year,label])
+          assert q('SELECT COUNT(*) AS n FROM item_collection_memberships WHERE collection_id=?',[cid])[0]['n']==len(resolved)
+          assert not q('PRAGMA foreign_key_check')
+          print('Timeline memberships registered:',len(resolved))
+          PY
