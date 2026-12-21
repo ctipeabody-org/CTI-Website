@@ -1,0 +1,43 @@
+name: V2 plaque reconciliation
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-plaque-reconciliation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Verify roster and attach plaque provenance
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def query(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          expected={'Founders':['P00337','P00500','P00274','P00515','P00453','P00312','P00455'],'Presidents':['P00337','P00275','P00543','P00443','P00276','P00451','P00333','P00122','P00036']}
+          refs={'Founders':'CTI-042','Presidents':'CTI-043'}
+          for group,ids in expected.items():
+              rows=query('select m.person_id,m.display_order,m.start_date,m.end_date from person_group_memberships m join person_groups g using(group_id) where g.name=? order by m.display_order',[group])
+              assert [r['person_id'] for r in rows]==ids
+              assert [r['display_order'] for r in rows]==list(range(1,len(ids)+1))
+              if group=='Presidents':
+                  assert [(r['start_date'],r['end_date']) for r in rows]==[('1922','1944'),('1944','1945'),('1945','1947'),('1947','1948'),('1948','1957'),('1957','1972'),('1972','2004'),('2004','2022'),('2022',None)]
+              assert query('select item_id from item_id_aliases where legacy_id=?',[refs[group]])
+          for group,ref in refs.items():
+              note='Historical authority: original synagogue plaque, archive '+ref+'; existing transcription retained where glare prevents reading.'
+              query("update person_group_memberships set notes=case when coalesce(notes,'')='' then ? else notes || char(10) || ? end where group_id=(select group_id from person_groups where name=?) and instr(coalesce(notes,''),?)=0",[note,note,group,note])
+              assert query("select count(*) as n from person_group_memberships m join person_groups g using(group_id) where g.name=? and instr(m.notes,?)>0",[group,note])[0]['n']==len(expected[group])
+          assert not query('pragma foreign_key_check')
+          print('Verified seven founders and nine presidents, order and terms; plaque provenance attached; no identities renamed.')
+          PY
