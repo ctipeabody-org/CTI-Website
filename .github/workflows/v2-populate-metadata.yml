@@ -1,0 +1,52 @@
+name: Populate V2 archival metadata
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-populate-metadata.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  populate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Populate source metadata and audit
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          m=json.loads(pathlib.Path('content/migration/v2-independent-verified.json').read_text())
+          before=q('SELECT COUNT(*) n FROM persons')
+          keys={c['keyItemId'] for c in m['collections']}
+          for i in m['items']:
+              s=i.get('sourceMetadata') or {}
+              key=i['id'] in keys
+              transcript=(s.get('transcript') or s.get('legacyTranscript')) if key else None
+              html=s.get('transcriptHtml') if key else None
+              review=(s.get('transcriptionStatus') or 'preserved; source comparison pending') if transcript or html else None
+              q('UPDATE rebuild_items SET description=?,citation=?,transcript=?,transcript_html=?,transcript_review=?,provenance=? WHERE item_id=?',[s.get('description') if key else None,s.get('citation'),transcript,html,review,json.dumps({'legacyId':i['legacyId'],'reviewFlags':i['reviewFlags'],'captionReview':'per-object verification pending'},ensure_ascii=False),i['id']])
+              q('INSERT OR IGNORE INTO rebuild_item_sources VALUES(?,?,?,?,?,?)',[i['id']+'-SRC-1',i['id'],s.get('citation'),s.get('archiveAcknowledgment'),s.get('sourcePage'),'Legacy source association; preserved without asserting photographic identification'])
+          for c in m['collections']:
+              i=next(i for i in m['items'] if i['id']==c['keyItemId'])
+              s=i.get('sourceMetadata') or {}
+              q('UPDATE rebuild_collections SET legacy_url=? WHERE collection_id=?',[s.get('sourcePage'),c['legacyId']])
+          assert before==q('SELECT COUNT(*) n FROM persons')
+          assert q('SELECT COUNT(*) n FROM rebuild_item_sources')==[{'n':61}]
+          assert not q('PRAGMA foreign_key_check')
+          print('Source associations:',q('SELECT COUNT(*) n FROM rebuild_item_sources'))
+          print('Preserved transcript records:',q('SELECT COUNT(*) n FROM rebuild_items WHERE transcript IS NOT NULL OR transcript_html IS NOT NULL'))
+          print('Person schema columns:',[x['name'] for x in q('PRAGMA table_info(persons)')])
+          print('Group schema columns:',[x['name'] for x in q('PRAGMA table_info(person_groups)')])
+          print('Membership schema columns:',[x['name'] for x in q('PRAGMA table_info(person_group_memberships)')])
+          PY
