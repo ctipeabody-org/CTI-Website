@@ -1,0 +1,71 @@
+name: Universal Person and Meldatho templates
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-profile-design.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('leader-profile.html')
+          s=p.read_text().replace('Leadership Biography |','Biography |').replace('<h1>Leadership Team</h1>','<h1>Biography</h1>').replace('Meet the people who have shaped and continue to guide Congregation Tifereth Israel.','Congregation Tifereth Israel').replace('assets/leader-reader.js?v=20261101-biography-fix','assets/leader-reader.js?v=20261221-profile')
+          Path('person.htm').write_text(s)
+          p=Path('meldado-person.html')
+          s=p.read_text().replace('assets/meldados.css','assets/meldados.css?v=20261221-plaque').replace('assets/meldados.js?v=20261103-leadership-bios?v=20261101-hide-bio','assets/meldados.js?v=20261221-plaque')
+          Path('meldatho.html').write_text(s)
+          for p in [Path('assets/leaders-database.js'),Path('assets/leader-reader.js')]:
+              s=p.read_text().replace('leader-profile.html?id=','person.htm?id=').replace('meldado-person.html?id=','meldatho.html?id=')
+              if p.name=='leaders-database.js':
+                  s=s.replace("c.append(t);a.append(c)","c.append(t);const detail=document.createElement('a');detail.href=link.href;detail.textContent=p.lifeStatus==='deceased'?'Meldatho':'Biography';c.append(detail);a.append(c)")
+              p.write_text(s)
+          p=Path('assets/meldados.js')
+          s=p.read_text()
+          s=s.replace("const approved=r=>","const plaque=(r,cls)=>{const outer=txt('div','','cti-plaque '+cls),face=txt('div','','cti-plaque-face');face.append(txt('span','In Loving Memory','cti-plaque-heading'),txt('strong',r.englishName));if(r.hebrewName)face.append(txt('span',r.hebrewName));if(r.hebrewDay&&r.hebrewMonth)face.append(txt('small',r.hebrewDay+' '+r.hebrewMonth));outer.append(face);if(meldadoWeekDates().has(normalize(r.hebrewMonth)+':'+r.hebrewDay))outer.classList.add('memorial-lit');return outer};\nconst approved=r=>")
+          start=s.index("const brass=txt('div','', 'plaque enlarged');")
+          end=s.index("const info=txt('section','');",start)
+          s=s[:start]+"const brass=plaque(r,'cti-plaque-large');"+s[end:]
+          s=s.replace("const actions=txt('div','', 'memorial-action-row');","const actions=txt('div','', 'memorial-action-row');const profileLink=document.createElement('a');profileLink.href='meldatho.html?id='+encodeURIComponent(r.id);profileLink.textContent='View Meldatho';actions.append(profileLink);")
+          p.write_text(s)
+          p=Path('assets/meldados.css')
+          p.write_text(p.read_text()+"""
+          /* Shared walnut and brass plaque design */
+          .cti-plaque{position:relative;background:#4d3524;border-radius:12px;padding:22px 30px;box-sizing:border-box;align-self:start;color:#453019;text-align:center}
+          .cti-plaque-face{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;padding:22px 12px;background:#c4a269;border:3px solid #e4c68a;border-radius:7px}
+          .cti-plaque-face:before,.cti-plaque-face:after{content:'';position:absolute;top:10px;width:10px;height:10px;background:#76552d;border-radius:50%}
+          .cti-plaque-face:before{left:10px}.cti-plaque-face:after{right:10px}
+          .cti-plaque:before,.cti-plaque:after{content:'';position:absolute;top:50%;width:18px;height:18px;transform:translateY(-50%);border-radius:50%;background:#a9956e}
+          .cti-plaque:before{left:5px}.cti-plaque:after{right:5px}
+          .cti-plaque.memorial-lit:before,.cti-plaque.memorial-lit:after{background:#f6d17a;box-shadow:0 0 12px #ffdc83}
+          .cti-plaque-heading{text-transform:uppercase;letter-spacing:.04em;font-size:.85rem}.cti-plaque-face strong{font-size:1.4rem}
+          .plaque-slot:before,.plaque-slot.memorial-lit:before{left:0;right:0;top:0;bottom:0;background:#4d3524;border:0;border-radius:5px;box-shadow:none}
+          .plaque-slot button{background:#c4a269;border:1px solid #e4c68a;border-radius:3px;text-shadow:none}
+          .plaque-slot button:before,.plaque-slot button:after{content:'';position:absolute;top:3px;width:3px;height:3px;background:#76552d;border-radius:50%}
+          .plaque-slot button:before{left:3px}.plaque-slot button:after{right:3px}
+          @media(max-width:700px){.profile #profile-content{grid-template-columns:1fr}.cti-plaque{max-width:440px;width:100%}}
+          """)
+          for p in Path('.').glob('*.html'):
+              if p.name in ['leader-profile.html','meldado-person.html']:continue
+              s=p.read_text()
+              n=s.replace('leader-profile.html?id=','person.htm?id=').replace('meldado-person.html?id=','meldatho.html?id=')
+              if p.name in ['meldados.html','leadership.html']:
+                  import re
+                  n=re.sub(r'assets/(meldados\\.js|meldados\\.css|leaders-database\\.js)(?:\\?[^"\\s]*)?',r'assets/\1?v=20261221-profile',n)
+              if n!=s:p.write_text(n)
+          PY
+          node --check assets/meldados.js
+          node --check assets/leader-reader.js
+          node --check assets/leaders-database.js
+          git add person.htm meldatho.html assets '*.html'
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Add separate Person and Meldatho presentation templates and walnut brass plaques"
+          git push origin HEAD:main
