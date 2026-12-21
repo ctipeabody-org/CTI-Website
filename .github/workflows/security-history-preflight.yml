@@ -1,0 +1,26 @@
+name: Security history preflight
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/security-history-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rehearse history removal locally without publishing
+        run: |
+          python -m pip install 'git-filter-repo>=2.47'
+          git clone --mirror --no-local . /tmp/cti-rewrite.git
+          cd /tmp/cti-rewrite.git
+          git for-each-ref --format='%(refname)'
+          git filter-repo --force --invert-paths --path assets/new/CTI-V2-acceptance-backup.zip
+          if git rev-list --objects --all | grep -F 'assets/new/CTI-V2-acceptance-backup.zip'; then exit 1; fi
+          if git rev-list --objects --all | grep -q '^7cea219279f9ca8bcfaf4d379c1d375f4728000a'; then exit 1; fi
+          git fsck --full --no-reflogs
+          echo 'Local history rewrite rehearsal passed. No remote refs changed.'
