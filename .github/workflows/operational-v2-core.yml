@@ -1,0 +1,75 @@
+name: CTI V2 core migration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-core.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy and verify core records
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re,sys
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'
+          src='9e48f330-f3f3-4ca6-8975-51f8468cc050'
+          dst='988109b4-e6db-4521-856d-5e173669f235'
+          tables='source_files newsletter_issues persons households household_members contact_methods relationships anniversaries memorial_links source_facts change_log person_identity_aliases identity_review_decisions comm_person_status comm_preferences comm_delivery_history comm_audit person_associations person_groups person_group_memberships'.split()
+          def call(db,sql,params=None):
+              if db==src and not sql.lstrip().upper().startswith(('SELECT ','PRAGMA TABLE_INFO','PRAGMA FOREIGN_KEY_LIST')): raise RuntimeError('Source write blocked')
+              payload={'sql':sql}
+              if params is not None: payload['params']=params
+              req=urllib.request.Request(base+db+'/query',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('Query failed')
+              return obj['result'][0].get('results',[])
+          def ident(s):
+              if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',s): raise RuntimeError('Invalid identifier')
+              return '"'+s+'"'
+          def rows(db,t,cols):
+              out=[]
+              order=','.join(map(ident,cols))
+              while True:
+                  batch=call(db,'SELECT * FROM '+ident(t)+' ORDER BY '+order+' LIMIT 50 OFFSET '+str(len(out)))
+                  out.extend(batch)
+                  if len(batch)<50: return out
+          try:
+              assert src!=dst
+              existing=call(dst,"SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'")
+              if existing: raise RuntimeError('Staging not empty; refusing overwrite')
+              schema=call(src,"SELECT name,sql,type,tbl_name FROM sqlite_schema WHERE type IN ('table','index') AND sql IS NOT NULL")
+              definitions={x['name']:x['sql'] for x in schema if x['type']=='table'}
+              snapshot={}
+              for t in tables:
+                  cols=[x['name'] for x in call(src,'PRAGMA table_info('+ident(t)+')')]
+                  snapshot[t]=(cols,rows(src,t,cols))
+                  deps={x['table'] for x in call(src,'PRAGMA foreign_key_list('+ident(t)+')')}
+                  if not deps.issubset(tables): raise RuntimeError('Excluded dependency')
+              for t in tables:
+                  call(dst,definitions[t])
+                  cols,data=snapshot[t]
+                  for start in range(0,len(data),max(1,90//len(cols))):
+                      batch=data[start:start+max(1,90//len(cols))]
+                      sql='INSERT INTO '+ident(t)+' ('+','.join(map(ident,cols))+') VALUES '+','.join('('+','.join('?' for _ in cols)+')' for _ in batch)
+                      call(dst,sql,[r[c] for r in batch for c in cols])
+                  if rows(dst,t,cols)!=data: raise RuntimeError('Copy mismatch')
+                  print('Verified',t,len(data))
+              for x in schema:
+                  if x['type']=='index' and x['tbl_name'] in tables: call(dst,x['sql'])
+              for t,(cols,data) in snapshot.items():
+                  if rows(src,t,cols)!=data: raise RuntimeError('Source changed during copy')
+              if call(dst,'PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+              print('Core copy verified; production unchanged')
+          except Exception as e:
+              print('Migration stopped safely:',type(e).__name__)
+              sys.exit(1)
+          PY
