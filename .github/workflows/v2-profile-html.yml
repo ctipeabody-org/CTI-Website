@@ -1,0 +1,35 @@
+name: Standardize Person profile URL
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-profile-html.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          test -f person.htm
+          git mv person.htm person.html
+          python - <<'PY'
+          import subprocess,re
+          from pathlib import Path
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              p=Path(name)
+              if p.suffix not in ('.html','.htm','.js','.css') or not p.is_file():continue
+              s=p.read_text(encoding='utf-8')
+              n=re.sub(r'person\.htm(?!l)', 'person.html',s)
+              if n!=s:p.write_text(n,encoding='utf-8')
+          PY
+          node --check assets/leaders-database.js
+          node --check assets/leader-reader.js
+          git add -u
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Use person.html consistently"
+          git push origin HEAD:main
