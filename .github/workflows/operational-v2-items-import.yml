@@ -1,0 +1,60 @@
+name: CTI V2 historical Items import
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-items-import.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Register legacy Items without changing public paths
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python scripts/operational-v2-archive-plan.py > /tmp/cti-plan.json
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,collections
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=None):
+              payload={'sql':sql}
+              if params is not None: payload['params']=params
+              req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          plan=json.loads(pathlib.Path('/tmp/cti-plan.json').read_text())
+          if q('SELECT COUNT(*) AS n FROM items')[0]['n']: raise RuntimeError('Existing Items; refusing overwrite')
+          count=0
+          for iid,item in plan['items'].items():
+              r=item['record']
+              def s(k):
+                  v=r.get(k)
+                  return v if isinstance(v,str) else None
+              q('INSERT INTO items(item_id,title,item_type,caption,description,date_label,publication_status,original_caption,provenance,legacy_metadata_json,transcript) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[iid,s('title') or item['legacy_id'],'document' if r.get('pdf') or r.get('collection')=='archive' else 'photo',s('caption'),s('description'),s('date'),s('status') or 'draft',s('originalImageCaption'),s('source'),json.dumps(r,ensure_ascii=False),s('transcript')])
+              q('INSERT INTO item_id_aliases VALUES(?,?)',[item['legacy_id'],iid])
+              counts=collections.Counter()
+              for path,role in item['files'].items():
+                  counts[role]+=1
+                  q('INSERT INTO item_files(file_id,item_id,role,sequence,github_path,verification_status) VALUES(?,?,?,?,?,?)',[iid+'-'+role+'-'+str(counts[role]),iid,role,counts[role],path,'present' if pathlib.Path(path).is_file() else 'missing'])
+                  count+=1
+              q('INSERT INTO item_sources(source_id,item_id,citation,acknowledgment,source_reference) VALUES(?,?,?,?,?)',[iid+'-source',iid,s('citation'),s('archiveAcknowledgment') or s('attribution'),s('source')])
+          for iid,item in plan['items'].items():
+              for rel in item['record'].get('relatedRecords',[]):
+                  if not isinstance(rel,str): continue
+                  matches=[k for k,v in plan['items'].items() if v['legacy_id']==rel and k!=iid]
+                  for target in matches: q("INSERT OR IGNORE INTO item_relationships(item_id,related_item_id,relationship_type) VALUES(?,?,'related')",[iid,target])
+          if q('PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+          if q('SELECT COUNT(*) AS n FROM items')[0]['n']!=len(plan['items']): raise RuntimeError('Item count mismatch')
+          if q('SELECT COUNT(*) AS n FROM item_files')[0]['n']!=count: raise RuntimeError('File count mismatch')
+          print('Registered Items:',len(plan['items']))
+          print('Registered file references:',count)
+          print('All intake statuses remain incomplete pending canonical asset verification')
+          PY
