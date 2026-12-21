@@ -926,6 +926,20 @@ async function databaseManagement(request,env,respond){
 
   return respond({ok:true,readOnly:true,replacementEnabled:false,total,tables,digest:await dbDigest(p.data),foreignKeysChecked,warning:'Preview validates inventory, columns, primary keys and exact foreign-key representations. Atomic replacement is not enabled.'});
  }
+ if(action==='intake-retirement-audit'&&request.method==='GET'){
+  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const candidates='newsletter_issues newsletter_pages intake_rows newsletter_blocks newsletter_mentions reconciliation_candidates newsletter_calendar_entries calendar_identity_matches contact_identity_candidates proposed_calendar_matches tiered_calendar_matches newsletter_birthday_evidence'.split(' ');
+  const schema=(await db.prepare("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name").all()).results;
+  const tables=schema.filter(x=>x.type==='table'&&/^[A-Za-z][A-Za-z0-9_]*$/.test(x.name));
+  const inventory=[],dependencies=[];
+  for(const t of tables){
+   const refs=(await db.prepare('PRAGMA foreign_key_list("'+t.name+'")').all()).results;
+   if(candidates.includes(t.name))inventory.push({name:t.name,count:(await db.prepare('SELECT COUNT(*) AS n FROM "'+t.name+'"').first()).n,sql:t.sql});
+   for(const f of refs)if(candidates.includes(f.table))dependencies.push({from:t.name,to:f.table,column:f.from,retained:!candidates.includes(t.name)});
+  }
+  const objects=schema.filter(x=>['view','trigger'].includes(x.type)&&candidates.some(n=>new RegExp('\\b'+n+'\\b','i').test(x.sql)));
+  return respond({ok:true,format:'cti-intake-retirement-audit-v1',readOnly:true,inventory,dependencies,objects,total:inventory.reduce((n,t)=>n+t.count,0),deletionEnabled:false});
+ }
  if(action==='export'&&request.method==='GET'){
   const s=await state();if(!s?.complete)return respond({error:'Import not finalized'},409);
   const q=new URL(request.url).searchParams,table=q.get('table');
