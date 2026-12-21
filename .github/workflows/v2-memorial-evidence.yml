@@ -1,0 +1,52 @@
+name: Audit V2 memorial identity evidence
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-memorial-evidence.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reconcile memorial evidence and classify safe imports
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,unicodedata,re,collections
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          def norm(s):
+              return re.sub(r'[^a-z0-9]','',unicodedata.normalize('NFKD',str(s or '')).lower())
+          rows=q('SELECT * FROM rebuild_memorial_review')
+          persons=q('SELECT person_id,given_name,family_name,display_name,life_status,death_date,hebrew_death_day,hebrew_death_month,hebrew_death_year FROM persons')
+          records=[(r,json.loads(r['source_json'])) for r in rows]
+          counts=collections.Counter(norm(s.get('englishName')) for r,s in records)
+          q("CREATE TABLE IF NOT EXISTS rebuild_memorial_evidence(legacy_id TEXT PRIMARY KEY REFERENCES rebuild_memorial_review(legacy_id),disposition TEXT NOT NULL,candidate_ids_json TEXT NOT NULL,reason TEXT NOT NULL)")
+          for r,s in records:
+              n=norm(s.get('englishName'))
+              matches=[p for p in persons if n and n in (norm(p['display_name']),norm((p['given_name'] or '')+' '+(p['family_name'] or '')))]
+              if not n or counts[n]>1: status,reason='review','Missing or repeated memorial name'
+              elif len(matches)>1: status,reason='review','Multiple Person candidates'
+              elif len(matches)==1:
+                  p=matches[0]
+                  same_date=bool(s.get('dateOfDeath') and p['death_date'] and s['dateOfDeath']==p['death_date'])
+                  same_hebrew=bool(s.get('hebrewYearOfDeath') and str(s['hebrewYearOfDeath'])==str(p['hebrew_death_year']) and str(s.get('hebrewDay'))==str(p['hebrew_death_day']) and norm(s.get('hebrewMonth'))==norm(p['hebrew_death_month']))
+                  status,reason=('corroborated','Name and full death date agree') if (same_date or same_hebrew) and str(p['life_status']).lower()=='deceased' else ('review','Name alone insufficient')
+              elif s.get('approved') is True and s.get('hebrewDay') and s.get('hebrewMonth'):
+                  status,reason='new_person_candidate','Approved memorial with unique normalized name and memorial date; alias review pending'
+              else: status,reason='review','Incomplete or unapproved source'
+              q('INSERT INTO rebuild_memorial_evidence VALUES(?,?,?,?) ON CONFLICT(legacy_id) DO UPDATE SET disposition=excluded.disposition,candidate_ids_json=excluded.candidate_ids_json,reason=excluded.reason',[r['legacy_id'],status,json.dumps([p['person_id'] for p in matches]),reason])
+          assert q('SELECT COUNT(*) n FROM rebuild_memorial_evidence')==[{'n':len(rows)}]
+          assert not q('PRAGMA foreign_key_check')
+          print('Memorial evidence counts:',q('SELECT disposition,COUNT(*) n FROM rebuild_memorial_evidence GROUP BY disposition'))
+          PY
