@@ -1,0 +1,77 @@
+name: Connect public Meldathos to V2
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-memorial-public.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success']
+              return data['result'][0]['results']
+          # Historical leadership identities are already reconciled.
+          q("UPDATE persons SET life_status='deceased', memorial_active=1 WHERE person_id IN (SELECT m.person_id FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Founders','Historical Leadership') OR (g.name='Presidents' AND m.person_id!='P00036') OR (g.name='Rabbinic Leadership' AND m.position='Former Rabbi'))")
+          p=pathlib.Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          s=s.replace('p.display_name AS name,p.public_biography AS biography','p.display_name AS name,p.life_status AS lifeStatus,CASE WHEN p.life_status=\'living\' THEN p.public_biography ELSE NULL END AS biography')
+          marker="if(url.pathname==='/health')"
+          assert s.count(marker)==1
+          route="""if(url.pathname==='/public/meldathos'&&request.method==='GET'){
+          const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,memorial_photo AS memorialPhoto FROM persons WHERE life_status='deceased' AND memorial_active=1 ORDER BY display_name").all();
+          return respond({people:results.map(({portrait,memorialPhoto,...p})=>({...p,approved:true,photo:[portrait,memorialPhoto].find(v=>typeof v==='string'&&/^assets\\/[a-zA-Z0-9_./ -]+\\.(jpg|jpeg|png|webp)$/i.test(v)&&!v.includes('..'))||null}))});}
+          """
+          p.write_text(s.replace(marker,route+marker))
+          p=pathlib.Path('assets/leaders-database.js')
+          s=p.read_text().replace("link.href='leader-profile.html?id='+encodeURIComponent(p.id)","link.href=(p.lifeStatus==='deceased'?'meldado-person.html?id=':'leader-profile.html?id=')+encodeURIComponent(p.id)")
+          p.write_text(s)
+          p=pathlib.Path('assets/leader-reader.js')
+          s=p.read_text().replace("if(!p)throw Error();","if(!p)throw Error();if(p.lifeStatus==='deceased'){location.replace('meldado-person.html?id='+encodeURIComponent(p.id));return;}")
+          p.write_text(s)
+          p=pathlib.Path('assets/meldados.js')
+          s=p.read_text().replace("fetch('content/meldados.json'","fetch('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/meldathos'")
+          s=s.replace("r.hebrewDay+' '+r.hebrewMonth","(r.hebrewDay&&r.hebrewMonth?r.hebrewDay+' '+r.hebrewMonth:'Not recorded')")
+          # Remove the special leadership biography display.
+          start=s.index("if(params.get('from')==='leadership'&&r.biography)")
+          end=s.index('area.replaceChildren(brass,info)',start)
+          s=s[:start]+s[end:]
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          node --check assets/meldados.js
+          node --check assets/leaders-database.js
+          node --check assets/leader-reader.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          python - <<'PY'
+          import json,urllib.request
+          base='https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/'
+          def get(path):
+              with urllib.request.urlopen(urllib.request.Request(base+path,headers={'Origin':'https://ctipeabody-org.github.io','User-Agent':'Mozilla/5.0'})) as r:return json.load(r)
+          leaders=get('leadership')['leaders']
+          memorials=get('meldathos')['people']
+          ids={p['id'] for p in memorials}
+          assert len(memorials)>=280
+          assert all(p['id'] in ids and p['biography'] is None for p in leaders if p['lifeStatus']=='deceased')
+          assert all('biography' not in p and 'rememberedBy' not in p for p in memorials)
+          print('Verified deceased leadership links and public memorial field restrictions; memorial count:',len(memorials))
+          PY
+          git add cloudflare/cti-admin-api.js assets/meldados.js assets/leaders-database.js assets/leader-reader.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Render deceased leaders as Meldathos from permanent Persons"
+          git push origin HEAD:main
