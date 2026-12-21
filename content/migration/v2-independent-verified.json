@@ -3850,9 +3850,10 @@
         }
       ],
       "reviewFlags": [
-        "missing_original",
         "generate_thumbnail",
-        "derivative_provenance_review"
+        "derivative_provenance_review",
+        "missing_original",
+        "accepted_missing_original"
       ],
       "title": "After centuries of persecution, Peabody is home for Sephardic Jews",
       "itemType": "document",
@@ -7953,14 +7954,15 @@
       "legacyId": "CTI-026",
       "files": [
         {
-          "role": "enhanced",
+          "role": "original",
           "sequence": 1,
           "path": "assets/heritage/CTI-026/CTI-026-ENH-1.png",
           "sha": "df22b768493dd06f979f1b3fbaac3fe0bd299d6b",
           "size": 773127,
-          "canonicalPath": "assets/enhanced/ITM026002-ENH-1.png",
+          "canonicalPath": "assets/originals/ITM026002-ORG-1.png",
           "sha256": "387f7bb30851dcedf7b731947a0d5b438aaaa97690791e9c88296cebf793d9f2",
-          "sizeBytes": 773127
+          "sizeBytes": 773127,
+          "provenance": "Owner-approved reclassification; prior ENH filename retained in source path; exact bytes preserved"
         },
         {
           "role": "thumbnail",
@@ -7973,10 +7975,7 @@
           "sizeBytes": 708463
         }
       ],
-      "reviewFlags": [
-        "missing_original",
-        "derivative_provenance_review"
-      ],
+      "reviewFlags": [],
       "title": "Elliot and Doris Hershoff and Joanne Pressman",
       "itemType": "photograph",
       "publicationStatus": "draft",
@@ -10689,8 +10688,9 @@
       "legacyId": "CTI-040",
       "files": [],
       "reviewFlags": [
-        "missing_original",
-        "generate_thumbnail"
+        "generate_thumbnail",
+        "unpublished_missing_source",
+        "missing_original"
       ],
       "title": "Congregation group photograph with Joseph Gibeley",
       "itemType": "photograph",
