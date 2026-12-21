@@ -936,8 +936,9 @@ async function databaseManagement(request,env,respond){
   const info=(await db.prepare('PRAGMA table_info("'+table+'")').all()).results;
   const columns=info.map(c=>c.name),pk=info.filter(c=>c.pk).sort((a,b)=>a.pk-b.pk).map(c=>'"'+c.name+'"');
   const order=pk.length?pk.join(','):'rowid';
-  const rows=(await db.prepare('SELECT * FROM "'+table+'" ORDER BY '+order+' LIMIT 20 OFFSET ?').bind(offset).all()).results;
-  return respond({ok:true,table,columns,offset,rows:rows.map(r=>columns.map(c=>r[c])),next:rows.length===20?offset+20:null});
+  const limit=Number(q.get('limit')||20);if(!Number.isSafeInteger(limit)||limit<1||limit>200)return respond({error:'Invalid export page size'},400);
+  const rows=(await db.prepare('SELECT * FROM "'+table+'" ORDER BY '+order+' LIMIT ? OFFSET ?').bind(limit,offset).all()).results;
+  return respond({ok:true,table,columns,offset,rows:rows.map(r=>columns.map(c=>r[c])),next:rows.length===limit?offset+limit:null});
  }
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  if(Number(request.headers.get('content-length')||0)>300000)return respond({error:'Batch too large'},413);
