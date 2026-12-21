@@ -1,0 +1,40 @@
+name: Dov canonical portrait
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-dov-portrait.yml']
+permissions:
+  contents: write
+jobs:
+  portrait:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch origin main
+          python - <<'PY'
+          import os,json,urllib.request,re,pathlib,subprocess
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          req=urllib.request.Request(url,data=json.dumps({'sql':"SELECT person_id FROM persons WHERE lower(family_name)='pikelny' AND lower(given_name) LIKE 'dov%'"}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+          with urllib.request.urlopen(req) as r: result=json.load(r)
+          assert result['success']
+          rows=result['result'][0]['results']
+          assert len(rows)==1
+          pid=rows[0]['person_id']
+          assert re.fullmatch(r'P[0-9]{5}',pid)
+          source='assets/biographies/CTI-BIO-028/CTI-BIO-028-THM.jpg'
+          data=subprocess.check_output(['git','show','origin/main:'+source])
+          dest=pathlib.Path('assets/portraits')/(pid+'.jpg')
+          dest.parent.mkdir(parents=True,exist_ok=True)
+          if dest.exists(): assert dest.read_bytes()==data
+          else: dest.write_bytes(data)
+          print('Verified canonical portrait:',dest)
+          PY
+          git add assets/portraits
+          if ! git diff --cached --quiet; then
+            git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Preserve Dov portrait under permanent Person ID"
+            git push origin HEAD:operational-v2-assets
+          fi
