@@ -1,0 +1,51 @@
+name: Security history purge
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/security-history-purge.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Rewrite and verify before atomic push
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install 'git-filter-repo==2.47.0'
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$GIT_CONFIG_VALUE_0"
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          git clone --mirror "$url" /tmp/cti-purge.git
+          cd /tmp/cti-purge.git
+          git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags > /tmp/oldrefs
+          test "$(wc -l </tmp/oldrefs)" -eq 2
+          oldmain=$(git rev-parse refs/heads/main)
+          olddev=$(git rev-parse refs/heads/operational-v2-assets)
+          test "$olddev" = "$GITHUB_SHA"
+          maintree=$(git rev-parse refs/heads/main^{tree})
+          devtree=$(git rev-parse refs/heads/operational-v2-assets^{tree})
+          git filter-repo --sensitive-data-removal --invert-paths --path assets/new/CTI-V2-acceptance-backup.zip --strip-blobs-with-ids <(echo 7cea219279f9ca8bcfaf4d379c1d375f4728000a)
+          git rev-list --objects --all > /tmp/objects
+          ! grep -F 'assets/new/CTI-V2-acceptance-backup.zip' /tmp/objects
+          ! grep -q '^7cea219279f9ca8bcfaf4d379c1d375f4728000a' /tmp/objects
+          test "$(git rev-parse refs/heads/main^{tree})" = "$maintree"
+          test "$(git rev-parse refs/heads/operational-v2-assets^{tree})" = "$devtree"
+          git fsck --full --no-reflogs
+          git push --atomic --force-with-lease=refs/heads/main:$oldmain --force-with-lease=refs/heads/operational-v2-assets:$olddev "$url" refs/heads/main:refs/heads/main refs/heads/operational-v2-assets:refs/heads/operational-v2-assets
+          git clone --mirror "$url" /tmp/cti-verify.git
+          cd /tmp/cti-verify.git
+          git rev-list --objects --branches --tags > /tmp/remoteobjects
+          ! grep -F 'assets/new/CTI-V2-acceptance-backup.zip' /tmp/remoteobjects
+          ! grep -q '^7cea219279f9ca8bcfaf4d379c1d375f4728000a' /tmp/remoteobjects
+          test "$(git rev-parse refs/heads/main^{tree})" = "$maintree"
+          test "$(git rev-parse refs/heads/operational-v2-assets^{tree})" = "$devtree"
+          echo 'Remote branch history verified clean; current file trees unchanged. GitHub cache cleanup still required.'
