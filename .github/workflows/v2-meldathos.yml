@@ -1,0 +1,46 @@
+name: Stage V2 Meldathos reconciliation
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-meldathos.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preserve memorial records and identify candidates
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          people=q('SELECT person_id,given_name,family_name,display_name,life_status,hebrew_death_day,hebrew_death_month,hebrew_death_year FROM persons')
+          def norm(s): return re.sub(r'[^a-z0-9]','',str(s or '').lower())
+          records=json.loads(pathlib.Path('content/meldados.json').read_text())['people']
+          assert len(records)==len({r['id'] for r in records})
+          q("CREATE TABLE IF NOT EXISTS rebuild_memorial_review(legacy_id TEXT PRIMARY KEY,source_json TEXT NOT NULL,candidate_ids_json TEXT NOT NULL,status TEXT NOT NULL,person_id TEXT REFERENCES persons(person_id))")
+          for r in records:
+              name=norm(r.get('englishName'))
+              matches=[p for p in people if name and name in (norm(p['display_name']),norm((p['given_name'] or '')+' '+(p['family_name'] or '')))]
+              status='unmatched' if not matches else 'ambiguous' if len(matches)>1 else 'candidate'
+              q('INSERT OR IGNORE INTO rebuild_memorial_review VALUES(?,?,?,?,NULL)',[r['id'],json.dumps(r,ensure_ascii=False),json.dumps([p['person_id'] for p in matches]),status])
+          assert q('SELECT COUNT(*) n FROM rebuild_memorial_review')==[{'n':len(records)}]
+          assert len(people)==q('SELECT COUNT(*) n FROM persons')[0]['n']
+          assert not q('PRAGMA foreign_key_check')
+          print('Memorial review counts:',q('SELECT status,COUNT(*) n FROM rebuild_memorial_review GROUP BY status'))
+          print('Memorial link columns:',[x['name'] for x in q('PRAGMA table_info(memorial_links)')])
+          PY
