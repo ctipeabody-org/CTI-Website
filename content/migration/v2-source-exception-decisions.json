@@ -1,0 +1,26 @@
+{
+  "decisions": [
+    {
+      "itemId": "ITM026002",
+      "action": "reclassify_existing_asset_as_original",
+      "source": "assets/heritage/CTI-026/CTI-026-ENH-1.png",
+      "sha": "df22b768493dd06f979f1b3fbaac3fe0bd299d6b",
+      "size": 773127,
+      "destination": "assets/originals/ITM026002-ORG-1.png",
+      "reason": "Owner confirms no substantive enhancement; preserve exact bytes and prior filename provenance. No new AI or extraction."
+    },
+    {
+      "itemId": "ITM015001",
+      "action": "accept_missing_original",
+      "retain": [
+        "enhanced",
+        "thumbnail"
+      ]
+    },
+    {
+      "itemId": "ITM040001",
+      "action": "retain_unpublished_missing_source"
+    }
+  ],
+  "databaseApplication": "pending verified application to isolated V2"
+}
