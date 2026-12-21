@@ -1,0 +1,41 @@
+name: Import corroborated V2 memorial identities
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-memorial-import.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Link corroborated memorial identities
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          rows=q("SELECT e.legacy_id,e.candidate_ids_json,r.source_json FROM rebuild_memorial_evidence e JOIN rebuild_memorial_review r USING(legacy_id) WHERE e.disposition='corroborated'")
+          assert len(rows)==5
+          for r in rows:
+              ids=json.loads(r['candidate_ids_json'])
+              assert len(ids)==1
+              assert q("SELECT COUNT(*) n FROM persons WHERE person_id=? AND lower(life_status)='deceased'",ids)==[{'n':1}]
+              q("UPDATE rebuild_memorial_review SET person_id=?,status='corroborated' WHERE legacy_id=?",[ids[0],r['legacy_id']])
+          assert q("SELECT COUNT(*) n FROM rebuild_memorial_review WHERE status='corroborated' AND person_id IS NOT NULL")==[{'n':5}]
+          assert not q('PRAGMA foreign_key_check')
+          print('Five corroborated memorial records linked to existing Persons in replacement memorial relation.')
+          print('Person schema:',q("SELECT sql FROM sqlite_master WHERE type='table' AND name='persons'"))
+          print('Alias schema:',q("SELECT sql FROM sqlite_master WHERE type='table' AND name='person_identity_aliases'"))
+          print('Person status categories:',q('SELECT identity_status,membership_status,life_status,COUNT(*) n FROM persons GROUP BY identity_status,membership_status,life_status'))
+          PY
