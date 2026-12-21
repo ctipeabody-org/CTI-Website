@@ -1,0 +1,41 @@
+name: V2 leadership readiness
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-leadership-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Compare public roster and database groups
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,unicodedata,re
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def query(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: x=json.load(r)
+              assert x['success']
+              return x['result'][0]['results']
+          def norm(s):
+              return re.sub(r'[^a-z0-9]','',unicodedata.normalize('NFKD',s.lower().removeprefix('rabbi ')))
+          roster=json.load(open('content/leaders.json'))['leaders']
+          print('Existing public roster entries:',len(roster))
+          print('Public roster fields:',sorted(set().union(*(r.keys() for r in roster))))
+          people=query('select person_id,display_name,given_name,family_name,title from persons')
+          for r in roster:
+              name=r.get('name','')
+              matches=[p for p in people if norm(name) in {norm(p['display_name']),norm((p['given_name'] or '')+' '+(p['family_name'] or ''))}]
+              print('Public roster:',name,'exact candidates:',len(matches))
+          print('Group counts:',query('select g.name,count(m.person_id) as n from person_groups g left join person_group_memberships m on g.group_id=m.group_id group by g.group_id'))
+          print('Leadership audit completed without writes')
+          PY
