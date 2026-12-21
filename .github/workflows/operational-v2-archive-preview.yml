@@ -1,0 +1,43 @@
+name: CTI V2 historical migration preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-archive-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory historical records and asset destinations
+        run: |
+          python scripts/operational-v2-archive-plan.py > /tmp/cti-archive-plan.json
+          python - <<'PY'
+          import json,pathlib,collections,re
+          d=json.loads(pathlib.Path('/tmp/cti-archive-plan.json').read_text())
+          print('Legacy Items:',len(d['items']))
+          print('Archive collections:',len(d['collections']))
+          print('Issue counts:',dict(collections.Counter(x['issue'] for x in d['issues'])))
+          for a in d['collections']:
+              print(a['collection_id'],a['legacy']['id'],'key:',a['key_item_id'],'cover:',a['cover_item_id'],'unmatched:',len(a['unmatched_scans']))
+          destinations={}
+          folders={'original':'originals','enhanced':'enhanced','sepia':'enhanced','thumbnail':'thumbnails'}
+          codes={'original':'ORG','enhanced':'ENH','sepia':'SEP','thumbnail':'THM'}
+          for iid,item in d['items'].items():
+              counts=collections.Counter()
+              for path,role in item['files'].items():
+                  if role not in folders: continue
+                  counts[role]+=1
+                  dest=f'assets/{folders[role]}/{iid}-{codes[role]}-{counts[role]}{pathlib.Path(path).suffix.lower()}'
+                  if dest in destinations: raise RuntimeError('Destination collision')
+                  destinations[dest]=path
+          print('Proposed canonical file destinations:',len(destinations))
+          print('Existing source files:',sum(pathlib.Path(p).is_file() for p in destinations.values()))
+          print('Missing source files:',sum(not pathlib.Path(p).is_file() for p in destinations.values()))
+          for p in sorted(pathlib.Path('.').rglob('*')):
+              if p.is_file() and '.git' not in p.parts and p.suffix.lower() in ('.html','.json') and re.search(r'sanctuary|timeline',p.name,re.I):
+                  print('Specialized presentation source:',p)
+          print('Read-only preview complete; no files moved')
+          PY
