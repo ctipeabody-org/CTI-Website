@@ -1,0 +1,112 @@
+name: CTI independent Item rebuild staging
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-independent-item-rebuild.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+      - run: pip install Pillow pymupdf
+      - name: Prepare canonical assets and verified import
+        run: |
+          python - <<'PY'
+          import json,pathlib,hashlib,shutil,io
+          from PIL import Image,ImageOps
+          import fitz
+          p=pathlib.Path('content/migration/v2-item-metadata-preflight.json')
+          m=json.loads(p.read_text())
+          assert len(m['items'])==61 and len({i['id'] for i in m['items']})==61
+          for i in m['items']:
+              for f in i['files']:
+                  src=pathlib.Path('source-main')/f['path']
+                  data=src.read_bytes()
+                  assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==f['sha']
+                  role=f['role']; code={'original':'ORG','enhanced':'ENH','thumbnail':'THM'}[role]
+                  dst=pathlib.Path('assets')/({'original':'originals','enhanced':'enhanced','thumbnail':'thumbnails'}[role])/(i['id']+'-'+code+'-'+str(f['sequence'])+src.suffix.lower())
+                  dst.parent.mkdir(parents=True,exist_ok=True)
+                  if role=='thumbnail':
+                      with Image.open(src) as im:
+                          im=ImageOps.fit(ImageOps.exif_transpose(im).convert('RGB'),(800,600),Image.Resampling.LANCZOS)
+                          dst=dst.with_suffix('.png'); im.save(dst)
+                  else:
+                      if dst.exists() and dst.read_bytes()!=data: raise RuntimeError('Canonical collision')
+                      shutil.copyfile(src,dst)
+                  f['canonicalPath']=str(dst); f['sha256']=hashlib.sha256(dst.read_bytes()).hexdigest()
+                  f['sizeBytes']=dst.stat().st_size
+              if not any(f['role']=='thumbnail' for f in i['files']) and i['files']:
+                  f=next((f for f in i['files'] if f['role']=='enhanced'),i['files'][0])
+                  src=pathlib.Path(f['canonicalPath'])
+                  if src.suffix=='.pdf':
+                      with fitz.open(src) as doc:
+                          pix=doc[0].get_pixmap(matrix=fitz.Matrix(2,2))
+                          im=Image.open(io.BytesIO(pix.tobytes('png')))
+                  else: im=Image.open(src)
+                  dst=pathlib.Path('assets/thumbnails')/(i['id']+'-THM-1.png')
+                  dst.parent.mkdir(parents=True,exist_ok=True)
+                  ImageOps.fit(ImageOps.exif_transpose(im).convert('RGB'),(800,600),Image.Resampling.LANCZOS).save(dst)
+                  i['files'].append(dict(role='thumbnail',sequence=1,path=f['path'],canonicalPath=str(dst),sha256=hashlib.sha256(dst.read_bytes()).hexdigest(),sizeBytes=dst.stat().st_size,generated=True))
+              for f in i['files']:
+                  if f['role']=='thumbnail':
+                      with Image.open(f['canonicalPath']) as im: assert im.size==(800,600)
+          dst=pathlib.Path('assets/portraits/P00159.jpg');dst.parent.mkdir(parents=True,exist_ok=True)
+          shutil.copyfile('source-main/assets/new/P00159.jpg',dst)
+          m['portrait']['canonicalPath']=str(dst)
+          pathlib.Path('content/migration/v2-independent-verified.json').write_text(json.dumps(m,ensure_ascii=False,indent=2))
+          PY
+          git config user.name 'CTI migration'
+          git config user.email 'migration@ctipeabody.org'
+          git add assets/originals assets/enhanced assets/thumbnails assets/portraits/P00159.jpg content/migration/v2-independent-verified.json
+          git diff --cached --quiet || git commit -m 'Stage verified independent Item assets and thumbnails'
+          git push origin HEAD:operational-v2-assets
+      - name: Build isolated replacement relational tables
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          m=json.loads(pathlib.Path('content/migration/v2-independent-verified.json').read_text())
+          before=q('SELECT COUNT(*) AS n FROM persons')[0]['n']
+          old=q('SELECT COUNT(*) AS n FROM items')[0]['n']
+          # Preserve existing tables intact as rollback source. Build parallel replacement tables.
+          q("CREATE TABLE IF NOT EXISTS rebuild_items (item_id TEXT PRIMARY KEY CHECK(length(item_id)=9 AND item_id GLOB 'ITM[0-9][0-9][0-9][0-9][0-9][0-9]'), title TEXT NOT NULL,item_type TEXT NOT NULL,publication_status TEXT NOT NULL CHECK(publication_status='draft'),date_label TEXT,original_caption TEXT,legacy_metadata_json TEXT,review_flags_json TEXT)")
+          q("CREATE TABLE IF NOT EXISTS rebuild_aliases (legacy_id TEXT NOT NULL,item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),PRIMARY KEY(legacy_id,item_id))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_files (item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),role TEXT NOT NULL,sequence INTEGER NOT NULL,github_path TEXT NOT NULL,source_path TEXT NOT NULL,sha256 TEXT NOT NULL,size_bytes INTEGER NOT NULL,width INTEGER,height INTEGER,PRIMARY KEY(item_id,role,sequence))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_collections (collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT REFERENCES rebuild_items(item_id),cover_item_id TEXT REFERENCES rebuild_items(item_id),publication_status TEXT NOT NULL CHECK(publication_status='draft'))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_memberships (collection_id TEXT REFERENCES rebuild_collections(collection_id),item_id TEXT REFERENCES rebuild_items(item_id),display_order INTEGER NOT NULL,PRIMARY KEY(collection_id,item_id))")
+          for i in m['items']:
+              q('INSERT OR IGNORE INTO rebuild_items VALUES(?,?,?,?,?,?,?,?)',[i['id'],i['title'],i['itemType'],'draft',i.get('dateLabel'),i.get('originalCaption'),json.dumps(i.get('sourceMetadata'),ensure_ascii=False),json.dumps(i['reviewFlags'])])
+              q('INSERT OR IGNORE INTO rebuild_aliases VALUES(?,?)',[i['legacyId'],i['id']])
+              for f in i['files']:
+                  q('INSERT OR IGNORE INTO rebuild_files VALUES(?,?,?,?,?,?,?,?,?)',[i['id'],f['role'],f['sequence'],f['canonicalPath'],f['path'],f['sha256'],f['sizeBytes'],800 if f['role']=='thumbnail' else None,600 if f['role']=='thumbnail' else None])
+          for c in m['collections']:
+              q('INSERT OR IGNORE INTO rebuild_collections VALUES(?,?,?,?,?,?)',[c['legacyId'],c['title'],c.get('description'),c['keyItemId'],c['coverItemId'],'draft'])
+              for n,i in enumerate(c['members']): q('INSERT OR IGNORE INTO rebuild_memberships VALUES(?,?,?)',[c['legacyId'],i,n])
+          assert q('SELECT COUNT(*) AS n FROM rebuild_items')[0]['n']==61
+          assert q('SELECT COUNT(*) AS n FROM rebuild_collections')[0]['n']==20
+          assert q('SELECT COUNT(*) AS n FROM rebuild_files')[0]['n']==sum(len(i['files']) for i in m['items'])
+          assert not q('PRAGMA foreign_key_check')
+          assert before==q('SELECT COUNT(*) AS n FROM persons')[0]['n']
+          assert old==q('SELECT COUNT(*) AS n FROM items')[0]['n']
+          print('Replacement Item tables validated; old Item tables and Persons preserved.')
+          print('File count:',q('SELECT COUNT(*) AS n FROM rebuild_files'))
+          print('Missing originals:',q("SELECT item_id FROM rebuild_items WHERE NOT EXISTS (SELECT 1 FROM rebuild_files f WHERE f.item_id=rebuild_items.item_id AND f.role='original')"))
+          PY
