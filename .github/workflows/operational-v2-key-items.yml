@@ -1,0 +1,46 @@
+name: CTI V2 archive key items
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-key-items.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extend isolated archive schema
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(base,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('Schema query failed')
+              return obj['result'][0].get('results',[])
+          for table,col,definition in [('item_collections','key_item_id','TEXT REFERENCES items(item_id)'),('items','transcript','TEXT'),('items','transcript_review_status','TEXT'),('items','subtitle','TEXT')]:
+              if col not in {x['name'] for x in q('PRAGMA table_info('+table+')')}:
+                  q('ALTER TABLE '+table+' ADD COLUMN '+col+' '+definition)
+          q("""CREATE TRIGGER IF NOT EXISTS collection_key_membership_guard BEFORE UPDATE OF key_item_id,cover_item_id ON item_collections
+          WHEN (NEW.key_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.key_item_id))
+          OR (NEW.cover_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.cover_item_id))
+          BEGIN SELECT RAISE(ABORT,'Key and cover must be collection members'); END;""")
+          q("""CREATE TRIGGER IF NOT EXISTS collection_initial_membership_guard BEFORE INSERT ON item_collections
+          WHEN NEW.key_item_id IS NOT NULL OR NEW.cover_item_id IS NOT NULL
+          BEGIN SELECT RAISE(ABORT,'Add collection members before assigning key or cover'); END;""")
+          q("""CREATE TRIGGER IF NOT EXISTS collection_member_remove_guard BEFORE DELETE ON item_collection_memberships
+          WHEN EXISTS(SELECT 1 FROM item_collections WHERE collection_id=OLD.collection_id AND (key_item_id=OLD.item_id OR cover_item_id=OLD.item_id))
+          BEGIN SELECT RAISE(ABORT,'Reassign key or cover before removing member'); END;""")
+          q("""CREATE TRIGGER IF NOT EXISTS collection_member_identity_guard BEFORE UPDATE OF collection_id,item_id ON item_collection_memberships
+          BEGIN SELECT RAISE(ABORT,'Replace membership explicitly'); END;""")
+          if q('PRAGMA foreign_key_check'): raise RuntimeError('Foreign key violation')
+          print('Key Item, cover Item and transcript schema verified')
+          PY
