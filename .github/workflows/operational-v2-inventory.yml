@@ -1,0 +1,44 @@
+name: CTI V2 migration inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read-only schema and asset inventory
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, pathlib, re
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/9e48f330-f3f3-4ca6-8975-51f8468cc050/query'
+          def query(sql):
+              req=urllib.request.Request(base,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as response:
+                  result=json.load(response)
+              if not result.get('success'): raise RuntimeError('D1 inventory failed')
+              return result['result'][0]['results']
+          def ident(s):
+              if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',s): raise RuntimeError('Unexpected identifier')
+              return '"'+s+'"'
+          for t in query("SELECT name,type FROM sqlite_schema WHERE type IN ('table','view','trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name"):
+              name=t['name']
+              if name.startswith('_cf_'): continue
+              print(t['type'],name)
+              if t['type']=='table':
+                  q=ident(name)
+                  print('COUNT',query('SELECT COUNT(*) AS n FROM '+q)[0]['n'])
+                  print('COLUMNS',json.dumps([{k:c[k] for k in ('name','type','notnull','pk')} for c in query('PRAGMA table_info('+q+')')]))
+                  print('FK',json.dumps(query('PRAGMA foreign_key_list('+q+')')))
+          for p in pathlib.Path('.').rglob('*'):
+              if not p.is_file() or '.git' in p.parts: continue
+              if p.suffix.lower() in ('.json','.js','.mjs','.py','.html','.sql') and re.search(r'item|archive|album|gallery|thumb|meldatho',p.name,re.I):
+                  print('REPO SOURCE',str(p))
+          PY
