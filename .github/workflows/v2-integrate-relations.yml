@@ -1,0 +1,60 @@
+name: Integrate V2 relational schema
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-integrate-relations.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build normalized V2 relations and validate
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          before=q('SELECT COUNT(*) n FROM persons')
+          assert q('SELECT COUNT(*) n FROM rebuild_items')==[{'n':61}]
+          assert q('SELECT COUNT(*) n FROM rebuild_files')==[{'n':161}]
+          assert q("SELECT COUNT(*) n FROM rebuild_files WHERE item_id='ITM026002' AND role='original'")==[{'n':1}]
+          # Extend validated replacement tables in place; legacy tables remain rollback source.
+          def add(table,col,definition):
+              if col not in [r['name'] for r in q('PRAGMA table_info('+table+')')]:
+                  q('ALTER TABLE '+table+' ADD COLUMN '+col+' '+definition)
+          for col,definition in [('caption','TEXT'),('description','TEXT'),('intake_status',"TEXT NOT NULL DEFAULT 'incomplete'"),('provenance','TEXT'),('transcript','TEXT'),('transcript_html','TEXT'),('transcript_review','TEXT'),('citation','TEXT'),('source_exception','TEXT')]:
+              add('rebuild_items',col,definition)
+          for col,definition in [('revision','INTEGER NOT NULL DEFAULT 1'),('verification_status',"TEXT NOT NULL DEFAULT 'verified'"),('notes','TEXT')]:
+              add('rebuild_files',col,definition)
+          for col,definition in [('collection_type',"TEXT NOT NULL DEFAULT 'archive'"),('legacy_url','TEXT'),('cover_person_id','TEXT REFERENCES persons(person_id)'),('presentation_type',"TEXT NOT NULL DEFAULT 'archive'")]:
+              add('rebuild_collections',col,definition)
+          q("CREATE TABLE IF NOT EXISTS rebuild_item_persons(item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),person_id TEXT NOT NULL REFERENCES persons(person_id),role TEXT NOT NULL,display_order INTEGER,identification_status TEXT NOT NULL,notes TEXT,PRIMARY KEY(item_id,person_id,role))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_collection_persons(collection_id TEXT NOT NULL REFERENCES rebuild_collections(collection_id),person_id TEXT NOT NULL REFERENCES persons(person_id),role TEXT NOT NULL,display_order INTEGER,notes TEXT,PRIMARY KEY(collection_id,person_id,role))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_item_sources(source_id TEXT PRIMARY KEY,item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),citation TEXT,acknowledgment TEXT,source_reference TEXT,notes TEXT)")
+          q("CREATE TABLE IF NOT EXISTS rebuild_item_relationships(item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),related_item_id TEXT NOT NULL REFERENCES rebuild_items(item_id),relationship_type TEXT NOT NULL,notes TEXT,CHECK(item_id<>related_item_id),PRIMARY KEY(item_id,related_item_id,relationship_type))")
+          q("CREATE TABLE IF NOT EXISTS rebuild_identity_review(review_id TEXT PRIMARY KEY,item_id TEXT REFERENCES rebuild_items(item_id),collection_id TEXT REFERENCES rebuild_collections(collection_id),name_as_printed TEXT NOT NULL,role TEXT,source_reference TEXT,status TEXT NOT NULL DEFAULT 'pending',notes TEXT)")
+          q("CREATE TABLE IF NOT EXISTS rebuild_recovery_register(legacy_id TEXT PRIMARY KEY,disposition TEXT NOT NULL,notes TEXT)")
+          for legacy,disposition,notes in [('CTI-019','duplicate','Retired duplicate; exact parent unresolved'),('CTI-028','missing_source','Withdrawn incorrect scan association'),('CTI-031','consolidated','Reverse of ITM030001'),('CTI-032','consolidated','CTI-016'),('CTI-033','unresolved','Historical gathering source recovery'),('CTI-035','consolidated','Program component; parent unresolved'),('CTI-036','consolidated','Program component; parent unresolved'),('CTI-040','unpublished','Missing original photograph'),('CTI-041-IMG-5','excluded','Owner excluded independent Item; retained in source PDF')]:
+              q('INSERT OR IGNORE INTO rebuild_recovery_register VALUES(?,?,?)',[legacy,disposition,notes])
+          q("UPDATE rebuild_items SET source_exception='accepted_missing_original' WHERE item_id='ITM015001'")
+          q("UPDATE rebuild_items SET source_exception='unpublished_missing_source' WHERE item_id='ITM040001'")
+          q("UPDATE rebuild_items SET intake_status='complete' WHERE item_id<>'ITM040001' AND EXISTS(SELECT 1 FROM rebuild_files f WHERE f.item_id=rebuild_items.item_id AND f.role='thumbnail' AND f.width=800 AND f.height=600) AND (source_exception='accepted_missing_original' OR EXISTS(SELECT 1 FROM rebuild_files f WHERE f.item_id=rebuild_items.item_id AND f.role='original'))")
+          q("CREATE TRIGGER IF NOT EXISTS rebuild_original_update_guard BEFORE UPDATE ON rebuild_files WHEN OLD.role='original' BEGIN SELECT RAISE(ABORT,'Original immutable'); END")
+          q("CREATE TRIGGER IF NOT EXISTS rebuild_original_delete_guard BEFORE DELETE ON rebuild_files WHEN OLD.role='original' BEGIN SELECT RAISE(ABORT,'Original immutable'); END")
+          assert not q('PRAGMA foreign_key_check')
+          assert before==q('SELECT COUNT(*) n FROM persons')
+          assert q("SELECT COUNT(*) n FROM rebuild_items WHERE intake_status='complete'")==[{'n':60}]
+          print('Normalized replacement relations ready; 60 asset-complete Items, one unpublished missing-source Item. Legacy tables preserved.')
+          PY
