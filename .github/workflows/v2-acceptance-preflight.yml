@@ -1,0 +1,44 @@
+name: V2 acceptance preflight
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-acceptance-preflight.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 85bb67c16517ba408c097fba50fa5c631345688c
+          persist-credentials: false
+      - name: Validate package without exposing private data
+        run: |
+          python - <<'PY'
+          import zipfile,sqlite3,tempfile,pathlib
+          z=zipfile.ZipFile('assets/new/CTI-V2-acceptance-backup.zip')
+          assert z.testzip() is None
+          with tempfile.TemporaryDirectory() as d:
+              files=[n for n in z.namelist() if n.endswith('.sqlite')]
+              assert len(files)==1
+              p=pathlib.Path(d)/'db.sqlite'
+              p.write_bytes(z.read(files[0]))
+              c=sqlite3.connect(p)
+              assert c.execute('pragma integrity_check').fetchone()[0]=='ok'
+              assert not c.execute('pragma foreign_key_check').fetchall()
+              print('Persons:',c.execute('select count(*) from persons').fetchone()[0])
+              print('Invalid IDs:',c.execute("select count(*) from persons where person_id not glob 'P[0-9][0-9][0-9][0-9][0-9]'").fetchone()[0])
+              print('SQL exports:',sum(n.endswith('.sql') for n in z.namelist()))
+              print('Tables:',c.execute("select count(*) from sqlite_master where type='table' and name not like 'sqlite_%'").fetchone()[0])
+          PY
+      - name: Verify isolated Cloudflare access
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler d1 execute 988109b4-e6db-4521-856d-5e173669f235 --remote --command='SELECT 1' >/tmp/probe.log 2>&1 || { echo 'V2 access failed'; exit 1; }
+          echo 'V2 access confirmed'
