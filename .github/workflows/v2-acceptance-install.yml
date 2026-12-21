@@ -44,11 +44,30 @@ jobs:
           old.executescript((p/'previous.sql').read_text())
           def q(s): return '"'+s.replace('"','""')+'"'
           drops=[]
-          for typ in ('trigger','view','table'):
-              for (n,) in old.execute("select name from sqlite_master where type=? and name not like 'sqlite_%' and name not like '_cf_%' and name != 'd1_migrations'",(typ,)):
+          for typ in ('trigger','view'):
+              for (n,) in old.execute("select name from sqlite_master where type=? and name not like 'sqlite_%' and name not like '_cf_%'",(typ,)):
                   drops.append('DROP '+typ.upper()+' IF EXISTS '+q(n)+';')
-          # Drop and rebuild in one import, with deferred foreign keys.
-          dump=[s for s in c.iterdump() if s not in ('BEGIN TRANSACTION;','COMMIT;') and not s.startswith('DELETE FROM "sqlite_sequence"') and not s.startswith('INSERT INTO "sqlite_sequence"')]
+          def ordered(db):
+              names={n for (n,) in db.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '_cf_%' and name != 'd1_migrations'")}
+              deps={n:{r[2] for r in db.execute('pragma foreign_key_list('+q(n)+')')} & names - {n} for n in names}
+              result=[]
+              while deps:
+                  ready=sorted(n for n,d in deps.items() if not d)
+                  assert ready, 'Cyclic table dependencies require explicit handling'
+                  result.extend(ready)
+                  for n in ready: del deps[n]
+                  for d in deps.values(): d.difference_update(ready)
+              return result
+          drops.extend('DROP TABLE IF EXISTS '+q(n)+';' for n in reversed(ordered(old)))
+          names=ordered(c)
+          dump=[c.execute("select sql from sqlite_master where type='table' and name=?",(n,)).fetchone()[0]+';' for n in names]
+          for n in names:
+              prefix='INSERT INTO '+q(n)+' VALUES('
+              for row in c.execute('select * from '+q(n)):
+                  vals=[c.execute('select quote(?)',(v,)).fetchone()[0] for v in row]
+                  dump.append(prefix+','.join(vals)+');')
+          for typ in ('index','view','trigger'):
+              dump.extend(sql+';' for (sql,) in c.execute("select sql from sqlite_master where type=? and sql is not null",(typ,)))
           sql='PRAGMA defer_foreign_keys=ON;\n'+'\n'.join(drops+dump)+'\n'
           old.execute('pragma foreign_keys=on')
           old.executescript('BEGIN;\n'+sql+'\nCOMMIT;')
