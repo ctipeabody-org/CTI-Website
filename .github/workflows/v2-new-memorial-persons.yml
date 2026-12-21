@@ -1,0 +1,58 @@
+name: Import new V2 deceased Persons
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-new-memorial-persons.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Allocate permanent identities with duplicate safeguards
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re,unicodedata
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=()):
+              req=urllib.request.Request(url,data=json.dumps(dict(sql=sql,params=list(params))).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0].get('results',[])
+          def norm(s): return re.sub(r'[^a-z0-9]','',unicodedata.normalize('NFKD',str(s or '')).lower())
+          people=q('SELECT person_id,display_name,given_name,family_name FROM persons')
+          aliases=q('SELECT retired_person_id,retired_display_name FROM person_identity_aliases')
+          used={p['person_id'] for p in people}|{p['retired_person_id'] for p in aliases}
+          names={norm(p['display_name']) for p in people}|{norm((p['given_name'] or '')+' '+(p['family_name'] or '')) for p in people}|{norm(p['retired_display_name']) for p in aliases}
+          n=max([int(x[1:]) for x in used if re.fullmatch(r'P[0-9]+',x)] or [0])
+          rows=q("SELECT r.legacy_id,r.source_json,r.person_id FROM rebuild_memorial_review r JOIN rebuild_memorial_evidence e USING(legacy_id) WHERE e.disposition='new_person_candidate' ORDER BY r.legacy_id")
+          months=['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul']
+          created=0
+          for r in rows:
+              if r['person_id']: continue
+              s=json.loads(r['source_json']); name=s.get('englishName','').strip()
+              day=s.get('hebrewDay'); month=s.get('hebrewMonth'); year=s.get('hebrewYearOfDeath')
+              if not name or norm(name) in names or month not in months or not isinstance(day,int) or not 1<=day<=30 or (year is not None and (not isinstance(year,int) or not 1<=year<=9999)):
+                  q("UPDATE rebuild_memorial_review SET status='review' WHERE legacy_id=?",[r['legacy_id']]); continue
+              n+=1; pid='P'+str(n).zfill(5)
+              assert pid not in used
+              # Preserve full name; do not infer given/family split from ambiguous historical names.
+              # One atomic SQL statement creates the Person and a trigger records the source link.
+              q("CREATE TABLE IF NOT EXISTS rebuild_memorial_allocations(legacy_id TEXT PRIMARY KEY REFERENCES rebuild_memorial_review(legacy_id),person_id TEXT UNIQUE NOT NULL,display_name TEXT NOT NULL,hebrew_name TEXT,death_date TEXT,hebrew_day INTEGER,hebrew_month TEXT,hebrew_year INTEGER,biography TEXT)")
+              q("""CREATE TRIGGER IF NOT EXISTS rebuild_memorial_allocate AFTER INSERT ON rebuild_memorial_allocations BEGIN
+              INSERT INTO persons(person_id,display_name,identity_status,life_status,hebrew_given_name,death_date,hebrew_death_day,hebrew_death_month,hebrew_death_year,biography) VALUES(NEW.person_id,NEW.display_name,'provisional_memorial','deceased',NEW.hebrew_name,NEW.death_date,NEW.hebrew_day,NEW.hebrew_month,NEW.hebrew_year,NEW.biography);
+              UPDATE rebuild_memorial_review SET person_id=NEW.person_id,status='imported' WHERE legacy_id=NEW.legacy_id;
+              END""")
+              q('INSERT INTO rebuild_memorial_allocations VALUES(?,?,?,?,?,?,?,?,?)',[r['legacy_id'],pid,name,s.get('hebrewName') or None,s.get('dateOfDeath') or None,day,month,year,s.get('biography') or None])
+              names.add(norm(name)); used.add(pid); created+=1
+          assert not q('PRAGMA foreign_key_check')
+          assert q('SELECT COUNT(*) n FROM persons')[0]['n']==len(people)+created
+          print('New deceased Persons created:',created)
+          print('Memorial reconciliation:',q('SELECT status,COUNT(*) n FROM rebuild_memorial_review GROUP BY status'))
+          PY
