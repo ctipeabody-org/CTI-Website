@@ -1,0 +1,40 @@
+name: CTI V2 isolated staging
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-stage.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Provision isolated database
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.parse
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database'
+          def call(path='',data=None):
+              req=urllib.request.Request(base+path,data=None if data is None else json.dumps(data).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success'): raise RuntimeError('Cloudflare request failed')
+              return obj['result']
+          name='cti-operational-v2'
+          found=call('?'+urllib.parse.urlencode({'name':name}))
+          matches=[x for x in found if x['name']==name]
+          if len(matches)>1: raise RuntimeError('Ambiguous staging database')
+          db=matches[0] if matches else call('',{'name':name})
+          uid=db['uuid']
+          if uid=='9e48f330-f3f3-4ca6-8975-51f8468cc050': raise RuntimeError('Production database guard')
+          print('Staging database UUID:',uid)
+          result=call('/'+uid+'/query',{'sql':'SELECT COUNT(*) AS n FROM sqlite_schema WHERE type=\'table\' AND name NOT LIKE \'sqlite_%\' AND name NOT LIKE \'_cf_%\''})
+          print('Existing user tables:',result[0]['results'][0]['n'])
+          print('Isolated staging access verified')
+          PY
