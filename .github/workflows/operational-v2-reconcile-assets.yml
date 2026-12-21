@@ -1,0 +1,82 @@
+name: CTI V2 canonical asset reconciliation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/operational-v2-reconcile-assets.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+      - name: Reconcile verified canonical copies
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,hashlib,collections
+          from PIL import Image,ImageOps
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=None):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params or []}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          m=json.loads(pathlib.Path('content/migration/v2-asset-mapping.json').read_text())
+          excluded={x[0] for x in m['issues']}
+          items={r['item_id']:r for r in q('SELECT item_id,intake_status,legacy_metadata_json FROM items')}
+          verified=[]
+          for f in m['files']:
+              p=pathlib.Path(f['path'])
+              assert f['item_id'] in items and p.is_file()
+              data=p.read_bytes()
+              h=hashlib.sha256(data).hexdigest()
+              assert h==f['sha256']
+              if not f.get('generated'):
+                  assert hashlib.sha256(pathlib.Path(f['source']).read_bytes()).hexdigest()==h
+              w=ht=ph=None
+              try:
+                  with Image.open(p) as im:
+                      im.load()
+                      w,ht=im.size
+                      pix=list(ImageOps.exif_transpose(im).convert('L').resize((9,8),Image.Resampling.LANCZOS).getdata())
+                      ph='dhash64:'+format(sum((pix[y*9+x]>pix[y*9+x+1])<<(y*8+x) for y in range(8) for x in range(8)),'016x')
+              except (OSError,ValueError):
+                  if f['role']=='original' and data.startswith(b'%PDF-'): pass
+                  else: excluded.add(f['item_id']); continue
+              verified.append((f,h,len(data),w,ht,ph))
+          # Preserve immutable legacy file rows; register canonical copies as
+          # subsequent revisions, with source paths and fingerprints retained.
+          for f,h,size,w,ht,ph in verified:
+              iid,role,seq=f['item_id'],f['role'],f['sequence']
+              existing=q('SELECT file_id FROM item_files WHERE item_id=? AND github_path=? AND role=?',[iid,f['path'],role])
+              if existing: fid=existing[0]['file_id']
+              else:
+                  rev=q('SELECT COALESCE(MAX(revision),0)+1 AS n FROM item_files WHERE item_id=? AND role=? AND sequence=?',[iid,role,seq])[0]['n']
+                  fid=iid+'-canonical-'+role+'-'+str(seq)+'-v'+str(rev)
+                  q('INSERT INTO item_files(file_id,item_id,role,sequence,revision,github_path,source_reference,verification_status,width,height,sha256,size_bytes,perceptual_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[fid,iid,role,seq,rev,f['path'],f['source'],'verified',w,ht,h,size,ph])
+              q('INSERT OR IGNORE INTO item_file_fingerprints VALUES(?,?,?,?)',[fid,h,size,ph])
+              assert q('SELECT sha256 FROM item_file_fingerprints WHERE file_id=?',[fid])[0]['sha256']==h
+          # Do not publish automatically where an original or valid thumbnail
+          # is absent. Preserve original publication intent in legacy metadata.
+          for iid,r in items.items():
+              if iid in excluded: continue
+              fs=[v for v in verified if v[0]['item_id']==iid]
+              if not any(v[0]['role']=='original' for v in fs) or not any(v[0]['role']=='thumbnail' and v[3:5]==(800,600) for v in fs): continue
+              status=json.loads(r['legacy_metadata_json'] or '{}').get('status')
+              q('UPDATE items SET intake_status=?,publication_status=? WHERE item_id=?',['complete','published' if status=='active' else 'draft',iid])
+          assert not q('PRAGMA foreign_key_check')
+          print('Canonical copies verified:',len(verified))
+          print('Item status counts:',q('SELECT intake_status,publication_status,COUNT(*) AS n FROM items GROUP BY intake_status,publication_status'))
+          print('Excluded Items:',sorted(excluded))
+          print('Foreign key check passed')
+          PY
