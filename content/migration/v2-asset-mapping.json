@@ -1,0 +1,1093 @@
+{
+  "files": [
+    {
+      "item_id": "ID001001",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-001/CTI-001-ORG-1.jpg",
+      "path": "assets/originals/ID001001-ORG-1.jpg",
+      "sha256": "4aca8d472507e0be49fcbc0d8b5d0515cf1e85ea4355d5d372d71eb86f7b7097"
+    },
+    {
+      "item_id": "ID001001",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-001/CTI-001-ENH-1.png",
+      "path": "assets/enhanced/ID001001-ENH-1.png",
+      "sha256": "2dd5b1d41994e29fbb86a488227f9e023f673d2cf86a23257ca765edf03990a9"
+    },
+    {
+      "item_id": "ID001001",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-001/CTI-001-THM-1.png",
+      "path": "assets/thumbnails/ID001001-THM-1.png",
+      "sha256": "8813140f530687b2f13b5fe77cdc1149b7d2aeadaa2bf15e422dbd1eab1bc356",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "item_id": "ID001001",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-001/CTI-001-SEP-1.png",
+      "path": "assets/enhanced/ID001001-SEP-1.png",
+      "sha256": "123a0a8804604f32435ba8a9c35a28f25005dd43ac4279ea4fe9d5ec23a5d43d"
+    },
+    {
+      "item_id": "ID001001",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001001-ENH-1.png",
+      "path": "assets/thumbnails/ID001001-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "ed60e04cf9de8f15c6f3c8b7c1648b1b1467e4e09e34f221edcfc67855250ba3"
+    },
+    {
+      "item_id": "ID001002",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-002/CTI-002-ORG-1.png",
+      "path": "assets/originals/ID001002-ORG-1.png",
+      "sha256": "b5531c077ac33ec5d665957afad448212582dd1ef83b4e948b81443d158413db"
+    },
+    {
+      "item_id": "ID001002",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/images/gallery/cti-september-1983-ai-enhanced-colorized.jpg",
+      "path": "assets/enhanced/ID001002-ENH-1.jpg",
+      "sha256": "57e5de21d583edb5a6bb9cf84c0b5f32ced6f682454d07b79bd3750b128733e4"
+    },
+    {
+      "item_id": "ID001002",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-002/CTI-002-THM-1.png",
+      "path": "assets/thumbnails/ID001002-THM-1.png",
+      "sha256": "45e3517ce8120664446b3f056203e827efce006bfe22366f066c8b1fdb5f5988",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001002",
+      "role": "enhanced",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-002/CTI-002-ENH-1.png",
+      "path": "assets/enhanced/ID001002-ENH-2.png",
+      "sha256": "b799f5f9f93c2b6e4d132426bd98770079aed6fec290c343e730144d6e5fae0d"
+    },
+    {
+      "item_id": "ID001003",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-003/CTI-003-ORG-1.png",
+      "path": "assets/originals/ID001003-ORG-1.png",
+      "sha256": "2527f43d8958223d821628b023a1d02f47c9235a1c54aabc55a349d9ee9f40cd"
+    },
+    {
+      "item_id": "ID001003",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/images/gallery/cti-october-1994-ai-enhanced-colorized.jpg",
+      "path": "assets/enhanced/ID001003-ENH-1.jpg",
+      "sha256": "3cfa12c8d4f05e2ba6ab6f5709129189aadfe18c87dee349413cb5f48a78606a"
+    },
+    {
+      "item_id": "ID001003",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-003/CTI-003-THM-1.png",
+      "path": "assets/thumbnails/ID001003-THM-1.png",
+      "sha256": "2f3ec10e5753dbc943ec18ce30381bc5abb2a98c8ef3c5d79e4932fcaced00a6",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001003",
+      "role": "enhanced",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-003/CTI-003-ENH-1.png",
+      "path": "assets/enhanced/ID001003-ENH-2.png",
+      "sha256": "e3e01d6d88c9451619efb9b409c06de1a16a1225c882afcb7108496c77d985b7"
+    },
+    {
+      "item_id": "ID001004",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-004/CTI-004-THM-1.png",
+      "path": "assets/thumbnails/ID001004-THM-1.png",
+      "sha256": "60110c76542f4cc1f26910cdc30720d136d6741e478018fb05c492e7c14d75fe",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "item_id": "ID001004",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-004/CTI-004-ENH-1.png",
+      "path": "assets/enhanced/ID001004-ENH-1.png",
+      "sha256": "e49f0395c7b5258354dd755700774cf6879e5baf202dd5b63f032a6758210934"
+    },
+    {
+      "item_id": "ID001004",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-004/CTI-004-SEP-1.png",
+      "path": "assets/enhanced/ID001004-SEP-1.png",
+      "sha256": "dfe5c732445ae440df19314f73e2fcc9d921355966ba2b73d3e32d9ee45336b4"
+    },
+    {
+      "item_id": "ID001004",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-004/CTI-004-ORG-1.jpg",
+      "path": "assets/originals/ID001004-ORG-1.jpg",
+      "sha256": "02a82cdcf82755cddcb5f53b3c79c85bdd68be8ce527355ea77214c11ad69051"
+    },
+    {
+      "item_id": "ID001004",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001004-ENH-1.png",
+      "path": "assets/thumbnails/ID001004-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "60380f2bc73a44aaa0d46cbe1eccd0b8b06247425b26df73d125449dbcce4c3b"
+    },
+    {
+      "item_id": "ID001005",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-005/CTI-005-THM-1.png",
+      "path": "assets/thumbnails/ID001005-THM-1.png",
+      "sha256": "1a48187d593a4deecc3729324aad0160396188b77009368e6021124e3350664c",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001005",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-005/CTI-005-ENH-1.png",
+      "path": "assets/enhanced/ID001005-ENH-1.png",
+      "sha256": "d3b611cf4d69c6b3dbcda43d3ddc1cd3e50cba239dbe93403fb8204448bc3be2"
+    },
+    {
+      "item_id": "ID001005",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-005/CTI-005-ORG-1.png",
+      "path": "assets/originals/ID001005-ORG-1.png",
+      "sha256": "b910eee2863d70b533a3f4c79c46b2d17ab71c2718328e944df13e16d66282c5"
+    },
+    {
+      "item_id": "ID001005",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-005/CTI-005-ORG-2.jpg",
+      "path": "assets/originals/ID001005-ORG-2.jpg",
+      "sha256": "bf3a7e154500fe8f8a234ee6ab1d3d25411b651aaa9adead6029cb69bd6eecee"
+    },
+    {
+      "item_id": "ID001006",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-006/CTI-006-ORG-1.jpg",
+      "path": "assets/originals/ID001006-ORG-1.jpg",
+      "sha256": "c5a7e8eab6d0c5aff613b017ee4c27ba121dce201f0b433293366d5cd8edec9c"
+    },
+    {
+      "item_id": "ID001006",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/originals/ID001006-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001006-THM-1.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "32925eb82913c1aeac19a3536e04f504fc37dac6286dabf803c235014e18c4c0"
+    },
+    {
+      "item_id": "ID001007",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-007/CTI-007-THM-1.png",
+      "path": "assets/thumbnails/ID001007-THM-1.png",
+      "sha256": "57fe6d2620982122d1e8716f06e0629fc7cf88ca6984019eeb87a413bab7d3c5",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001007",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-007/CTI-007-ENH-1.png",
+      "path": "assets/enhanced/ID001007-ENH-1.png",
+      "sha256": "847e8c59cc96ee8069d7f939e6ea29fbcf5f4e4eec9a5884271c82418f52b90a"
+    },
+    {
+      "item_id": "ID001007",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-007/CTI-007-ORG-1.png",
+      "path": "assets/originals/ID001007-ORG-1.png",
+      "sha256": "8383aebc6514a3435b0c28085366fcece60642f11738d4636595d52a6cfa96c7"
+    },
+    {
+      "item_id": "ID001007",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-007/CTI-007-ORG-2.jpg",
+      "path": "assets/originals/ID001007-ORG-2.jpg",
+      "sha256": "f4582191a72f6c1050b0123000029d472362de19c3130738218089d9a8be1b14"
+    },
+    {
+      "item_id": "ID001007",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-007/CTI-007-THM-2.png",
+      "path": "assets/thumbnails/ID001007-THM-2.png",
+      "sha256": "ab8e5fe5ee501c96af824a1a6e8bf5a4152ebf7ccd26d89bd24ec6bf0d6c9a9f",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001009",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-009/CTI-009-THM-1.png",
+      "path": "assets/thumbnails/ID001009-THM-1.png",
+      "sha256": "9dabcc6501a29fa6bce67292e52723335cefebf656fb7407848670f9b62c308a",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "item_id": "ID001009",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-009/CTI-009-SEP-1.png",
+      "path": "assets/enhanced/ID001009-SEP-1.png",
+      "sha256": "b346e5eeddb67dedb9e69e33beef5fdcde6740a6e0d3525dd90a505d54035d19"
+    },
+    {
+      "item_id": "ID001009",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-009/CTI-009-ORG-1.jpg",
+      "path": "assets/originals/ID001009-ORG-1.jpg",
+      "sha256": "7d802e64e280be92628d17d4c069e21679f0c0b317f33d0f2bc93ff339743e76"
+    },
+    {
+      "item_id": "ID001009",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/originals/ID001009-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001009-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "01fa924efaf20063e5ded7b9917335ea41ddbd2f55efc38a043049c3d8534820"
+    },
+    {
+      "item_id": "ID001010",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-010/CTI-010-ORG-1.png",
+      "path": "assets/originals/ID001010-ORG-1.png",
+      "sha256": "d578300e503da700149096af5276d041278155b16d92d2f7b1437612998bed40"
+    },
+    {
+      "item_id": "ID001010",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-010/CTI-010-ENH-1.png",
+      "path": "assets/enhanced/ID001010-ENH-1.png",
+      "sha256": "85af7fd75e67bd95f436f17f43d24173108c814871be0346aa37e3716380ed6a"
+    },
+    {
+      "item_id": "ID001010",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-010/CTI-010-THM-3.png",
+      "path": "assets/thumbnails/ID001010-THM-1.png",
+      "sha256": "d800dd02529301c223f2868b2ce6c4458eb0556cb8944160a1591d66b62068cb",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001010",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-010/CTI-010-THM-1.png",
+      "path": "assets/thumbnails/ID001010-THM-2.png",
+      "sha256": "8225d54fa3081248f53825ded26d5052a58c399c7e82090dee065508a134e0a5",
+      "width": 1448,
+      "height": 1086
+    },
+    {
+      "item_id": "ID001011",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-011/CTI-011-ORG-1.png",
+      "path": "assets/originals/ID001011-ORG-1.png",
+      "sha256": "50e3fbf104e288007941e80afa16d1714732371b23cd9d913877f99d759eb0c2"
+    },
+    {
+      "item_id": "ID001011",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-011/CTI-011-THM-1.png",
+      "path": "assets/thumbnails/ID001011-THM-1.png",
+      "sha256": "73071faef9a561498773f9729aa2b6664dbf3f8b6108e96336f11f863e873d20",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001011",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-011/CTI-011-ENH-1.png",
+      "path": "assets/enhanced/ID001011-ENH-1.png",
+      "sha256": "04fad5192195d5fb27ab4988f752574d573566afe6c936bdb010da940ebf62cc"
+    },
+    {
+      "item_id": "ID001011",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/archive/originals/cti-early-religious-leaders-original.jpg",
+      "path": "assets/originals/ID001011-ORG-2.jpg",
+      "sha256": "9d2b7489a4662944569e9dc40e2beb30c9ab56c2f1fae816319c074b76123d78"
+    },
+    {
+      "item_id": "ID001013",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-013/CTI-013-ORG-1.jpg",
+      "path": "assets/originals/ID001013-ORG-1.jpg",
+      "sha256": "b5056ebed9bb63c4166dba73023858ea5a0322884d9af5afcf3e745ed49f6f29"
+    },
+    {
+      "item_id": "ID001013",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-013/CTI-013-ENH-1.png",
+      "path": "assets/enhanced/ID001013-ENH-1.png",
+      "sha256": "beee0516cc069b14c5b3098877ceabc3d79886f4c702fd09e89d14d97eb325ae"
+    },
+    {
+      "item_id": "ID001013",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-013/CTI-013-THM-1.png",
+      "path": "assets/thumbnails/ID001013-THM-1.png",
+      "sha256": "1c16324721fcebe76b42f108e05cdfa355eca5acd13b9da7c8ffc4abf081944f",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001014",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-014/CTI-014-ORG-1.jpg",
+      "path": "assets/originals/ID001014-ORG-1.jpg",
+      "sha256": "0cac20056f470f193eb3fc0e3b38d41cb42725e1b4794edf27c73958a43547bb"
+    },
+    {
+      "item_id": "ID001014",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-014/CTI-014-THM-1.png",
+      "path": "assets/thumbnails/ID001014-THM-1.png",
+      "sha256": "21004b42ef15f41f97c6374bc8f3a707a896531fe3b4ceb20466d7fdd2de0207",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001014",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-014/CTI-014-THM-2.png",
+      "path": "assets/thumbnails/ID001014-THM-2.png",
+      "sha256": "c65f8c0e1bf859bf5b02746ef494c9b8034d3cbf7e7d1a72a18be4ab987dde89",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001015",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/archive/originals/I-581-01-15-033-web.jpg",
+      "path": "assets/originals/ID001015-ORG-1.jpg",
+      "sha256": "e1953cc1cc25366cfa9662e2ae12942fab38cf37dea11e746ac4cd28c8129ade"
+    },
+    {
+      "item_id": "ID001015",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-015/CTI-015-THM-1.png",
+      "path": "assets/thumbnails/ID001015-THM-1.png",
+      "sha256": "1537975bf3c049f55997bdc7a884f6c8e1824586cd66bfd9e8d29d93a447d612",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "item_id": "ID001015",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-015/CTI-015-SEP-1.png",
+      "path": "assets/enhanced/ID001015-SEP-1.png",
+      "sha256": "f1cd9373decd326ebc0b483bc505c830bb79ade75627df980762b2e41523af43"
+    },
+    {
+      "item_id": "ID001015",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-015/CTI-015-ORG-1.jpg",
+      "path": "assets/originals/ID001015-ORG-2.jpg",
+      "sha256": "1edb25d2ff215f55427aa184833a70b43b133839a9e0ecfa6538d53c3eb7b4bf"
+    },
+    {
+      "item_id": "ID001015",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/originals/ID001015-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001015-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "b9f558f3b665294a6753e1bb411f12dfd1cc12d9182bb32cd6a7bf79569b390f"
+    },
+    {
+      "item_id": "ID001016",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-016/CTI-016-ORG-1.jpg",
+      "path": "assets/originals/ID001016-ORG-1.jpg",
+      "sha256": "509f8dafaeb669b9ae392f7b0cd24d9c079f7720fd623ab1991053d0bbb3fd58"
+    },
+    {
+      "item_id": "ID001016",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-016/CTI-016-PDF-1.pdf",
+      "path": "assets/originals/ID001016-ORG-2.pdf",
+      "sha256": "81cf537e8da07ea3aff7a933e493ca114dd1ad719fad7fc26128c9da8fa063d9"
+    },
+    {
+      "item_id": "ID001016",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-016/CTI-016-THM-1.png",
+      "path": "assets/thumbnails/ID001016-THM-1.png",
+      "sha256": "e73fd1dbfd59b2b20a446a455be4914571e443d7ceb0da05fa26d332a1a023b8",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001017",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/archive/originals/I-581-01-15-025-web.jpg",
+      "path": "assets/originals/ID001017-ORG-1.jpg",
+      "sha256": "fa506d705fec9245caa306ad7a6126ec5fdd866669515fa415b4815f163dab46"
+    },
+    {
+      "item_id": "ID001017",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-017/CTI-017-THM-1.png",
+      "path": "assets/thumbnails/ID001017-THM-1.png",
+      "sha256": "1944e48e2b23ee743e2d04e2c23f5f712837cb6a69d32a0f4c7e8c65cae970ad",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "item_id": "ID001017",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-017/CTI-017-ENH-1.png",
+      "path": "assets/enhanced/ID001017-ENH-1.png",
+      "sha256": "67d9626df9673e62d3203b937c93113a6f60114ee517e9363b5cc82220084016"
+    },
+    {
+      "item_id": "ID001017",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-017/CTI-017-ORG-1.jpg",
+      "path": "assets/originals/ID001017-ORG-2.jpg",
+      "sha256": "c8b3607d9b4711a8671aa2796829d8b0d3e490927866fd66025aefa6318a6bb2"
+    },
+    {
+      "item_id": "ID001017",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001017-ENH-1.png",
+      "path": "assets/thumbnails/ID001017-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "875ab3eb77254d61eec37adc7c032e682eb3e12852b76651d6ac9dbe3602140d"
+    },
+    {
+      "item_id": "ID001018",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-002/CTI-002-THM-1.png",
+      "path": "assets/thumbnails/ID001018-THM-1.png",
+      "sha256": "45e3517ce8120664446b3f056203e827efce006bfe22366f066c8b1fdb5f5988",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001018",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-018/CTI-018-THM-1.png",
+      "path": "assets/thumbnails/ID001018-THM-2.png",
+      "sha256": "2640e7bfeac1a39ac0fc63cd845f16bd6536137534fb69a6462dc63d77e7b5f1",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001020",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-020/CTI-020-ORG-1.jpg",
+      "path": "assets/originals/ID001020-ORG-1.jpg",
+      "sha256": "ea8451aa34716c742a3f1eeaf1a10617bd568142d32fc68484f10b1003860f46"
+    },
+    {
+      "item_id": "ID001020",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/originals/ID001020-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001020-THM-1.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "8a30485e3b92620a9d9c4551389fbe20af4fa8887fcaadbc8bb8eb547561c8d3"
+    },
+    {
+      "item_id": "ID001021",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-021/CTI-021-THM-1.png",
+      "path": "assets/thumbnails/ID001021-THM-1.png",
+      "sha256": "c5b3f470bc34e692e50a0c3a93e3e669b114d5d631f122c8b2381daf2c7f7d02",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001021",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-021/CTI-021-SEP-1.png",
+      "path": "assets/enhanced/ID001021-SEP-1.png",
+      "sha256": "7434d218b829974b3247c55bb7a95d68e8553fd8d8db57a9f995a70572418573"
+    },
+    {
+      "item_id": "ID001021",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-021/CTI-021-ORG-1.jpg",
+      "path": "assets/originals/ID001021-ORG-1.jpg",
+      "sha256": "5a8f6cda69a38d2ae9952f8f3a97de8f96b58194c723c4493745e86ac13b3da7"
+    },
+    {
+      "item_id": "ID001022",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-022/CTI-022-ORG-1.jpg",
+      "path": "assets/originals/ID001022-ORG-1.jpg",
+      "sha256": "2e6ad63ea7381b9c44f3bc03486c2817041792ddd15abf66392c7de9ae123418"
+    },
+    {
+      "item_id": "ID001022",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-022/CTI-022-PDF-1.pdf",
+      "path": "assets/originals/ID001022-ORG-2.pdf",
+      "sha256": "bed3866d966ce9becfb8876c42d36bec50ed172bbad1bc0d8e850d7a73f3dfc8"
+    },
+    {
+      "item_id": "ID001022",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-022/CTI-022-ENH-1.png",
+      "path": "assets/enhanced/ID001022-ENH-1.png",
+      "sha256": "9304832e18d3f2b0e9e74df96174c6f7041229c5f161dac8a036ab55f579955d"
+    },
+    {
+      "item_id": "ID001022",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-022/CTI-022-THM-1.png",
+      "path": "assets/thumbnails/ID001022-THM-1.png",
+      "sha256": "8476855791a0ac834f0452b990ab36125dc1acd2d095485c1192b79897b71395",
+      "width": 1448,
+      "height": 1086
+    },
+    {
+      "item_id": "ID001022",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001022-ENH-1.png",
+      "path": "assets/thumbnails/ID001022-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "4ae6b5c09b4f9b96fdfa1fc117fa9c6c7d64079a181f12d875808be2a3b31190"
+    },
+    {
+      "item_id": "ID001023",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/archive/originals/I-581-01-15-034-web.jpg",
+      "path": "assets/originals/ID001023-ORG-1.jpg",
+      "sha256": "9fafd9a5eeab733d5a5d58eaecc08b31fb63001c382144701dc421a1da57cbb5"
+    },
+    {
+      "item_id": "ID001023",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-023/CTI-023-THM-1.png",
+      "path": "assets/thumbnails/ID001023-THM-1.png",
+      "sha256": "9b91adb286e2a1c580dea3663ffa125c33729766ae05aac8cc32a39ec08ab264",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "item_id": "ID001023",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-023/CTI-023-ENH-1.png",
+      "path": "assets/enhanced/ID001023-ENH-1.png",
+      "sha256": "0772ac9c7d1d7d9268d23933c9f1b812b1cd5de58c30dfb2fe72b2b41050a392"
+    },
+    {
+      "item_id": "ID001023",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-023/CTI-023-ORG-1.png",
+      "path": "assets/originals/ID001023-ORG-2.png",
+      "sha256": "2c78673007786eb2efc4faeba9039e881b92b78f2962eaa62715ee30504aa721"
+    },
+    {
+      "item_id": "ID001023",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001023-ENH-1.png",
+      "path": "assets/thumbnails/ID001023-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "23f9873ed28f793a722bf1324e2809be95e42e6dfa66b7b7a59b54cc6fff02eb"
+    },
+    {
+      "item_id": "ID001024",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-024/CTI-024-ORG-1.jpg",
+      "path": "assets/originals/ID001024-ORG-1.jpg",
+      "sha256": "f4a3b514eedb5d70339e41a9bda969874afb35a0d34e4dd22f341dcedc9e0ab3"
+    },
+    {
+      "item_id": "ID001024",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-024/CTI-024-ENH-1.png",
+      "path": "assets/enhanced/ID001024-ENH-1.png",
+      "sha256": "41e4d023a809553e6b8eae6e00a41b09ff27de35d1713bb15e324eebf60c02a4"
+    },
+    {
+      "item_id": "ID001024",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-024/CTI-024-THM-1.png",
+      "path": "assets/thumbnails/ID001024-THM-1.png",
+      "sha256": "e0b5728a9416f75cdd95fa6f5fe66715cb09a9d891d826389c932df06b63b2f8",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001025",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/images/gallery/cti-2018-hershoff-letter-jewish-journal.jpg",
+      "path": "assets/originals/ID001025-ORG-1.jpg",
+      "sha256": "a938f32b044c8042835c5edeb02d4ae47d05c3df15daec0849822504ea686b14"
+    },
+    {
+      "item_id": "ID001025",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-025/CTI-025-THM-1.png",
+      "path": "assets/thumbnails/ID001025-THM-1.png",
+      "sha256": "cc8bdc1f151198231f1721700aba99dfdaf6091fc9f2e7c1b7d2e9650b32ccad",
+      "width": 1448,
+      "height": 1086
+    },
+    {
+      "item_id": "ID001025",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-025/CTI-025-ENH-1.png",
+      "path": "assets/enhanced/ID001025-ENH-1.png",
+      "sha256": "ac98cbdfbf099e7fc44415a28857d0f9a23e91dc1ca04d93f0c0bbcc4fb1bb24"
+    },
+    {
+      "item_id": "ID001025",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-025/CTI-025-ORG-1.png",
+      "path": "assets/originals/ID001025-ORG-2.png",
+      "sha256": "df3bd351e2d24fbe255f16f3c12acb58ac6ea00b82d579b945653b529457a0af"
+    },
+    {
+      "item_id": "ID001025",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/enhanced/ID001025-ENH-1.png",
+      "path": "assets/thumbnails/ID001025-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "7036124e126ebd683e8fa268c4071080fa1f37468f8974acb23c61df22a55a29"
+    },
+    {
+      "item_id": "ID001026",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-026/CTI-026-THM-1.png",
+      "path": "assets/thumbnails/ID001026-THM-1.png",
+      "sha256": "291094609a9e8a802d75d7ee8d5b67ea318b24ba19f78386323837e3b6900d14",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001026",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-026/CTI-026-ENH-1.png",
+      "path": "assets/enhanced/ID001026-ENH-1.png",
+      "sha256": "387f7bb30851dcedf7b731947a0d5b438aaaa97690791e9c88296cebf793d9f2"
+    },
+    {
+      "item_id": "ID001026",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-026/CTI-026-ORG-1.png",
+      "path": "assets/originals/ID001026-ORG-1.png",
+      "sha256": "5a22982fc975664584e7ab12f242670321a1873d65e97e2612d5095fab72b035"
+    },
+    {
+      "item_id": "ID001027",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/archive/originals/cti-2022-weekly-news-centennial-article.jpg",
+      "path": "assets/originals/ID001027-ORG-1.jpg",
+      "sha256": "da661eee360731c508ec4cc4e167835c3dd23e7d6e9f1a26d914d1b3fe218b87"
+    },
+    {
+      "item_id": "ID001027",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-027/CTI-027-THM-1.png",
+      "path": "assets/thumbnails/ID001027-THM-1.png",
+      "sha256": "c9a90684e0579be3c28b9af7305bdf85a5ffa3966ebdbfc79547cb8cf74ec346",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001027",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-027/CTI-027-ENH-1.png",
+      "path": "assets/enhanced/ID001027-ENH-1.png",
+      "sha256": "b61ef381abe79d5c5ae2d6576988df15f14bfe6fc8aa67780ace6e194ac273fe"
+    },
+    {
+      "item_id": "ID001027",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-027/CTI-027-ORG-1.png",
+      "path": "assets/originals/ID001027-ORG-2.png",
+      "sha256": "4c2ac12773f473490fa5117040a0c74badb2082e7208d239cdf3ec4d07da4676"
+    },
+    {
+      "item_id": "ID001027",
+      "role": "original",
+      "sequence": 3,
+      "source": "assets/heritage/CTI-027/CTI-027-ORG-2.png",
+      "path": "assets/originals/ID001027-ORG-3.png",
+      "sha256": "7d73e11c1fa23dee675e5120cf32b6ea2330bb82d8dee657997873e38b724707"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-037/CTI-037-THUMB-1.png",
+      "path": "assets/thumbnails/ID001037-THM-1.png",
+      "sha256": "b5abf6fda30750385cb824d0e4630e05e6ac8716b288c52bac884e9e5521d924",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001037",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-037/CTI-037-ENH-1.png",
+      "path": "assets/enhanced/ID001037-ENH-1.png",
+      "sha256": "80795b255ebe14543895739eae2fa8fad9ff11e1308f7ef5ffa217842ed7cb03"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-037/CTI-037-ORG-1.jpg",
+      "path": "assets/originals/ID001037-ORG-1.jpg",
+      "sha256": "01b17cf90bf7f24019b4084aa67fbcd7b40f2cb8471e54aa61782c50aa5defa9"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "original",
+      "sequence": 2,
+      "source": "assets/heritage/CTI-037/CTI-037-ORG-2.jpg",
+      "path": "assets/originals/ID001037-ORG-2.jpg",
+      "sha256": "539608c08d9b6a9f65f58845559a99e6366c8dbb6fa8004267b24379340e7644"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "original",
+      "sequence": 3,
+      "source": "assets/heritage/CTI-037/CTI-037-ORG-3.jpg",
+      "path": "assets/originals/ID001037-ORG-3.jpg",
+      "sha256": "bcebb8dee5c781ae5e9f9f6641bd42a8bc71fcd115318fc19a0cd409acf5b6ac"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "original",
+      "sequence": 4,
+      "source": "assets/heritage/CTI-037/CTI-037-ORG-4.jpg",
+      "path": "assets/originals/ID001037-ORG-4.jpg",
+      "sha256": "07962caf5a7a4e3e6f8deea22c4e0b49bfd1956d418fa9fd0372b9fd5523caeb"
+    },
+    {
+      "item_id": "ID001037",
+      "role": "original",
+      "sequence": 5,
+      "source": "assets/heritage/CTI-037/CTI-037-ORG-5.jpg",
+      "path": "assets/originals/ID001037-ORG-5.jpg",
+      "sha256": "565ab0f53697e4d925737eb2fd03bcd308f32deb8eb45c6efc13d5e66bbb8717"
+    },
+    {
+      "item_id": "ID001038",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-038/CTI-038-THM-1.png",
+      "path": "assets/thumbnails/ID001038-THM-1.png",
+      "sha256": "19f498575ff1c7e2bd543957774ffd4638159a8012ea2e4bb70b89adbaabf8c7",
+      "width": 1200,
+      "height": 800
+    },
+    {
+      "item_id": "ID001038",
+      "role": "sepia",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-038/CTI-038-SEP-1.png",
+      "path": "assets/enhanced/ID001038-SEP-1.png",
+      "sha256": "f7c527282337d8df9a030acd08a44f6d08c0b76bdc139e8abd0d0475344c5ed5"
+    },
+    {
+      "item_id": "ID001038",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-038/CTI-038-ORG-1.jpg",
+      "path": "assets/originals/ID001038-ORG-1.jpg",
+      "sha256": "b84d7a97cb25c45f9836fa9fb525d6535adfc5cf5ff7dff1c4313e21e4ec00c8"
+    },
+    {
+      "item_id": "ID001038",
+      "role": "thumbnail",
+      "sequence": 2,
+      "source": "assets/originals/ID001038-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001038-THM-2.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "e5e50e772bf745a71a9c607e0dbbffe6c4a1afa980a2050adcbd17f3252f2432"
+    },
+    {
+      "item_id": "ID001008",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-008/CTI-008-THM-1.png",
+      "path": "assets/thumbnails/ID001008-THM-1.png",
+      "sha256": "f42347acff55d037c1d228a575e2f90f6da82e3c78a7bdf00365a9cdfd745982",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001012",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-012/CTI-012-ORG-1.jpg",
+      "path": "assets/originals/ID001012-ORG-1.jpg",
+      "sha256": "9384a0ffa7dc8f5bebfd2ad955f7ca798a54b40dd872b853d1e6b23a8ed1cd65"
+    },
+    {
+      "item_id": "ID001012",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-012/CTI-012-THM-1.jpg",
+      "path": "assets/thumbnails/ID001012-THM-1.jpg",
+      "sha256": "d18224b15885d96d10bc87341b8a1c86a8ef3be38ecfccb9b42098603db63792",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001012",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-012/CTI-012-ENH-1.png",
+      "path": "assets/enhanced/ID001012-ENH-1.png",
+      "sha256": "4b0378a95b5fd93b5df0d917d4ecef9094a490d5d08ed59fba7012569cac56db"
+    },
+    {
+      "item_id": "ID001039",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-039/CTI-039-ORG-1.jpg",
+      "path": "assets/originals/ID001039-ORG-1.jpg",
+      "sha256": "5c3a2c14c356c10a01a26dea0939de2304af8ab0fba1b812829afde7769a6ebd"
+    },
+    {
+      "item_id": "ID001039",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-039/CTI-039-ENH-1.png",
+      "path": "assets/enhanced/ID001039-ENH-1.png",
+      "sha256": "118a0cb04b5aafd5225d090f13c6476cf0922c22d02454fe1b33197637d3a262"
+    },
+    {
+      "item_id": "ID001039",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/enhanced/ID001039-ENH-1.png",
+      "path": "assets/thumbnails/ID001039-THM-1.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "5ff62be88f539891c393d2b87f7d41910e78cae439b9421f5f9c40eb510a58ee"
+    },
+    {
+      "item_id": "ID001042",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-042/CTI-042-IMG-1.jpg",
+      "path": "assets/originals/ID001042-ORG-1.jpg",
+      "sha256": "944cbf49a3429d3393dba39ecc6786ad9031ec1aed2b861e7293c108d1a722a6"
+    },
+    {
+      "item_id": "ID001042",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-042/CTI-042-THM-1.png",
+      "path": "assets/thumbnails/ID001042-THM-1.png",
+      "sha256": "fbadccf31054ac764fa83ef0f0c5963e07c0e8950de35dd781ed6d75a2329c9d",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001042",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-042/CTI-042-ENH-1.png",
+      "path": "assets/enhanced/ID001042-ENH-1.png",
+      "sha256": "089bbbd5eb00ab4681551bc76a8b22f2dbf22fea2bd846d595ade615ef98aef6"
+    },
+    {
+      "item_id": "ID001043",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-043/CTI-043-ORG-1.png",
+      "path": "assets/originals/ID001043-ORG-1.png",
+      "sha256": "719617aa92e221dad26550e46e3f2b72a4657335efcf09cf624eb497e10580ff"
+    },
+    {
+      "item_id": "ID001043",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-043/CTI-043-THM-1.png",
+      "path": "assets/thumbnails/ID001043-THM-1.png",
+      "sha256": "9cc516a1b6ac45093ef5c60d4ea62b51017176a8ccfa522b1cc6e4d7b66fabd4",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "item_id": "ID001043",
+      "role": "enhanced",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-043/CTI-043-ENH-1.png",
+      "path": "assets/enhanced/ID001043-ENH-1.png",
+      "sha256": "285a1677bcc47bad1cd2eae6f54649bce050f7b07a1dc8eeaae67bc4443651a0"
+    },
+    {
+      "item_id": "ID001044",
+      "role": "original",
+      "sequence": 1,
+      "source": "assets/heritage/CTI-044/CTI-044-ORG-1.jpg",
+      "path": "assets/originals/ID001044-ORG-1.jpg",
+      "sha256": "819e6e0ac95cdd6c5323c5c35e88bf7664dbafe136930749afa4b31c2c9828c2"
+    },
+    {
+      "item_id": "ID001044",
+      "role": "thumbnail",
+      "sequence": 1,
+      "source": "assets/originals/ID001044-ORG-1.jpg",
+      "path": "assets/thumbnails/ID001044-THM-1.jpg",
+      "width": 800,
+      "height": 600,
+      "generated": true,
+      "sha256": "f74dbbac153fa7e5edecc7a7f31c35dbeae38ed0c9436d60cd923e913ee69b51"
+    }
+  ],
+  "issues": [
+    [
+      "ID001018",
+      "no registered original"
+    ],
+    [
+      "ID001028",
+      "no registered original"
+    ],
+    [
+      "ID001028",
+      "thumbnail requires review or PDF rendering"
+    ],
+    [
+      "ID001008",
+      "no registered original"
+    ],
+    [
+      "ID001040",
+      "no registered original"
+    ],
+    [
+      "ID001040",
+      "thumbnail requires review or PDF rendering"
+    ],
+    [
+      "ID001041",
+      "no registered original"
+    ],
+    [
+      "ID001041",
+      "thumbnail requires review or PDF rendering"
+    ]
+  ]
+}
