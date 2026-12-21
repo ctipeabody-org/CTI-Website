@@ -21,6 +21,7 @@ jobs:
           ref: 85bb67c16517ba408c097fba50fa5c631345688c
           persist-credentials: false
       - name: Prepare and validate replacement
+        id: prepare
         run: |
           set -eu
           umask 077
@@ -75,15 +76,41 @@ jobs:
           tables=[n for (n,) in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'")]
           counts={n:c.execute('select count(*) from '+q(n)).fetchone()[0] for n in tables}
           assert all(old.execute('select count(*) from '+q(n)).fetchone()[0]==v for n,v in counts.items())
+          # Use bounded API batches, retaining a recovery bookmark for the entire operation.
+          statements=drops+dump
+          print('Maximum statement bytes:',max(len(x.encode()) for x in statements))
+          assert all(len(x.encode())<95000 for x in statements), 'Individual SQL statement exceeds safe D1 limit'
+          (p/'statements.json').write_text(json.dumps(statements))
           (p/'install.sql').write_text(sql)
           (p/'counts.json').write_text(json.dumps(counts))
           print('Replacement rehearsed successfully; tables:',len(tables))
           PY
       - name: Import into V2
         run: |
-          set -eu
-          npx --yes wrangler d1 execute "$DB" --remote --file=/tmp/cti-install/install.sql >/tmp/cti-install/import.log 2>&1 || { python -c "import pathlib,re; s=pathlib.Path('/tmp/cti-install/import.log').read_text(); print('Import diagnostic codes:',re.findall(r'\\b(?:D1_ERROR|SQLITE_[A-Z_]+|[0-9]{4,5})\\b',s)[-20:]); print('Recognized causes:',[x for x in ['foreign key','too large','too many','syntax error','not authorized','no such table','already exists','database name','transaction','timeout','authentication'] if x in s.lower()])"; exit 1; }
-          echo 'V2 import completed'
+          python - <<'PY'
+          import os,json,urllib.request,pathlib
+          p=pathlib.Path('/tmp/cti-install')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+os.environ['DB']+'/query'
+          statements=json.loads((p/'statements.json').read_text())
+          batches=[]
+          batch=[]
+          size=0
+          for stmt in statements:
+              n=len(stmt.encode())
+              if batch and (size+n>90000 or len(batch)>=40):
+                  batches.append(batch); batch=[]; size=0
+              batch.append(stmt); size+=n
+          if batch: batches.append(batch)
+          for i,batch in enumerate(batches):
+              req=urllib.request.Request(url,data=json.dumps({'sql':'PRAGMA defer_foreign_keys=ON;\n'+'\n'.join(batch)}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req) as r: x=json.load(r)
+                  assert x['success'] and all(v.get('success',True) for v in x['result'])
+              except Exception as e:
+                  print('Batch failed:',i+1,'of',len(batches),type(e).__name__)
+                  raise SystemExit(1)
+              print('Batch completed:',i+1,'of',len(batches))
+          PY
       - name: Verify installed records
         run: |
           python - <<'PY'
@@ -102,6 +129,13 @@ jobs:
           assert query("select count(*) as n from persons where person_id not glob 'P[0-9][0-9][0-9][0-9][0-9]'")[0]['n']==0
           print('Verified all table counts, foreign keys and Person IDs; Persons:',counts['persons'])
           PY
+      - name: Restore previous V2 on failed import or verification
+        if: failure() && steps.prepare.outcome == 'success'
+        run: |
+          set -eu
+          BOOKMARK=$(python -c "import json; x=json.load(open('/tmp/cti-install/bookmark.json')); print(x['bookmark'])")
+          npx --yes wrangler d1 time-travel restore "$DB" --bookmark="$BOOKMARK" --yes >/tmp/cti-install/restore.log 2>&1 || { echo 'Automatic recovery failed; stop and inspect bookmark'; exit 1; }
+          echo 'Previous V2 restored'
       - name: Remove temporary private files
         if: always()
         run: rm -rf /tmp/cti-install
