@@ -1,0 +1,50 @@
+name: Encrypted V2 export
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-encrypted-export.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export and encrypt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p encrypted
+          npx --yes wrangler d1 export 988109b4-e6db-4521-856d-5e173669f235 --remote --output=/tmp/v2.sql >/tmp/export.log 2>&1 || { echo 'Export failed'; exit 1; }
+          test -s /tmp/v2.sql
+          cat >/tmp/public.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtr2rXDv3cYCyRWl4/JiP
+          PtzqxJQx9SWacWOpSYvb476oDNCgS2Rj9nmCDREMAWU0NyBL+Kxtbj568UxtTXDe
+          DjfU9k97nLEskgMcqrkvgOYxKoquWPzL5TZS2PE7awxx2Da6DNFN/E83yP9MnEoJ
+          lB0qbfQ/XhKm/d3+I9iAW7Dk6xWvB2UEpZboeof+FQzr3ijCGVhV6TGkkV5ZCAGR
+          G23/e3Rjc6thaN17wQC1SHbcbmQm9UoLAzfjM7Yt8tXndaPQ8VgXb3uaYWVWmVc6
+          5N3JploJHJzPhNESeuFfDhNTKyq9sBy9itvpOxjeQMPAKJfTpWxK+9pQ01G7TjSP
+          5dTrzXGpJfJ1FckaH9S13AEywnQxgsZL0Sw+jb3Hop1WWTdVilbHCU7SRLfL4BM3
+          wnMUhYOtJZZDPv4JSytnQtFT13VY695CmGJ7iDP85eQLlPrS0OIYvh1pkzKShGWP
+          DC17YxXRkiMSUFJE8KvkTtakf9O+daPNPkRJ9jgER7zHAgMBAAE=
+          -----END PUBLIC KEY-----
+          KEY
+          openssl cms -encrypt -binary -aes256 -in /tmp/v2.sql -outform DER -out encrypted/v2.sql.cms < /dev/null /tmp/public.pem 2>/dev/null || true
+          # CMS expects a certificate; use a random symmetric password wrapped with RSA instead.
+          rm -f encrypted/v2.sql.cms
+          openssl rand -hex 32 >/tmp/pass
+          gzip -c /tmp/v2.sql | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:/tmp/pass -out encrypted/v2.sql.gz.enc
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/public.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in /tmp/pass -out encrypted/key.enc
+          rm -f /tmp/v2.sql /tmp/pass /tmp/export.log
+          echo 'Encrypted export prepared'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-v2-snapshot
+          path: encrypted/
+          retention-days: 1
