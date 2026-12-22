@@ -1,0 +1,31 @@
+name: Audit website-wide Person references
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/website-person-reference-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,re,json
+          files=[Path(x) for x in subprocess.check_output(['git','ls-files'],text=True).splitlines()]
+          patterns={'legacy person IDs':r'CTI-BIO-\d+|(?:meldado|leader)-profile\.html','person links':r'(?:person|meldado-person|leader-profile)\.(?:html?|htm)\?|P\d{5}','person data':r'leaders\.json|leadership-bios\.json|meldados\.json|/public/(?:leadership|meldathos|person)','portrait paths':r'assets/(?:biographies|persons/portraits|portraits|images/(?:leadership|meldados))/','static person markup':r'leader-card|leader-photo|biography|founder|president|memorial-plaque'}
+          for p in files:
+              if p.suffix not in ['.html','.htm','.js','.json']: continue
+              if str(p).startswith(('docs/','.github/')): continue
+              s=p.read_text(errors='replace')
+              hits={k:len(re.findall(v,s,re.I)) for k,v in patterns.items()}
+              hits={k:v for k,v in hits.items() if v}
+              if hits: print(str(p),json.dumps(hits))
+          PY
