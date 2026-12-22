@@ -362,14 +362,13 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  if(attempts>=10)return respond({error:'Too many identification attempts. Please try again in 15 minutes.'},429);
  await subs.put(attemptKey,String(attempts+1),{expirationTtl:1800});
 
- const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim().replace(/\s+/g,' ').toLowerCase();
- if(!name||name.length>160)return respond({error:'Please enter your name.'},400);
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
  if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return respond({error:'Please enter a valid email address.'},400);
  if(typeof b.passcode!=='string'||!b.passcode.trim()||b.passcode.length>256)return respond({error:'Please enter the CTI passcode.'},400);
  if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'The CTI passcode is incorrect.'},401);
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living' AND p.membership_status='Current'").bind(email).all()).results.filter(p=>String(p.display_name||'').trim().replace(/\s+/g,' ').toLowerCase()===name);
- if(matches.length!==1)return respond({error:'Your name and email address do not match an eligible Person record. Please contact the synagogue office if your information needs updating.'},409);
- const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,expiresIn:3600});
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living' AND p.membership_status='Current'").bind(email).all()).results;
+ if(matches.length!==1)return respond({error:'Your email address could not be uniquely matched to an eligible Person record. Please contact the synagogue office.'},409);
+ const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
@@ -445,7 +444,7 @@ if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const legacy=canonical?null:await subs.get(await subKey(session.email),'json');
  const record=canonical||(legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null);
  const months=await readMeldathoMonthGroups(session.personId);
- return respond({memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:[...new Set([...months,...(!canonical&&record?record.serviceMonths||[]:[])])].filter(m=>serviceMonths.has(m))});
+ return respond({name:session.name,memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:[...new Set([...months,...(!canonical&&record?record.serviceMonths||[]:[])])].filter(m=>serviceMonths.has(m))});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
