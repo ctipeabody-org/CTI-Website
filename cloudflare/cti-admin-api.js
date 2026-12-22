@@ -340,6 +340,13 @@ const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.
 // Person-bound congregant sessions, separate from staff authorization.
 if(url.pathname==='/person-session'&&request.method==='POST'){
  if(!subs||!env.MELDADOS_PASSWORD)return respond({error:'Congregant access unavailable'},503);
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+ const bucket=Math.floor(Date.now()/900000);
+ const attemptKey='person-auth-attempt:'+await subKey(ip)+':'+bucket;
+ const attempts=Number(await subs.get(attemptKey)||0);
+ if(attempts>=10)return respond({error:'Too many identification attempts. Please try again in 15 minutes.'},429);
+ await subs.put(attemptKey,String(attempts+1),{expirationTtl:1800});
+
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim().replace(/\s+/g,' ').toLowerCase();
  if(!name||name.length>160||email.length>254||typeof b.passcode!=='string'||b.passcode.length>256)return respond({error:'Check your name, email and CTI passcode'},400);
  if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'Check your name, email and CTI passcode'},401);
