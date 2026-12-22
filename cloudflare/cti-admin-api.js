@@ -325,6 +325,21 @@ if(url.pathname==='/settings/congregation/zoom'){
  return respond({error:'Method not allowed'},405);
 }
 
+if(url.pathname==='/relationships/review'){
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const kv=env.CTI_PRIVATE_SETTINGS;if(!kv)return respond({error:'Review storage unavailable'},503);
+ if(request.method==='GET'){
+ const page=await kv.list({prefix:'relationship-review:',limit:100,cursor:url.searchParams.get('cursor')||undefined});
+ const entries=[];for(const key of page.keys){const value=await kv.get(key.name,'json');if(value)entries.push({key:key.name,...value});}
+ return respond({entries,cursor:page.list_complete?null:page.cursor});
+ }
+ if(request.method==='POST'){
+ const b=await request.json();if(typeof b.key!=='string'||!b.key.startsWith('relationship-review:')||!['resolved','dismissed'].includes(b.decision)||typeof b.note!=='string'||!b.note.trim()||b.note.length>1000)return respond({error:'A decision and review note are required'},400);
+ const entry=await kv.get(b.key,'json');if(!entry)return respond({error:'Review item not found'},404);
+ await kv.put('relationship-reviewed:'+crypto.randomUUID(),JSON.stringify({...entry,decision:b.decision,note:b.note.trim(),reviewedBy:role,reviewedAt:new Date().toISOString()}));await kv.delete(b.key);return respond({ok:true});
+ }
+ return respond({error:'Method not allowed'},405);
+}
 if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
  return respond({token:session,role,expiresIn:28800})}
 
