@@ -3,6 +3,23 @@
 // Passwords and GitHub token are NEVER exposed to the browser.
 // SITE_ORIGIN must explicitly identify the approved website.
 // Configure GITHUB_REPOSITORY as a Worker environment variable.
+// Allowlisted, transactional change recording for Person memorial fields.
+const memorialChangeFields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','death_date','public_biography'];
+async function recordMemorialChange(db,{personId,actorId,role,before,after,source,undoOf=null}){
+ if(!actorId)throw Error('An identified actor is required');
+ const keys=Object.keys(after);
+ if(!keys.length||keys.some(k=>!memorialChangeFields.includes(k))||keys.some(k=>!Object.hasOwn(before,k)))throw Error('Invalid change fields');
+ const id=crypto.randomUUID(),old=JSON.stringify(before),next=JSON.stringify(after);
+ const guard=keys.map(k=>k+' IS ?').join(' AND ');
+ const audit=db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,operation,changed_by_person_id,changed_by_role,source,before_json,after_json,undo_of_change_id,summary) SELECT ?,'Person',person_id,?,?,?,?,?,?,?,? FROM persons WHERE person_id=? AND membership_status='Meldatho' AND "+guard).bind(id,undoOf?'undo':'update',actorId,role,source,old,next,undoOf,undoOf?'Memorial changes restored':'Memorial information updated',personId,...keys.map(k=>before[k]));
+ const update=db.prepare("UPDATE persons SET "+keys.map(k=>k+'=?').join(',')+" WHERE person_id=? AND EXISTS (SELECT 1 FROM change_history WHERE change_id=?)").bind(...keys.map(k=>after[k]),personId,id);
+ const result=await db.batch([audit,update]);
+ if(result.some(r=>r.meta.changes!==1))throw Error('Record changed since it was loaded; reload before retrying');
+ const saved=await db.prepare("SELECT "+keys.join(',')+" FROM persons WHERE person_id=?").bind(personId).first();
+ const history=await db.prepare("SELECT before_json,after_json,changed_by_person_id FROM change_history WHERE change_id=?").bind(id).first();
+ if(!saved||keys.some(k=>saved[k]!==after[k])||history?.before_json!==old||history?.after_json!==next||history?.changed_by_person_id!==actorId)throw Error('Change committed but readback could not be verified; inspect history before retrying');
+ return {changeId:id,verified:true};
+}
 async function circularAncestry(db,after){
  if(!['parent','grandparent'].includes(after.relationship_type))return false;
  const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id||'').all()).results;
