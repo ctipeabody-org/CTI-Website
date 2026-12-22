@@ -323,6 +323,14 @@ if(url.pathname==='/settings/congregation/zoom'){
  return respond({error:'Method not allowed'},405);
 }
 
+if(url.pathname==='/changes'&&request.method==='GET'){
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const db=env.CTI_V2_DB,where=[],args=[];
+ for(const [param,col] of [['type','h.entity_type'],['id','h.entity_id'],['actor','h.changed_by_person_id']]){const value=url.searchParams.get(param);if(value){if(value.length>150)return respond({error:'Invalid filter'},400);where.push(col+'=?');args.push(value)}}
+ const offset=Number(url.searchParams.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
+ const rows=(await db.prepare("SELECT h.*,p.display_name AS actor_name FROM change_history h LEFT JOIN persons p ON p.person_id=h.changed_by_person_id"+(where.length?' WHERE '+where.join(' AND '):'')+" ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all()).results;
+ return respond({entries:rows.slice(0,50),next:rows.length>50?offset+50:null});
+}
 if(url.pathname==='/relationships/review'){
  const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;
