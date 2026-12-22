@@ -20,9 +20,8 @@ jobs:
               try: return json.load(urllib.request.urlopen(req))['result'][0]['results']
               except urllib.error.HTTPError as e:
                   print('D1 error:',e.read().decode()[:1000]);raise
-          n=q('SELECT count(*) AS n FROM persons')[0]['n']
-          q("UPDATE persons SET membership_status=CASE WHEN life_status='deceased' THEN 'Meldatho' ELSE 'Associate' END WHERE life_status='deceased' OR membership_status IS NULL OR trim(membership_status)='' OR lower(trim(membership_status)) IN ('unknown','undefined','unclassified')")
-          assert q("SELECT count(*) AS n FROM persons WHERE (life_status='deceased' AND membership_status IS NOT 'Meldatho') OR membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
-          assert q('SELECT count(*) AS n FROM persons')[0]['n']==n
-          print(q('SELECT membership_status,count(*) AS n FROM persons GROUP BY membership_status ORDER BY membership_status'))
+          print(q("SELECT sql FROM sqlite_schema WHERE type='table' AND name='persons'"))
+          print(q("SELECT name,sql FROM sqlite_schema WHERE type IN ('index','trigger') AND tbl_name='persons'"))
+          print(q("SELECT name FROM sqlite_schema WHERE type='table' AND lower(sql) LIKE '%references persons%'"))
+          print(q("SELECT membership_status,life_status,count(*) AS n FROM persons GROUP BY membership_status,life_status"))
           PY
