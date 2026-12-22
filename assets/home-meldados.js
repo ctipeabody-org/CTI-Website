@@ -29,7 +29,7 @@ let people=[],lastMonth='';
 function render(){
  const month=currentMonth();if(month===lastMonth)return;lastMonth=month;
  heading.textContent=month;
- const matching=people.filter(p=>normalize(p.hebrewMonth)===month&&['approved','published','stub'].includes(p.reviewStatus)&&p.approved!==false).sort((a,b)=>Number(a.hebrewDay)-Number(b.hebrewDay)||String(a.englishName).localeCompare(String(b.englishName)));
+ const matching=people.filter(p=>normalize(p.hebrewMonth)===month&&p.approved===true).sort((a,b)=>Number(a.hebrewDay)-Number(b.hebrewDay)||String(a.englishName).localeCompare(String(b.englishName)));
  const visible=matching.slice(0,48),grid=document.getElementById('home-plaque-grid'),ranges=document.getElementById('home-date-ranges');
  grid.replaceChildren();ranges.replaceChildren();
  let index=0;const base=Math.floor(visible.length/8),extra=visible.length%8;
@@ -45,5 +45,5 @@ function render(){
  }
  document.getElementById('home-memorial-overflow').textContent=matching.length>48?matching.length-48+' additional memorials appear on the full Meldados page.':'';
 }
-fetch('content/meldados.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Unable to load memorial records');return r.json()}).then(data=>{people=data.people||[];render();setInterval(render,60000)}).catch(()=>{list.textContent='Memorials are temporarily unavailable.'});
+fetch('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/meldathos',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Unable to load memorial records');return r.json()}).then(data=>{people=data.people||[];render();setInterval(render,60000)}).catch(()=>{list.textContent='Memorials are temporarily unavailable.'});
 })();
