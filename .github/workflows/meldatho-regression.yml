@@ -126,3 +126,5 @@ jobs:
             }finally{await browser.close()}
           })().catch(e=>{console.error(e.name);process.exitCode=1});
           JS
+
+# Repeat full regression after portrait and undo deployment.
