@@ -432,9 +432,12 @@ if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
  if(!v||typeof v.hebrewName!=='string'||v.hebrewName.length>200||typeof v.biography!=='string'||v.biography.length>50000||v.day!==null&&(!Number.isInteger(v.day)||v.day<1||v.day>30)||v.year!==null&&(!Number.isInteger(v.year)||v.year<1||v.year>9999)||v.month!==null&&![...serviceMonths,'Adar I','Adar II'].includes(v.month))return respond({error:'Invalid memorial information'},400);
  const photo=b.photo||null;
  if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
+ const document=b.biographyDocument||null;
+ if(document&&(!document.name||typeof document.name!=='string'||document.name.length>255||! /\.(pdf|docx|txt)$/i.test(document.name)||typeof document.data!=='string'||document.data.length>9000000||!/^data:[^;,]*;base64,[A-Za-z0-9+/=]+$/.test(document.data)))return respond({error:'Invalid biography document'},400);
  const id=crypto.randomUUID();
+ if(document)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-biography:'+id,document.data);
  if(photo)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-photo:'+id,photo);
- await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()}));
+ await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,biographyDocumentName:document?.name||null,status:'pending',submittedAt:new Date().toISOString()}));
  return respond({ok:true,requestId:id});
 }
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
