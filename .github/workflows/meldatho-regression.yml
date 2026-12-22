@@ -1,0 +1,82 @@
+name: Meldatho regression
+on:
+  push:
+    paths:
+      - '.github/workflows/meldatho-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Calendar and source regression
+        run: |
+          node <<'JS'
+          const fs=require('fs'),assert=require('assert/strict');
+          const dates=new Function(fs.readFileSync('assets/meldatho-dates.js','utf8')+';return CTIDates')();
+          for(const [s,day,month,year] of [['2020-08-01',11,'Av',5780],['2024-03-24',14,'Adar II',5784],['2023-03-07',14,'Adar',5783],['2024-02-23',14,'Adar I',5784],['2024-10-03',1,'Tishrei',5785]]){
+            assert.deepEqual(dates.fromEnglish(s,'before'),{day,month,year});
+            assert.equal(dates.fromHebrew(day,month,year,'before'),s);
+            const h=dates.fromEnglish(s,'after');
+            assert.equal(dates.fromHebrew(h.day,h.month,h.year,'after'),s);
+          }
+          assert.throws(()=>dates.fromHebrew(30,'Adar II',5784,'before'));
+          assert.throws(()=>dates.fromHebrew(14,'Adar I',5783,'before'));
+          assert.throws(()=>dates.fromEnglish('2023-02-29','before'));
+          for(const p of ['meldados.html','meldados-today.html','subscribe-meldados.html','update-meldatho.html']){
+            const s=fs.readFileSync(p,'utf8');
+            for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);
+            assert(s.includes('update-meldatho.html'));
+          }
+          console.log('Calendar cases and page scripts passed');
+          JS
+          node --check assets/meldados.js
+      - name: Live read-only public and authentication checks
+        run: |
+          python - <<'PY'
+          import urllib.request,urllib.error,json
+          base='https://cti-admin-api.congregation-tifereth-israel.workers.dev'
+          site='https://ctipeabody-org.github.io/CTI-Website/'
+          def get(url): return urllib.request.urlopen(url,timeout=30).read()
+          p=json.loads(get(base+'/public/meldathos'))['people']
+          assert p and len({x['id'] for x in p})==len(p)
+          assert all(isinstance(x['publicRememberedBy'],list) for x in p)
+          assert all(not x['photo'] or x['photo']=='assets/portraits/'+x['id']+'.jpg' for x in p)
+          print('Public memorial count:',len(p),'with remembrance:',sum(bool(x['publicRememberedBy']) for x in p))
+          for page in ['meldados.html','meldados-today.html','subscribe-meldados.html','update-meldatho.html','assets/meldatho-dates.js']:
+              assert get(site+page)
+              print('Available:',page)
+          for endpoint,expected in [('preferences',401),('update-request',401),('manage',410),('confirm',410)]:
+              try: urllib.request.urlopen(urllib.request.Request(base+'/meldathos/'+endpoint,data=b'{}',headers={'Content-Type':'application/json'}),timeout=30)
+              except urllib.error.HTTPError as e: assert e.code==expected,(endpoint,e.code)
+              else: raise AssertionError(endpoint)
+          print('Authentication and retired endpoints passed')
+          PY
+      - name: Read-only D1 integrity
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':[]}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              return json.load(urllib.request.urlopen(req))['result'][0]['results']
+          for label,sql in [
+              ('Membership counts',"SELECT membership_status,count(*) AS n FROM persons GROUP BY membership_status"),
+              ('Active memorials',"SELECT count(*) AS n FROM persons WHERE membership_status='Meldatho' AND memorial_active=1"),
+              ('Invalid Hebrew years',"SELECT count(*) AS n FROM persons WHERE membership_status='Meldatho' AND hebrew_death_year IS NOT NULL AND hebrew_death_year NOT BETWEEN 5000 AND 6999"),
+              ('Subscriptions',"SELECT count(*) AS n FROM meldatho_subscriptions"),
+              ('Monthly group memberships',"SELECT count(*) AS n FROM person_group_memberships WHERE group_id LIKE 'meldatho-%'"),
+              ('Pending relationship reviews',"SELECT count(*) AS n FROM meldatho_relationship_reviews WHERE status='pending'"),
+              ('Obsolete relationship types',"SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")]:
+              print(label,q(sql))
+          assert q("SELECT count(*) AS n FROM persons WHERE membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
+          assert q("SELECT count(*) AS n FROM meldatho_subscriptions s LEFT JOIN persons p ON p.person_id=s.memorial_person_id WHERE p.person_id IS NULL OR p.membership_status<>'Meldatho'")[0]['n']==0
+          PY
