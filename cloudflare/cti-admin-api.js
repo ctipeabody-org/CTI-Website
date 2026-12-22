@@ -426,17 +426,28 @@ if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
  const db=env.CTI_V2_DB;
- const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.life_status='deceased' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
+ const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.death_date AS dateOfDeath,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.life_status='deceased' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
  if(b.action==='list')return respond({name:session.name,people:eligible});
  const before=eligible.find(p=>p.id===b.id);
  if(!before)return respond({error:'A confirmed relationship is required'},403);
  const v=b.values;
  if(!v||typeof v.hebrewName!=='string'||v.hebrewName.length>200||typeof v.biography!=='string'||v.biography.length>50000||v.day!==null&&(!Number.isInteger(v.day)||v.day<1||v.day>30)||v.year!==null&&(!Number.isInteger(v.year)||v.year<1||v.year>9999)||v.month!==null&&![...serviceMonths,'Adar I','Adar II'].includes(v.month))return respond({error:'Invalid memorial information'},400);
+ const CTIDates=(()=>{
+const fmt=new Intl.DateTimeFormat('en-US-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const names={Tishri:'Tishrei',Heshvan:'Cheshvan',Tamuz:'Tammuz'};
+function parse(s){const d=new Date(s+'T12:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==s)throw Error('Invalid English date');return d}
+function heb(d){const p=Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));return {day:Number(p.day),month:names[p.month]||p.month,year:Number(p.year)}}
+function fromEnglish(s,sunset){const d=parse(s);if(sunset==='after')d.setUTCDate(d.getUTCDate()+1);return heb(d)}
+function fromHebrew(day,month,year,sunset){if(!Number.isInteger(year)||year<5000||year>6999||!Number.isInteger(day)||day<1||day>30)throw Error('Invalid Hebrew date');const d=new Date(Date.UTC(year-3761,6,1,12));for(let i=0;i<550;i++,d.setUTCDate(d.getUTCDate()+1)){const h=heb(d);if(h.year===year&&h.month===month&&h.day===day){if(sunset==='after')d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}}throw Error('That Hebrew date does not exist. Check the month and leap year.')}
+return {fromEnglish,fromHebrew,parse};
+})();
+ if(!['unknown','before','after'].includes(v.sunset))return respond({error:'Invalid sunset selection'},400);
+ try{if(v.dateOfDeath!==null){const h=CTIDates.fromEnglish(v.dateOfDeath,v.sunset);if(h.day!==v.day||h.month!==v.month||h.year!==v.year)throw Error('English and Hebrew dates disagree');}else if(v.day&&v.month&&v.year){CTIDates.fromHebrew(v.day,v.month,v.year,v.sunset);throw Error('Complete English date required');}}catch(e){return respond({error:e.message},400);}
  const photo=b.photo||null;
  if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
  const id=crypto.randomUUID();
  if(photo)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-photo:'+id,photo);
- const pending=JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()});
+ const pending=JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,dateOfDeath:v.dateOfDeath,sunset:v.sunset,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()});
  await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,pending);
  const persisted=await env.CTI_PRIVATE_SETTINGS.get('memorial-update-request:'+id);
  const persistedPhoto=photo?await env.CTI_PRIVATE_SETTINGS.get('memorial-update-photo:'+id):null;
