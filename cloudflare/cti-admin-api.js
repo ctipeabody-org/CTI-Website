@@ -419,6 +419,23 @@ const readMeldathoMonthGroups=async(personId)=>{
  const ids=new Set(rows.map(r=>r.group_id));
  return [...serviceMonths].filter(m=>ids.has('meldatho-'+m.toLowerCase()));
 };
+if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
+ const b=await request.json(),session=await personSession(b.personSession);
+ if(!session)return respond({error:'Authentication required'},401);
+ const db=env.CTI_V2_DB;
+ const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.life_status='deceased' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
+ if(b.action==='list')return respond({people:eligible});
+ const before=eligible.find(p=>p.id===b.id);
+ if(!before)return respond({error:'A confirmed relationship is required'},403);
+ const v=b.values;
+ if(!v||typeof v.hebrewName!=='string'||v.hebrewName.length>200||typeof v.biography!=='string'||v.biography.length>50000||v.day!==null&&(!Number.isInteger(v.day)||v.day<1||v.day>30)||v.year!==null&&(!Number.isInteger(v.year)||v.year<1||v.year>9999)||v.month!==null&&![...serviceMonths,'Adar I','Adar II'].includes(v.month))return respond({error:'Invalid memorial information'},400);
+ const photo=b.photo||null;
+ if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
+ const id=crypto.randomUUID();
+ if(photo)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-photo:'+id,photo);
+ await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()}));
+ return respond({ok:true,requestId:id});
+}
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
