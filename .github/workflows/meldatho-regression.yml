@@ -88,7 +88,7 @@ jobs:
               try: datetime.date.fromisoformat(row['death_date']); valid+=1
               except (ValueError,TypeError): pass
           print('Invalid Hebrew years with valid Gregorian dates:',valid)
-          print('Pending reviews matching existing label:',q("SELECT count(*) AS n FROM meldatho_relationship_reviews v WHERE v.status='pending' AND EXISTS(SELECT 1 FROM relationships r WHERE r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND ((r.person_id_1=v.subscriber_person_id AND r.person_id_2=v.memorial_person_id AND lower(trim(r.relationship_label))=lower(trim(v.submitted_label))) OR (r.person_id_2=v.subscriber_person_id AND r.person_id_1=v.memorial_person_id AND lower(trim(r.reciprocal_label))=lower(trim(v.submitted_label))))"))
+          print('Pending reviews matching existing label:',q("SELECT count(*) AS n FROM meldatho_relationship_reviews v WHERE v.status='pending' AND EXISTS(SELECT 1 FROM relationships r WHERE r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND ((r.person_id_1=v.subscriber_person_id AND r.person_id_2=v.memorial_person_id AND lower(trim(r.relationship_label))=lower(trim(v.submitted_label))) OR (r.person_id_2=v.subscriber_person_id AND r.person_id_1=v.memorial_person_id AND lower(trim(r.reciprocal_label))=lower(trim(v.submitted_label)))))"))
           assert q("SELECT count(*) AS n FROM persons WHERE membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
           assert q("SELECT count(*) AS n FROM meldatho_subscriptions s LEFT JOIN persons p ON p.person_id=s.memorial_person_id WHERE p.person_id IS NULL OR p.membership_status<>'Meldatho'")[0]['n']==0
           PY
