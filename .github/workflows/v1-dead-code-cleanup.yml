@@ -1,0 +1,39 @@
+name: Remove retired V1 Worker code
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v1-dead-code-cleanup.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          a=s.index('const databaseRegistry=')
+          b=s.index('const dbDigest=',a)
+          s=s[:a]+s[b:]
+          a=s.index('async function databaseManagement(')
+          b=s.index('async function processEmailCampaigns(',a)
+          s=s[:a]+s[b:]
+          assert 'CTI_CONTACTS_DB' not in s and 'databaseManagement' not in s
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          git add cloudflare/cti-admin-api.js cloudflare/wrangler.jsonc
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Remove unreachable V1 management implementation"
+          git push origin HEAD:main
