@@ -332,6 +332,24 @@ const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
+const relationshipChoices=new Set(['Remembered By — No Family Relationship','Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
+const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
+const saveMemorialRelationships=async(record)=>{
+ const db=env.CTI_V2_DB;
+ const matches=(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
+ for(const id of record.ids){const v=record.relationships?.[id];if(!v||v.choice==='Remembered By — No Family Relationship'||v.choice==='Friend')continue;
+ const raw=v.choice==='Other'?v.other:v.choice;
+ const word=raw.toLowerCase().trim().replace(/[^a-z]/g,'').replace(/inlaw$/,'');
+ const types={mother:'parent',father:'parent',mom:'parent',dad:'parent',parent:'parent',grandmother:'grandparent',grandfather:'grandparent',grandma:'grandparent',grandpa:'grandparent',grandparent:'grandparent',son:'child',daughter:'child',child:'child',grandson:'grandchild',granddaughter:'grandchild',grandchild:'grandchild',brother:'sibling',sister:'sibling',sibling:'sibling',husband:'spouse',wife:'spouse',spouse:'spouse'};
+ const type=types[word];let reason=!type?'unrecognized relationship':matches.length!==1?'subscriber identity requires review':'';
+ if(!reason){const person=matches[0].person_id;let a=['parent','grandparent'].includes(type)?id:person,b=a===id?person:id;const canonical={child:'parent',grandchild:'grandparent'}[type]||type;if(['sibling','spouse'].includes(type)&&a>b)[a,b]=[b,a];
+ const existing=(await db.prepare('SELECT * FROM relationships WHERE (person_id_1=? AND person_id_2=?) OR (person_id_1=? AND person_id_2=?)').bind(a,b,b,a).all()).results;
+ if(existing.some(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status)))continue;
+ if(existing.length)reason='existing relationship requires review';
+ else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(rid,a,b,canonical,'proposed'),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,original:raw}),'verified-subscriber')]);continue}}
+ const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
+ }
+};
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim();
@@ -341,8 +359,9 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
+ if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
  const confirmation=token(),key=await subKey(email);
- await subs.put('pending:'+confirmation,JSON.stringify({email,name,ids,serviceMonths:b.serviceMonths||[],key}),{expirationTtl:86400});
+ await subs.put('pending:'+confirmation,JSON.stringify({email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key}),{expirationTtl:86400});
  try{await sendMail(email,'Confirm your CTI Meldatho reminders','Please confirm your Meldatho reminder selections by opening this link within 24 hours:\n\n'+site+'/subscribe-meldados.html?confirm='+encodeURIComponent(confirmation)+'\n\nIf you did not request this, ignore this email.')}catch(e){await subs.delete('pending:'+confirmation);throw e}
  return respond({ok:true});
 }
@@ -354,7 +373,8 @@ if(url.pathname==='/meldathos/confirm'&&request.method==='POST'){
  if(!pending)return respond({error:'Confirmation expired or already used'},410);
  const previous=await subs.get(pending.key,'json');
  const manage=previous?.manageToken||token();
- await subs.put(pending.key,JSON.stringify({email:pending.email,name:pending.name,ids:pending.ids,serviceMonths:pending.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
+ await saveMemorialRelationships(pending);
+ await subs.put(pending.key,JSON.stringify({email:pending.email,name:pending.name,ids:pending.ids,relationships:pending.relationships||{},serviceMonths:pending.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,pending.key);
  await subs.delete('pending:'+confirmation);
  await sendMail(pending.email,'Your CTI Meldatho reminders are confirmed','Your reminders are active. You will receive a candle-lighting reminder eight days before each selected Hebrew memorial anniversary.\n\nManage or unsubscribe here:\n'+site+'/subscribe-meldados.html?manage='+encodeURIComponent(manage));
@@ -368,14 +388,15 @@ if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
  if(!key)return respond({error:'Management link not found'},404);
  const record=await subs.get(key,'json');
  if(!record||record.manageToken!==manage)return respond({error:'Subscription unavailable'},404);
- if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,serviceMonths:record.serviceMonths||[]});
+ if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,relationships:record.relationships||{},serviceMonths:record.serviceMonths||[]});
  if(b.unsubscribe===true){await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
  if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
  const ids=[...new Set(b.memorialIds)];
  const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
  const valid=new Set(people.map(p=>p.id));
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
- record.ids=ids;record.serviceMonths=b.serviceMonths||[];await subs.put(key,JSON.stringify(record));return respond({ok:true});
+ if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
+ record.ids=ids;record.relationships=b.relationships;await saveMemorialRelationships(record);record.serviceMonths=b.serviceMonths||[];await subs.put(key,JSON.stringify(record));return respond({ok:true});
 }
 
 // Public double-opt-in subscriptions; never add an address until its email link is confirmed.
