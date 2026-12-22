@@ -1,0 +1,55 @@
+name: Verify live communications database parity
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-communications-parity.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request,hashlib
+          config=json.load(open('cloudflare/wrangler.jsonc'))
+          ids={d['binding']:d['database_id'] for d in config['d1_databases']}
+          tables=['comm_preferences','comm_delivery_history','comm_provider_outcomes','comm_email_campaigns','comm_email_attachment_chunks','email_verification','comm_audit','person_groups','person_group_memberships','person_associates']
+          def query(db,sql,params=[]):
+              url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req) as res: data=json.load(res)
+              except Exception: raise RuntimeError('Private database query failed') from None
+              if not data.get('success') or not data['result'][0].get('success'): raise RuntimeError('Private database query unsuccessful')
+              return data['result'][0]['results']
+          def inspect(db,t):
+              if not query(db,"SELECT name FROM sqlite_master WHERE type='table' AND name=?",[t]): return None
+              cols=query(db,'PRAGMA table_info('+t+')')
+              names=[c['name'] for c in cols]
+              count=query(db,'SELECT COUNT(*) AS n FROM '+t)[0]['n']
+              return names,count
+          for t in tables:
+              a,b=[inspect(ids[k],t) for k in ['CTI_CONTACTS_DB','CTI_V2_DB']]
+              print(t, 'V1:',a,'V2:',b)
+              if a is None or b is None: continue
+              common=sorted(set(a[0])&set(b[0]))
+              if not common: continue
+              cols=','.join('"'+c.replace('"','""')+'"' for c in common)
+              def digest(db,count):
+                  h=hashlib.sha256()
+                  for offset in range(0,count,50):
+                      rows=query(db,'SELECT '+cols+' FROM '+t+' ORDER BY '+cols+' LIMIT 50 OFFSET ?',[offset])
+                      for row in rows: h.update(json.dumps(row,sort_keys=True,separators=(',',':')).encode()+b'\n')
+                  return h.digest()
+              print('Common-column content parity:',a[1]==b[1] and digest(ids['CTI_CONTACTS_DB'],a[1])==digest(ids['CTI_V2_DB'],b[1]))
+          PY
