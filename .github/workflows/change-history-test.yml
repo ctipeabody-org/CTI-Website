@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/change-history-test.yml'
       - 'cloudflare/cti-admin-api.js'
+      - 'tests/change-history.mjs'
+      - 'cloudflare/portrait-versions-schema.sql'
   workflow_dispatch:
 permissions:
   contents: read
