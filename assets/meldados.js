@@ -35,7 +35,7 @@ function memorialPresentation(r,standalone=false){
  const layout=txt('div','', 'detail-layout');
  const top=txt('div','', 'detail-top-row'),brass=plaque(r,'cti-plaque-large');
  const identity=txt('div','','memorial-identity'),visual=txt('div','','memorial-visual');visual.append(brass);identity.append(visual);top.append(identity);
- if(r.photo){const portrait=txt('div','', 'detail-portrait');const im=document.createElement('img');im.src=r.photo;im.alt='Portrait of '+r.englishName;portrait.append(im);top.append(portrait)}else{top.append(txt('div','','detail-portrait memorial-photo-absent'))}
+ const portrait=txt('div','','detail-portrait');CTIBiographyPortrait(portrait,r.photo,r.englishName);top.append(portrait);
  const bio=txt('div','', 'detail-biography');
  if(r.biographyTitle&&r.biographyTitle!==r.englishName)bio.append(txt('h4',r.biographyTitle));
  
