@@ -448,21 +448,6 @@ const readRelationalPreferences=async(personId)=>{
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
- const db=env.CTI_V2_DB;
- const state=await db.prepare('SELECT person_id FROM meldatho_preference_state WHERE person_id=?').bind(session.personId).first();
- if(state)return respond({name:session.name,...await readRelationalPreferences(session.personId)});
- const canonical=await subs.get('subscriber:person:'+session.personId,'json');
- const legacy=canonical?null:await subs.get(await subKey(session.email),'json');
- const record=canonical||(legacy?.confirmedAt&&legacy.personId===session.personId?legacy:null);
- if(record){
- const ids=[...new Set(record.ids||[])],months=record.serviceMonths||[];
- if(!validMemorialRelationships(ids,record.relationships)||!validMonths(months))return respond({error:'Existing preferences require migration review'},409);
- const statements=[];
- for(const id of ids)statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,record.relationships[id].choice,record.relationships[id].other));
- for(const month of months)statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_explicit_months(person_id,month) VALUES(?,?)').bind(session.personId,month));
- statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_preference_state(person_id) VALUES(?)').bind(session.personId));
- await db.batch(statements);
- }
  return respond({name:session.name,...await readRelationalPreferences(session.personId)});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
@@ -497,15 +482,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];if(['Friend','Remembered By — No Family Relationship'].includes(v.choice))return false;const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
  return respond({ok:true,authenticated:true,verified:pendingRelationships.length===0,subscriptionCount:savedIds.length,monthCount:savedMonths.length,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
- const confirmation=token(),key=await subKey(email);
- const intake={email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key,submittedAt:new Date().toISOString()};
- if(env.EMAIL_ENABLED!=='true'){
- await subs.put('unverified-intake:'+confirmation,JSON.stringify({...intake,status:'pending_verification'}));
- return respond({ok:true,pendingVerification:true,emailDeliveryDisabled:true});
- }
- await subs.put('pending:'+confirmation,JSON.stringify(intake),{expirationTtl:86400});
- try{await sendMail(email,'Confirm your CTI Meldatho reminders','Please confirm your Meldatho reminder selections by opening this link within 24 hours:\n\n'+site+'/subscribe-meldados.html?confirm='+encodeURIComponent(confirmation)+'\n\nIf you did not request this, ignore this email.')}catch(e){await subs.delete('pending:'+confirmation);throw e}
- return respond({ok:true});
+ return respond({error:'Authenticate with your registered email and congregant passcode first'},401);
 }
 if(url.pathname==='/meldathos/confirm'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured'},503);
