@@ -2332,25 +2332,27 @@ async function v2PersonWrite(request,env,respond,action){
 }
 
 async function v2GroupRecipients(db,env,category){
-  const names={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events',membership:'Membership',study:'Torah Study',board:'Board',auxiliary:'Ladies’ Auxiliary',rabbinical:'Rabbinical Colleagues'};
-const group=names[category];if(!group)throw Error('Unknown recipient group');
-const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.name=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group,category).all()).results;
+  const group=await db.prepare('SELECT group_id,name FROM person_groups WHERE group_id=?').bind(category).first();
+if(!group)throw Error('Unknown recipient group');
+const preferenceKeys={Newsletter:'newsletter','Dvar Torah':'torah','Service Notifications':'service',Events:'event',Membership:'membership','Torah Study':'study',Board:'board','Ladies’ Auxiliary':'auxiliary','Rabbinical Colleagues':'rabbinical'};
+const preferenceKey=preferenceKeys[group.name]||group.group_id;
+const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.group_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group.group_id,preferenceKey).all()).results;
 const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
 const legacy=new Set(),addresses=new Map(),missing=new Map();
   for(const r of rows){const email=norm(r.email);let reason,eligible=false;
    if(r.life_status==='deceased')reason='Deceased';
    else if(r.preference==='unsubscribed')reason='Unsubscribed';
    else if(r.life_status!=='living')reason='Life status requires review';
-   else if(category==='membership'&&r.membership_status==='Current'){reason='Current member';eligible=true}
-   else if(category==='torah'&&(r.membership_status==='Current'||r.associate)){reason='Dvar Torah eligibility';eligible=true}
-   else if(category!=='membership'&&r.in_group){reason='Group member';eligible=true}
+   else if(group.name==='Membership'&&r.membership_status==='Current'){reason='Current member';eligible=true}
+   else if(group.name==='Dvar Torah'&&(r.membership_status==='Current'||r.associate)){reason='Dvar Torah eligibility';eligible=true}
+   else if(group.name!=='Membership'&&r.in_group){reason='Group member';eligible=true}
    else reason='No confirmed eligibility';
    const person={personId:r.person_id,name:r.display_name,reason,eligible};
    if(!valid(email)){missing.set(r.person_id,person);continue}
    if(!addresses.has(email))addresses.set(email,[]);addresses.get(email).push(person);
   }
   for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
-  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
+  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[norm(x.email),x.status])):new Map();
   const all=[...addresses.keys()].sort(),result=[];
   for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
   const outcomeTable=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
