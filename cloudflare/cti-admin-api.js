@@ -215,7 +215,7 @@ if(!role)return respond({error:'Unauthorized'},401);
 if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
 const db=env.CTI_V2_DB;
 const id=url.searchParams.get('id');
-const fields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_link_url','public_link_label'];
+const fields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_biography','public_link_url','public_link_label'];
 if(request.method==='GET'&&!id){
   const {results}=await db.prepare("SELECT person_id,display_name,life_status FROM persons ORDER BY display_name").all();
   return respond({people:results});
@@ -232,6 +232,7 @@ if(!v||typeof v.hebrew_given_name!=='string'||v.hebrew_given_name.length>200||ty
 if(v.hebrew_death_day!==null&&(!Number.isInteger(v.hebrew_death_day)||v.hebrew_death_day<1||v.hebrew_death_day>30))return respond({error:'Invalid Hebrew day'},400);
 if(v.hebrew_death_year!==null&&(!Number.isInteger(v.hebrew_death_year)||v.hebrew_death_year<1||v.hebrew_death_year>9999))return respond({error:'Invalid Hebrew year'},400);
 if(v.hebrew_death_month!==null&&!['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul'].includes(v.hebrew_death_month))return respond({error:'Invalid Hebrew month'},400);
+if(typeof v.public_biography!=='string'||v.public_biography.length>50000)return respond({error:'Invalid public biography'},400);
 if(typeof v.public_link_url!=='string'||typeof v.public_link_label!=='string'||v.public_link_url.length>2048||v.public_link_label.length>120||Boolean(v.public_link_url)!==Boolean(v.public_link_label)||v.public_link_url&&!/^(https?:\/\/[^\s]+|[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.html?)$/.test(v.public_link_url))return respond({error:'Invalid public biography link'},400);
 const result=await db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=? AND '+fields.map(k=>k+' IS ?').join(' AND ')+' AND life_status IS ?').bind(...fields.map(k=>v[k]),id,...fields.map(k=>before[k]),before.life_status).run();
 if(result.meta.changes!==1)return respond({error:'Person changed; reload before saving'},409);
@@ -241,7 +242,7 @@ if(url.pathname==='/public/leadership'&&request.method==='GET'){
 const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.life_status AS lifeStatus,CASE WHEN p.life_status='living' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.life_status='living' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
 return respond({leaders:results});}
 if(url.pathname==='/public/meldathos'&&request.method==='GET'){
-const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,memorial_photo AS memorialPhoto FROM persons WHERE life_status='deceased' AND memorial_active=1 ORDER BY display_name").all();
+const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,memorial_photo AS memorialPhoto,public_biography AS biography,public_link_url AS linkUrl,public_link_label AS linkLabel FROM persons WHERE life_status='deceased' AND memorial_active=1 ORDER BY display_name").all();
 return respond({people:results.map(({portrait,memorialPhoto,...p})=>({...p,approved:true,photo:[portrait,memorialPhoto].find(v=>typeof v==='string'&&/^assets\/[a-zA-Z0-9_./ -]+\.(jpg|jpeg|png|webp)$/i.test(v)&&!v.includes('..'))||null}))});}
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
 if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
