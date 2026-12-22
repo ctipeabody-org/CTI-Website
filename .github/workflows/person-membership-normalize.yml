@@ -13,11 +13,13 @@ jobs:
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python - <<'PY'
-          import os,json,urllib.request
+          import os,json,urllib.request,urllib.error
           url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
           def q(sql):
-              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
-              return json.load(urllib.request.urlopen(req))['result'][0]['results']
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':[]}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              try: return json.load(urllib.request.urlopen(req))['result'][0]['results']
+              except urllib.error.HTTPError as e:
+                  print('D1 error:',e.read().decode()[:1000]);raise
           n=q('SELECT count(*) AS n FROM persons')[0]['n']
           q("UPDATE persons SET membership_status=CASE WHEN life_status='deceased' THEN 'Meldatho' ELSE 'Associate' END WHERE life_status='deceased' OR membership_status IS NULL OR trim(membership_status)='' OR lower(trim(membership_status)) IN ('unknown','undefined','unclassified')")
           assert q("SELECT count(*) AS n FROM persons WHERE (life_status='deceased' AND membership_status IS NOT 'Meldatho') OR membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
