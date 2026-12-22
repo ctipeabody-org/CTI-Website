@@ -62,27 +62,29 @@ jobs:
           for row in verified:
               if row['public_portrait'] and row['public_portrait'].startswith('assets/') and not pathlib.Path(row['public_portrait']).is_file(): raise RuntimeError('Missing portrait after update')
           print('Canonical references updated:',len(updates))
-          # Preserve memorial references until every consumer has migrated.
+          # Keep one active portrait; preserve original sources and unresolved external references.
           refs={r[k] for r in verified for k in ('public_portrait','memorial_photo') if r[k]}
           def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-          hashes={digest(p) for p in root.glob('*.jpg')}
           unknown=root/'unknown'
+          unknown.mkdir(exist_ok=True)
+          hashes={digest(p):p for p in root.glob('*.jpg')}
+          # Existing unknown copies are preferred over obsolete biography thumbnail paths.
+          for p in unknown.glob('*'):
+              if p.is_file(): hashes.setdefault(digest(p),p)
           removed=0; moved=0
-          for p in pathlib.Path('assets/persons/portraits').glob('*.jpg'):
-              if p.as_posix() in refs: continue
-              # Check tracked source references before removal.
+          candidates=list(pathlib.Path('assets/biographies').rglob('*-THM.jpg'))+list(pathlib.Path('assets/images/meldados/portraits').glob('*'))
+          for p in candidates:
+              if not p.is_file() or p.as_posix() in refs: continue
               scan=subprocess.run(['git','grep','-I','-l','-F',p.as_posix(),'--',':!assets'],capture_output=True,text=True)
               if scan.returncode==0: continue
               if scan.returncode!=1: raise RuntimeError('Reference scan failed')
               h=digest(p)
               if h not in hashes:
-                  unknown.mkdir(exist_ok=True)
-                  target=unknown/(h+'.jpg')
-                  if not target.exists(): target.write_bytes(p.read_bytes()); moved+=1
-                  hashes.add(h)
+                  target=unknown/(h+p.suffix.lower())
+                  target.write_bytes(p.read_bytes()); hashes[h]=target; moved+=1
               p.unlink();removed+=1
-          git('add','-A','assets/persons/portraits','assets/portraits')
+          git('add','-A','assets/biographies','assets/images/meldados/portraits','assets/portraits')
           if subprocess.run(['git','diff','--cached','--quiet']).returncode:
-              git('commit','-m','Consolidate unreferenced Person portrait copies');git('push','origin','HEAD:main')
-          print('Old portrait copies removed:',removed,'unique images preserved in unknown:',moved)
+              git('commit','-m','Remove redundant biography thumbnails and consolidate unassigned derivatives');git('push','origin','HEAD:main')
+          print('Old thumbnail files removed:',removed,'unique images preserved in unknown:',moved)
           PY
