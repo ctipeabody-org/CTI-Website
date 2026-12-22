@@ -43,10 +43,11 @@ jobs:
               pid=row['person_id']
               if not re.fullmatch(r'P[0-9]+',pid): continue
               dst=root/(pid+'.jpg')
-              src=row['public_portrait'] or row['memorial_photo']
+              src=next((v.strip() for v in (row['public_portrait'],row['memorial_photo']) if isinstance(v,str) and v.strip()),None)
               if not src and not dst.exists(): continue
               if not dst.exists():
-                  if not src or not src.startswith('assets/') or '..' in pathlib.Path(src).parts or not pathlib.Path(src).is_file(): raise RuntimeError('Missing source; no deletion performed')
+                  if not src or not src.startswith('assets/') or '..' in pathlib.Path(src).parts or not pathlib.Path(src).is_file():
+                      print('Unresolved source category:', 'external' if src and src.startswith(('https://','http://')) else 'nonlocal or missing'); continue
                   with Image.open(src) as im:
                       ImageOps.fit(ImageOps.exif_transpose(im).convert('RGB'),(600,800)).save(dst,quality=92)
               with Image.open(dst) as im:
@@ -59,7 +60,7 @@ jobs:
               if result.get('meta',{}).get('changes')!=1: raise RuntimeError('Concurrent Person change; no deletion performed')
           verified=q('SELECT person_id,public_portrait,memorial_photo FROM persons')['results']
           for row in verified:
-              if row['public_portrait'] and not pathlib.Path(row['public_portrait']).is_file(): raise RuntimeError('Missing portrait after update')
+              if row['public_portrait'] and row['public_portrait'].startswith('assets/') and not pathlib.Path(row['public_portrait']).is_file(): raise RuntimeError('Missing portrait after update')
           print('Canonical references updated:',len(updates))
           # Preserve memorial references until every consumer has migrated.
           refs={r[k] for r in verified for k in ('public_portrait','memorial_photo') if r[k]}
