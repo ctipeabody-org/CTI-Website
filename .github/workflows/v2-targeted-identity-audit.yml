@@ -1,0 +1,37 @@
+name: Read-only V2 targeted identity audit
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-targeted-identity-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x['database_id'] for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+          import hashlib
+          def query(q,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':q,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success'] and data['result'][0]['success']
+              return data['result'][0]['results']
+          target='a93d3e427823fe3037f3bc2c80a314afef288a29cc76150a91f3cc22ab87aab9'
+          rows=query("SELECT person_id,given_name,family_name,display_name FROM persons")
+          matches=[r for r in rows if any(hashlib.sha256(' '.join(n.lower().split()).encode()).hexdigest()==target for n in [r['display_name'] or '',(r['given_name'] or '')+' '+(r['family_name'] or '')])]
+          print('Exact matches:',len(matches))
+          for r in matches:
+              print('Audit events:',query("SELECT changed_at,action FROM change_log WHERE entity_id=? ORDER BY changed_at",[r['person_id']]))
+          print('Latest person audit events:',query("SELECT changed_at,action FROM change_log WHERE lower(entity_type) IN ('person','persons') ORDER BY changed_at DESC LIMIT 5"))
+          PY
