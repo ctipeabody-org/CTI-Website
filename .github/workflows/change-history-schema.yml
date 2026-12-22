@@ -1,0 +1,35 @@
+name: Install universal change history schema
+on:
+  push:
+    paths:
+      - '.github/workflows/change-history-schema.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and verify additive schema
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success'] and all(x['success'] for x in data['result'])
+              return data['result'][0]['results']
+          before=q('SELECT count(*) AS n FROM persons')
+          for sql in open('cloudflare/change-history-schema.sql').read().split(';'):
+              if sql.strip(): q(sql)
+          assert before==q('SELECT count(*) AS n FROM persons')
+          for table,expected in [('change_history',12),('change_asset_history',8)]:
+              assert len(q('PRAGMA table_info('+table+')'))==expected
+              print(table,'verified')
+          print('Person count unchanged')
+          PY
