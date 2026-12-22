@@ -246,7 +246,11 @@ const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_
 return respond({leaders:results});}
 if(url.pathname==='/public/meldathos'&&request.method==='GET'){
 const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,public_biography AS biography,public_link_url AS linkUrl,public_link_label AS linkLabel FROM persons WHERE life_status='deceased' AND memorial_active=1 ORDER BY display_name").all();
-return respond({people:results.map(({portrait,...p})=>({...p,approved:true,photo:typeof portrait==='string'&&portrait==='assets/portraits/'+p.id+'.jpg'?portrait:null}))});}
+const db=env.CTI_V2_DB, remembered=new Map();
+if(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='memorial_public_relationships'").first()){
+const rows=(await db.prepare("SELECT a.memorial_person_id AS memorialId,p.display_name AS name,CASE WHEN r.person_id_1=a.memorial_person_id THEN r.reciprocal_label ELSE r.relationship_label END AS relationshipLabel FROM memorial_public_relationships a JOIN relationships r ON r.relationship_id=a.relationship_id JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=a.memorial_person_id THEN r.person_id_2 ELSE r.person_id_1 END WHERE a.approved=1 AND r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND a.memorial_person_id IN (r.person_id_1,r.person_id_2) AND p.life_status='living' ORDER BY p.display_name").all()).results;
+for(const row of rows){if(!remembered.has(row.memorialId))remembered.set(row.memorialId,[]);remembered.get(row.memorialId).push({name:row.name,relationshipLabel:row.relationshipLabel})}}
+return respond({people:results.map(({portrait,...p})=>({...p,publicRememberedBy:remembered.get(p.id)||[],approved:true,photo:typeof portrait==='string'&&portrait==='assets/portraits/'+p.id+'.jpg'?portrait:null}))});}
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
 if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
  const body=await request.json().catch(()=>null);
