@@ -18,3 +18,6 @@ Member eligibility enforced at session creation and reuse in main Worker commit 
 
 ## Universal portrait resolution
 Every Person portrait lookup must use the shared default when the stored photo is null, empty or whitespace; failed image loads use the same default. Canonical asset: assets/biographies/placeholder.svg. Never persist the placeholder as a person's actual photo. Shared client resolver CTIPersonPortrait.resolve implemented in assets/biography-portrait.js (0c27c4f1895b19d769dc17ba695dd8734b55c920). Public leadership, memorial and biography renderers use the shared component; remaining admin/directory consumers and server-side projections require audit. No alternate placeholders.
+
+## Stabilization scope update
+Database administration UI and bulk-import endpoint migration deferred. Backend maintenance remains available; retain operational Persons, Groups and Relationship editors. Do not restore retired endpoints solely for historical tests. Relationship label migration succeeded (Actions run 51105779681). Main remains canonical; no wholesale merge of operational-v2-assets. Continue cleanup of public presentation and obsolete references, preserving source assets and active functions.
