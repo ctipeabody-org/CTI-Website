@@ -1,0 +1,31 @@
+name: Install relational memorial subscriptions
+on:
+  push:
+    paths:
+      - '.github/workflows/memorial-subscription-schema.yml'
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install and verify additive schema
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              obj=json.load(urllib.request.urlopen(req))
+              assert obj['success'] and all(x['success'] for x in obj['result'])
+              return obj['result'][0]['results']
+          q("CREATE TABLE IF NOT EXISTS meldatho_subscriptions (subscriber_person_id TEXT NOT NULL REFERENCES persons(person_id), memorial_person_id TEXT NOT NULL REFERENCES persons(person_id), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(subscriber_person_id,memorial_person_id), CHECK(subscriber_person_id<>memorial_person_id))")
+          q("CREATE TABLE IF NOT EXISTS meldatho_explicit_months (person_id TEXT NOT NULL REFERENCES persons(person_id), month TEXT NOT NULL CHECK(month IN ('Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul')), PRIMARY KEY(person_id,month))")
+          q("CREATE TABLE IF NOT EXISTS meldatho_relationship_reviews (subscriber_person_id TEXT NOT NULL REFERENCES persons(person_id), memorial_person_id TEXT NOT NULL REFERENCES persons(person_id), submitted_label TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved','dismissed')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(subscriber_person_id,memorial_person_id))")
+          for table in ['meldatho_subscriptions','meldatho_explicit_months','meldatho_relationship_reviews']:
+              assert q('PRAGMA table_info('+table+')')
+              print('Verified schema:',table)
+          PY
