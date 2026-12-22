@@ -92,3 +92,37 @@ jobs:
           assert q("SELECT count(*) AS n FROM persons WHERE membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
           assert q("SELECT count(*) AS n FROM meldatho_subscriptions s LEFT JOIN persons p ON p.person_id=s.memorial_person_id WHERE p.person_id IS NULL OR p.membership_status<>'Meldatho'")[0]['n']==0
           PY
+
+      - name: Browser interaction regression using public records only
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node <<'JS'
+          const {chromium}=require('playwright'),assert=require('assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              const page=await browser.newPage();
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.name));
+              await page.goto('https://ctipeabody-org.github.io/CTI-Website/meldados.html');
+              await page.locator('button[data-record-id]').first().waitFor({timeout:30000});
+              const first=page.locator('button[data-record-id]').first();
+              await first.click();
+              await page.locator('#memorial-detail').waitFor({state:'visible'});
+              assert.equal(await first.getAttribute('aria-pressed'),'true');
+              const name=await first.locator('strong').innerText();
+              await page.locator('#memorial-search-input').fill(name);
+              await page.locator('#memorial-search-results a').first().waitFor();
+              await page.locator('#memorial-search-results a').first().click();
+              await page.locator('#memorial-detail').waitFor({state:'visible'});
+              assert.equal(errors.length,0,'Browser JavaScript errors');
+              console.log('Plaque selection and name search passed');
+              await page.setViewportSize({width:390,height:844});
+              await page.goto('https://ctipeabody-org.github.io/CTI-Website/update-meldatho.html');
+              assert.equal(await page.locator('input[type=email]').count(),1);
+              assert.equal(errors.length,0,'Browser JavaScript errors');
+              console.log('Mobile update page loaded');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e.name);process.exitCode=1});
+          JS
