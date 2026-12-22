@@ -444,7 +444,7 @@ if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const legacy=canonical?null:await subs.get(await subKey(session.email),'json');
  const record=canonical||(legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null);
  const months=await readMeldathoMonthGroups(session.personId);
- return respond({name:session.name,memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:[...new Set([...months,...(!canonical&&record?record.serviceMonths||[]:[])])].filter(m=>serviceMonths.has(m))});
+ return respond({name:session.name,memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:(canonical&&Array.isArray(canonical.serviceMonths)?canonical.serviceMonths:[...new Set([...months,...(record?.serviceMonths||[])])]).filter(m=>serviceMonths.has(m))});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
@@ -452,7 +452,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
  const ids=[...new Set(b.memorialIds)];
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||id.length>150))return respond({error:'Invalid memorial selection'},400);
- const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
+ const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,hebrew_death_month AS month FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
@@ -463,12 +463,15 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const eligibleLegacy=legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null;
  const previous=await subs.get(key,'json')||eligibleLegacy;
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
- await saveMeldathoMonthGroups(session.personId,b.serviceMonths||[]);
+ const automaticMonths=people.filter(p=>ids.includes(p.id)).map(p=>/^Adar/.test(p.month||'')?'Adar':p.month).filter(m=>serviceMonths.has(m));
+ await saveMeldathoMonthGroups(session.personId,[...new Set([...(b.serviceMonths||[]),...automaticMonths])]);
  const manage=previous?.manageToken||token();
- await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,manageToken:manage,confirmedAt:new Date().toISOString()}));
+ await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,key);
  if(eligibleLegacy){if(eligibleLegacy.manageToken&&eligibleLegacy.manageToken!==manage)await subs.delete('manage:'+eligibleLegacy.manageToken);await subs.delete(legacyKey);}
- return respond({ok:true,authenticated:true,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
+ const confirmed=(await env.CTI_V2_DB.prepare("SELECT DISTINCT CASE WHEN person_id_1=? THEN person_id_2 ELSE person_id_1 END AS id FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId,session.personId).all()).results;
+ const pendingRelationships=ids.filter(id=>!['Friend','Remembered By — No Family Relationship'].includes(b.relationships[id].choice)&&!confirmed.some(r=>r.id===id));
+ return respond({ok:true,authenticated:true,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  const confirmation=token(),key=await subKey(email);
  const intake={email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key,submittedAt:new Date().toISOString()};
