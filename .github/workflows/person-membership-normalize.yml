@@ -20,8 +20,12 @@ jobs:
               try: return json.load(urllib.request.urlopen(req))['result'][0]['results']
               except urllib.error.HTTPError as e:
                   print('D1 error:',e.read().decode()[:1000]);raise
-          print(q("SELECT sql FROM sqlite_schema WHERE type='table' AND name='persons'"))
-          print(q("SELECT name,sql FROM sqlite_schema WHERE type IN ('index','trigger') AND tbl_name='persons'"))
-          print(q("SELECT name FROM sqlite_schema WHERE type='table' AND lower(sql) LIKE '%references persons%'"))
-          print(q("SELECT membership_status,life_status,count(*) AS n FROM persons GROUP BY membership_status,life_status"))
+          n=q('SELECT count(*) AS n FROM persons')[0]['n']
+          # Replace only the constrained column, not the parent table. Preserve all foreign keys.
+          cols=[x['name'] for x in q('PRAGMA table_info(persons)')]
+          if 'membership_status_old' not in cols:
+              q("DROP TRIGGER IF EXISTS v2_member_life_insert; DROP TRIGGER IF EXISTS v2_member_life_update; DROP TRIGGER IF EXISTS v2_end_active_on_life_change; ALTER TABLE persons RENAME COLUMN membership_status TO membership_status_old; ALTER TABLE persons ADD COLUMN membership_status TEXT NOT NULL DEFAULT 'Associate'; UPDATE persons SET membership_status=CASE WHEN life_status='deceased' THEN 'Meldatho' ELSE COALESCE(NULLIF(trim(membership_status_old),''),'Associate') END;")
+          assert q("SELECT count(*) AS n FROM persons WHERE (life_status='deceased' AND membership_status<>'Meldatho') OR membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
+          assert q('SELECT count(*) AS n FROM persons')[0]['n']==n
+          print(q('SELECT membership_status,count(*) AS n FROM persons GROUP BY membership_status'))
           PY
