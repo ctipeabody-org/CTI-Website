@@ -3,7 +3,7 @@
 .cti-module main .cti-portrait-card button{margin:0;width:100%;padding:5px}
 .cti-portrait-card button[data-record-id]{display:flex;flex-direction:column;gap:5px;align-items:center;flex:1}
 .cti-portrait-card button[aria-pressed=true]{outline:2px solid var(--gold,#a78042);outline-offset:-2px;background:var(--site-background-alt,#f7f3eb)}
-.cti-portrait-visual{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;background:var(--site-background-alt,#f7f3eb);border-radius:4px;font-size:26px;color:var(--muted,#66706d);overflow:hidden}
+.cti-portrait-visual{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:3/4;background:var(--site-background-alt,#f7f3eb);border-radius:4px;font-size:26px;color:var(--muted,#66706d);overflow:hidden}
 .cti-portrait-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cti-portrait-label{font-size:12px;overflow-wrap:anywhere;text-align:center}
 .cti-module main .cti-portrait-link{font-size:11px;margin-top:3px}
