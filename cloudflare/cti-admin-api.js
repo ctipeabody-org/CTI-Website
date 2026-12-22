@@ -372,6 +372,18 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
+const saveMeldathoMonthGroups=async(personId,months)=>{
+ const db=env.CTI_V2_DB;
+ const groups=(await db.prepare("SELECT group_id FROM person_groups WHERE group_id IN ("+[...serviceMonths].map(()=>'?').join(',')+")").bind(...[...serviceMonths].map(m=>'meldatho-'+m.toLowerCase())).all()).results;
+ if(groups.length!==12)throw Error('Meldatho month groups are not configured');
+ const wanted=new Set(months.map(m=>'meldatho-'+m.toLowerCase()));
+ const statements=[];
+ for(const {group_id:g} of groups){
+ if(wanted.has(g))statements.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=? AND (end_date IS NULL OR end_date>=date('now')))").bind(crypto.randomUUID(),g,personId,g,personId));
+ else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=?").bind(g,personId));
+ }
+ await db.batch(statements);
+};
 const relationshipChoices=new Set(['Remembered By — No Family Relationship','Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
 const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
 const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
@@ -417,6 +429,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(session){
  const key=await subKey(email),previous=await subs.get(key,'json');
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
+ await saveMeldathoMonthGroups(session.personId,b.serviceMonths||[]);
  await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:previous?.manageToken||token(),confirmedAt:new Date().toISOString()}));
  return respond({ok:true,authenticated:true,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
@@ -454,14 +467,14 @@ if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
  const record=await subs.get(key,'json');
  if(!record||record.manageToken!==manage)return respond({error:'Subscription unavailable'},404);
  if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,relationships:record.relationships||{},serviceMonths:record.serviceMonths||[]});
- if(b.unsubscribe===true){await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
+ if(b.unsubscribe===true){if(record.personId)await saveMeldathoMonthGroups(record.personId,[]);await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
  if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
  const ids=[...new Set(b.memorialIds)];
  const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
  const valid=new Set(people.map(p=>p.id));
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
- record.ids=ids;record.relationships=b.relationships;await saveMemorialRelationships(record);record.serviceMonths=b.serviceMonths||[];await subs.put(key,JSON.stringify(record));return respond({ok:true});
+ record.ids=ids;record.relationships=b.relationships;await saveMemorialRelationships(record);record.serviceMonths=b.serviceMonths||[];if(record.personId)await saveMeldathoMonthGroups(record.personId,record.serviceMonths);await subs.put(key,JSON.stringify(record));return respond({ok:true});
 }
 
 // Public double-opt-in subscriptions; never add an address until its email link is confirmed.
