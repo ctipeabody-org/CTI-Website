@@ -471,14 +471,19 @@ return {fromEnglish,fromHebrew,parse};
  try{if(v.dateOfDeath!==null){const h=CTIDates.fromEnglish(v.dateOfDeath,v.sunset);if(h.day!==v.day||h.month!==v.month||h.year!==v.year)throw Error('English and Hebrew dates disagree');}else if(v.day&&v.month&&v.year){CTIDates.fromHebrew(v.day,v.month,v.year,v.sunset);throw Error('Complete English date required');}}catch(e){return respond({error:e.message},400);}
  const photo=b.photo||null;
  if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
- const id=crypto.randomUUID();
- if(photo)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-photo:'+id,photo);
- const pending=JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,dateOfDeath:v.dateOfDeath,sunset:v.sunset,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()});
- await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,pending);
- const persisted=await env.CTI_PRIVATE_SETTINGS.get('memorial-update-request:'+id);
- const persistedPhoto=photo?await env.CTI_PRIVATE_SETTINGS.get('memorial-update-photo:'+id):null;
- if(persisted!==pending||(photo&&persistedPhoto!==photo))return respond({error:'The update request could not be verified. Your entries have been retained; contact the synagogue before resubmitting.',requestId:id,verified:false},409);
- return respond({ok:true,verified:true,requestId:id});
+ // Photo replacement is deliberately blocked until reversible asset storage is available.
+ if(photo)return respond({error:'Portrait replacement is temporarily unavailable while portrait history is being installed. No changes were saved.'},503);
+ const prior={hebrew_given_name:before.hebrewName,hebrew_death_day:before.day,hebrew_death_month:before.month,hebrew_death_year:before.year,death_date:before.dateOfDeath,public_biography:before.biography};
+ const desired={hebrew_given_name:v.hebrewName,hebrew_death_day:v.day,hebrew_death_month:v.month,hebrew_death_year:v.year,death_date:v.dateOfDeath,public_biography:v.biography};
+ const dates=['hebrew_death_day','hebrew_death_month','hebrew_death_year','death_date'];
+ const keys=Object.keys(desired).filter(k=>desired[k]!==prior[k]&&!(desired[k]===''&&prior[k]===null));
+ if(keys.some(k=>dates.includes(k)))for(const k of dates)if(!keys.includes(k))keys.push(k);
+ if(!keys.length)return respond({ok:true,verified:true,unchanged:true});
+ try{
+ const result=await recordMemorialChange(db,{personId:before.id,actorId:session.personId,role:'congregant',source:'Meldatho Update',before:Object.fromEntries(keys.map(k=>[k,prior[k]])),after:Object.fromEntries(keys.map(k=>[k,desired[k]]))});
+ return respond({ok:true,...result,requestId:result.changeId});
+ }catch(e){return respond({error:e.message,verified:false},409);}
+
 }
 const readRelationalPreferences=async(personId)=>{
  const db=env.CTI_V2_DB;
