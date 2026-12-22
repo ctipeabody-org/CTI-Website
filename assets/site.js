@@ -1,3 +1,4 @@
+(()=>{const s=document.createElement('script');s.src=new URL('error-report.js?v=1',document.currentScript.src).href;document.head.appendChild(s)})();
 
 // CTI theme: the original palette remains untouched unless a published custom scheme exists.
 (async function(){
