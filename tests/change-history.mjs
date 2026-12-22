@@ -20,3 +20,24 @@ assert.equal(undo.verified,true);
 assert.equal(sql.prepare('SELECT undo_of_change_id FROM change_history WHERE change_id=?').get(undo.changeId).undo_of_change_id,first.changeId);
 assert.equal(sql.prepare('SELECT count(*) AS n FROM change_history').get().n,2);
 console.log('Verified update, stale edit rejection, invalid actor rollback, and linked undo using isolated SQLite fixtures.');
+
+// Exercise actual portrait archive and replacement functions with a mocked GitHub store.
+sql.exec("ALTER TABLE persons ADD COLUMN public_portrait TEXT");
+sql.exec(readFileSync('cloudflare/portrait-versions-schema.sql','utf8'));
+const files=new Map();
+const gh=async(env,path,method='GET',body)=>{if(method==='PUT'){files.set(path,{content:body.content,sha:crypto.randomUUID()});return files.get(path)}if(method==='DELETE'){files.delete(path);return {}}if(!files.has(path))throw Object.assign(Error('missing'),{status:404});return files.get(path)};
+const portrait=new Function('gh','un64','githubBase64',source.slice(source.indexOf('async function archivePortrait'),end)+';return replaceMemorialPortrait')(gh,s=>Uint8Array.from(Buffer.from(s,'base64')),b=>Buffer.from(b).toString('base64'));
+const originalBind=db.prepare;db.prepare=query=>({bind(...args){const normalized=args.map(a=>Array.isArray(a)?new Uint8Array(a):a);const s=originalBind(query).bind(...normalized);return {...s,first:async()=>{const row=await s.first();return row?{...row}:null},run:async()=>sql.prepare(query).run(...normalized)}}});
+const env={CTI_V2_DB:db};
+const bytes=Uint8Array.from([255,216,255,217]);
+const one=await portrait(env,'PTEST1'.replace('TEST','000'),'PTEST2','congregant',bytes).catch(e=>e);
+assert.match(one.message,/Person not found/);
+sql.exec("INSERT INTO persons(person_id,membership_status) VALUES('P0001','Meldatho')");
+const firstPhoto=await portrait(env,'P0001','PTEST2','congregant',bytes);
+const secondPhoto=await portrait(env,'P0001','PTEST2','congregant',Uint8Array.from([255,216,1,255,217]));
+const asset=sql.prepare('SELECT * FROM change_asset_history WHERE change_id=?').get(secondPhoto.changeId);
+const archived=sql.prepare('SELECT jpeg_bytes FROM portrait_versions WHERE filename=?').get(asset.previous_version_path);
+assert.deepEqual(new Uint8Array(archived.jpeg_bytes),bytes);
+await portrait(env,'P0001','PTEST2','rabbi',new Uint8Array(archived.jpeg_bytes),secondPhoto.changeId);
+assert.equal(files.get('assets/portraits/P0001.jpg').content,Buffer.from(bytes).toString('base64'));
+console.log('Portrait archive, replacement and restoration verified in isolated fixtures.');
