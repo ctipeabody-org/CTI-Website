@@ -1,0 +1,61 @@
+name: Retire V1 email runtime
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-email-retirement.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          a=s.index(" if(action==='communications-recipients'")
+          b=s.index(" if(action==='integrity-diagnostics'",a)
+          block=s[a:b]
+          block=block[block.index("  const category="):]
+          block=block.replace("  if(!['newsletter','torah','service','event'].includes(category))return respond({error:'Unsupported preview category'},400);","  const names={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events'};\n  const group=await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? OR name=?').bind(category||'',names[category]||'').first();if(!group)return respond({error:'Unknown Group'},400);")
+          block=block.replace('communicationRecipients(db,env,category)','v2GroupRecipients(db,env,group.group_id)')
+          s=s[:a]+" if(action==='communications-recipients'&&request.method==='GET'){\n  const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);\n"+block+s[b:]
+          for route,group in [('announcements/email','Service Notifications'),('newsletter/email','Newsletter')]:
+              a=s.index("if(url.pathname==='/"+route+"'")
+              b=s.index("\nif(url.pathname",a+1)
+              block=s[a:b]
+              start=block.index(" const list=JSON.parse")
+              end=block.index("\n if(!recipients.length)",start)
+              block=block[:start]+""" const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+           const group=await db.prepare('SELECT group_id FROM person_groups WHERE name=?').bind('"""+group+"""').first();
+           if(!group)return respond({error:'Group unavailable'},503);
+           const recipients=(await v2GroupRecipients(db,env,group.group_id)).result.filter(r=>r.eligible).map(r=>r.email);"""+block[end:]
+              # Existing direct-send routes must remain locked.
+              block=block.replace(" const body=await request.json();"," if(env.EMAIL_ENABLED!=='true')return respond({error:'Email delivery disabled'},503);\n const body=await request.json();",1) if route=='announcements/email' else block.replace(" const b=await request.json();"," if(env.EMAIL_ENABLED!=='true')return respond({error:'Email delivery disabled'},503);\n const b=await request.json();",1)
+              s=s[:a]+block+s[b:]
+          old=""" const lists=await Promise.all(['congregation','torah'].map(async key=>JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]')));
+           if(lists.some(list=>Array.isArray(list)&&list.some(s=>typeof s==='string'&&s.trim().toLowerCase()===email))){"""
+          # Match indentation exactly as stored in Worker.
+          old=old.replace('\n           if','\n if')
+          assert old in s
+          s=s.replace(old,""" const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+           const known=await db.prepare("SELECT 1 FROM contact_methods WHERE lower(method_type)='email' AND lower(trim(value))=? LIMIT 1").bind(email).first();
+           if(known){""")
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc --dry-run
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Move remaining email recipient runtime and unsubscribe lookup to V2"
+          git push origin HEAD:main
