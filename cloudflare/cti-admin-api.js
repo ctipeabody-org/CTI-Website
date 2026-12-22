@@ -337,9 +337,8 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
  const ids=[...new Set(b.memorialIds)];
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||id.length>150))return respond({error:'Invalid memorial selection'},400);
- const file=await gh(env,'content/meldados.json');
- const people=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,'')))).people||[];
- const valid=new Set(people.filter(p=>['approved','published','stub'].includes(p.reviewStatus)).map(p=>p.id));
+ const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
+ const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  const confirmation=token(),key=await subKey(email);
  await subs.put('pending:'+confirmation,JSON.stringify({email,name,ids,serviceMonths:b.serviceMonths||[],key}),{expirationTtl:86400});
@@ -372,8 +371,8 @@ if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
  if(b.unsubscribe===true){await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
  if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
  const ids=[...new Set(b.memorialIds)];
- const f=await gh(env,'content/meldados.json'),people=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,'')))).people||[];
- const valid=new Set(people.filter(p=>['approved','published','stub'].includes(p.reviewStatus)).map(p=>p.id));
+ const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
+ const valid=new Set(people.map(p=>p.id));
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
  record.ids=ids;record.serviceMonths=b.serviceMonths||[];await subs.put(key,JSON.stringify(record));return respond({ok:true});
 }
