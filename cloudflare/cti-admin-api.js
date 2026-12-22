@@ -373,7 +373,7 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
-const saveMeldathoMonthGroups=async(personId,months)=>{
+const saveMeldathoMonthGroups=async(personId,months,transaction=null)=>{
  const db=env.CTI_V2_DB;
  const groups=(await db.prepare("SELECT group_id FROM person_groups WHERE group_id IN ("+[...serviceMonths].map(()=>'?').join(',')+")").bind(...[...serviceMonths].map(m=>'meldatho-'+m.toLowerCase())).all()).results;
  if(groups.length!==12)throw Error('Meldatho month groups are not configured');
@@ -383,12 +383,13 @@ const saveMeldathoMonthGroups=async(personId,months)=>{
  if(wanted.has(g))statements.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=? AND (end_date IS NULL OR end_date>=date('now')))").bind(crypto.randomUUID(),g,personId,g,personId));
  else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=?").bind(g,personId));
  }
- await db.batch(statements);
+ if(transaction)transaction.push(...statements);else await db.batch(statements);
 };
 const relationshipChoices=new Set(['Remembered By — No Family Relationship','Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
 const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
-const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
+const saveMemorialRelationships=async(record,authenticatedPerson=null,statements=null)=>{
  const db=env.CTI_V2_DB;
+ const write=async rows=>{if(statements)statements.push(...rows);else await db.batch(rows)};
  const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
  for(const id of record.ids){const v=record.relationships?.[id];if(!v||v.choice==='Remembered By — No Family Relationship'||v.choice==='Friend')continue;
  const raw=v.choice==='Other'?v.other:v.choice;
@@ -405,13 +406,14 @@ const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
  if(authenticatedPerson){
  const updated={...matching,relationship_label:matching.relationship_label||label,reciprocal_label:matching.reciprocal_label||reciprocal,status:matching.status==='proposed'?'confirmed_by_user':matching.status};
  if(updated.status==='confirmed_by_user'&&await circularAncestry(db,updated)){reason='relationship would create circular ancestry'}else{
- if(JSON.stringify(updated)!==JSON.stringify(matching))await db.batch([db.prepare('UPDATE relationships SET relationship_label=?,reciprocal_label=?,status=? WHERE relationship_id=? AND status=?').bind(updated.relationship_label,updated.reciprocal_label,updated.status,matching.relationship_id,matching.status),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'relationship-label-confirmation',JSON.stringify(matching),JSON.stringify(updated),'authenticated-congregant')]);continue;
+ if(JSON.stringify(updated)!==JSON.stringify(matching))await write([db.prepare('UPDATE relationships SET relationship_label=?,reciprocal_label=?,status=? WHERE relationship_id=? AND status=?').bind(updated.relationship_label,updated.reciprocal_label,updated.status,matching.relationship_id,matching.status),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'relationship-label-confirmation',JSON.stringify(matching),JSON.stringify(updated),'authenticated-congregant')]);continue;
  }
  }else if(matching.relationship_label&&matching.reciprocal_label)continue;
  }
  }
  if(existing.length)reason=reason||'existing relationship requires review';
- else if(a===b||await circularAncestry(db,{person_id_1:a,person_id_2:b,relationship_type:canonical}))reason='relationship would create circular ancestry';else{const rid='R-'+crypto.randomUUID();await db.batch([relationshipInsert(db,{relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,status:authenticatedPerson?'confirmed_by_user':'proposed',relationship_label:label,reciprocal_label:reciprocal}),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
+ else if(a===b||await circularAncestry(db,{person_id_1:a,person_id_2:b,relationship_type:canonical}))reason='relationship would create circular ancestry';else{const rid='R-'+crypto.randomUUID();await write([relationshipInsert(db,{relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,status:authenticatedPerson?'confirmed_by_user':'proposed',relationship_label:label,reciprocal_label:reciprocal}),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
+ if(statements&&authenticatedPerson){statements.push(db.prepare("INSERT INTO meldatho_relationship_reviews(subscriber_person_id,memorial_person_id,submitted_label,reason) VALUES(?,?,?,?) ON CONFLICT(subscriber_person_id,memorial_person_id) DO UPDATE SET submitted_label=excluded.submitted_label,reason=excluded.reason,status='pending',updated_at=CURRENT_TIMESTAMP").bind(authenticatedPerson,id,raw,reason));continue;}
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
 };
@@ -462,9 +464,19 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const key='subscriber:person:'+session.personId,legacyKey=await subKey(email),legacy=await subs.get(legacyKey,'json');
  const eligibleLegacy=legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null;
  const previous=await subs.get(key,'json')||eligibleLegacy;
- await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
+ const db=env.CTI_V2_DB,statements=[];
+ statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId),db.prepare('DELETE FROM meldatho_explicit_months WHERE person_id=?').bind(session.personId));
+ for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id) VALUES(?,?)').bind(session.personId,id));
+ for(const month of b.serviceMonths||[])statements.push(db.prepare('INSERT INTO meldatho_explicit_months(person_id,month) VALUES(?,?)').bind(session.personId,month));
+ await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId,statements);
  const automaticMonths=people.filter(p=>ids.includes(p.id)).map(p=>/^Adar/.test(p.month||'')?'Adar':p.month).filter(m=>serviceMonths.has(m));
- await saveMeldathoMonthGroups(session.personId,[...new Set([...(b.serviceMonths||[]),...automaticMonths])]);
+ const expectedMonths=[...new Set([...(b.serviceMonths||[]),...automaticMonths])];
+ await saveMeldathoMonthGroups(session.personId,expectedMonths,statements);
+ await db.batch(statements);
+ const savedIds=(await db.prepare('SELECT memorial_person_id AS id FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId).all()).results.map(r=>r.id);
+ const savedMonths=await readMeldathoMonthGroups(session.personId);
+ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+ if(!same(savedIds,ids)||!same(savedMonths,expectedMonths))return respond({error:'Saved selections could not be verified'},409);
  const manage=previous?.manageToken||token();
  await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,key);
