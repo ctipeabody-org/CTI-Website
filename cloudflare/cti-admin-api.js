@@ -1051,6 +1051,19 @@ if(url.pathname==='/v2-communications-retirement-audit'&&request.method==='GET')
   }
   return respond({ok:true,readOnly:true,inventory,deliveryEnabled:false});
 }
+if(url.pathname==='/v2-suppression-migration'&&request.method==='POST'){
+  if(await verify(request,env)!=='rabbi')return respond({error:'Rabbi access required'},403);
+  const db=env.CTI_V2_DB,kv=env.CTI_MAILING_LISTS;
+  if(!db||!kv)return respond({error:'Migration dependencies unavailable'},503);
+  const b=await request.json();
+  if(b.confirm!==true)return respond({error:'Confirmation required'},400);
+  await db.prepare("CREATE TABLE IF NOT EXISTS comm_address_suppression (email TEXT PRIMARY KEY, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  const page=await kv.list({prefix:'unsubscribed:',limit:100,...(b.cursor?{cursor:b.cursor}:{})});
+  const emails=[...new Set(page.keys.map(k=>k.name.slice(13).trim().toLowerCase()))];
+  if(emails.length)await db.batch(emails.map(email=>db.prepare("INSERT OR IGNORE INTO comm_address_suppression(email,reason) VALUES(?,'unsubscribe')").bind(email)));
+  for(const email of emails)if(!await db.prepare('SELECT 1 FROM comm_address_suppression WHERE email=?').bind(email).first())throw Error('Suppression verification failed');
+  return respond({ok:true,verified:emails.length,complete:page.list_complete,cursor:page.list_complete?null:page.cursor});
+}
 if(url.pathname.startsWith('/database/')){try{return await databaseManagement(request,env,respond)}catch{return respond({error:'Database operation failed; check status before retrying'},400)}}
 if(url.pathname==='/v2/person-memorial'){
 const role=await verify(request,env);
@@ -1734,6 +1747,7 @@ if(url.pathname==='/unsubscribe/confirm'&&request.method==='POST'){
  const key='unsubscribe-token:'+token;const email=await env.CTI_MAILING_LISTS.get(key);
  if(!email)return respond({error:'Invalid or expired confirmation link'},400);
  await env.CTI_MAILING_LISTS.put('unsubscribed:'+email,new Date().toISOString());
+ await env.CTI_V2_DB.prepare("INSERT OR IGNORE INTO comm_address_suppression(email,reason) VALUES(?,'unsubscribe')").bind(email.trim().toLowerCase()).run();
  await env.CTI_MAILING_LISTS.delete(key);
  return respond({ok:true,message:'You have been unsubscribed from CTI congregational and D’var Torah emails.'});
 }
