@@ -1,0 +1,43 @@
+name: Migrate memorial subscription readers to V2
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/memorial-subscription-v2.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('subscribe-meldados.html')
+          s=p.read_text().replace("https://cti-admin-api.bluetallitot.workers.dev","https://cti-admin-api.congregation-tifereth-israel.workers.dev").replace("fetch('content/meldados.json'","fetch(api+'/public/meldathos'").replace(".filter(p=>['approved','published','stub'].includes(p.reviewStatus))",".filter(p=>p.approved===true)")
+          assert 'content/meldados.json' not in s
+          p.write_text(s)
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          import re
+          start=s.index("if(url.pathname==='/meldathos/subscribe'")
+          end=s.index('// Public double-opt-in subscriptions',start)
+          section=s[start:end]
+          section,n=re.subn(r" const (?:file|f)=await gh\(env,'content/meldados.json'\)[\s\S]*? const valid=new Set\(people.filter\(p=>\['approved','published','stub'\].includes\(p.reviewStatus\)\).map\(p=>p.id\)\);", " const {results:people}=await env.CTI_V2_DB.prepare(\"SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1\").all();\n const valid=new Set(people.map(p=>p.id));",section)
+          assert n==2 and 'meldados.json' not in section
+          s=s[:start]+section+s[end:]
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          git add cloudflare/cti-admin-api.js subscribe-meldados.html
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Use V2 memorial IDs for subscription selection and validation"
+          git push origin HEAD:main
