@@ -478,9 +478,6 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const session=await personSession(b.personSession);
  if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
  if(session){
- const key='subscriber:person:'+session.personId,legacyKey=await subKey(email),legacy=await subs.get(legacyKey,'json');
- const eligibleLegacy=legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null;
- const previous=await subs.get(key,'json')||eligibleLegacy;
  const db=env.CTI_V2_DB,statements=[];
  statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId),db.prepare('DELETE FROM meldatho_explicit_months WHERE person_id=?').bind(session.personId));
  for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,b.relationships[id].choice,b.relationships[id].other));
@@ -493,12 +490,9 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  await db.batch(statements);
  const savedIds=(await db.prepare('SELECT memorial_person_id AS id FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId).all()).results.map(r=>r.id);
  const savedMonths=await readMeldathoMonthGroups(session.personId);
+ const savedPreferences=await readRelationalPreferences(session.personId);
  const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
- if(!same(savedIds,ids)||!same(savedMonths,expectedMonths))return respond({error:'Saved selections could not be verified'},409);
- const manage=previous?.manageToken||token();
- await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
- await subs.put('manage:'+manage,key);
- if(eligibleLegacy){if(eligibleLegacy.manageToken&&eligibleLegacy.manageToken!==manage)await subs.delete('manage:'+eligibleLegacy.manageToken);await subs.delete(legacyKey);}
+ if(!same(savedIds,ids)||!same(savedMonths,expectedMonths)||!same(savedPreferences.serviceMonths,b.serviceMonths||[])||ids.some(id=>savedPreferences.relationships[id]?.choice!==b.relationships[id].choice||savedPreferences.relationships[id]?.other!==b.relationships[id].other))return respond({error:'Saved selections could not be verified'},409);
  const confirmed=(await db.prepare("SELECT person_id_1,person_id_2,relationship_label,reciprocal_label FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId).all()).results;
  const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];if(['Friend','Remembered By — No Family Relationship'].includes(v.choice))return false;const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
  return respond({ok:true,authenticated:true,verified:pendingRelationships.length===0,subscriptionCount:savedIds.length,monthCount:savedMonths.length,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
