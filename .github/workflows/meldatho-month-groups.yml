@@ -1,0 +1,38 @@
+name: Install Meldatho month groups
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/meldatho-month-groups.yml'
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install canonical groups
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: d=json.load(r)
+              assert d['success'] and d['result'][0]['success']
+              return d['result'][0]['results']
+          months='Tishrei Cheshvan Kislev Tevet Shevat Adar Nisan Iyar Sivan Tammuz Av Elul'.split()
+          for m in months:
+              gid='meldatho-'+m.lower()
+              name=m+' Meldathos'
+              existing=q('SELECT group_id,name FROM person_groups WHERE group_id=? OR name=?',[gid,name])
+              if existing:
+                  assert existing==[{'group_id':gid,'name':name}], 'Group identity conflict'
+              else:
+                  q("INSERT INTO person_groups(group_id,name,group_type) VALUES(?,?,'static')",[gid,name])
+          for m in months:
+              assert len(q('SELECT group_id FROM person_groups WHERE group_id=? AND name=?',['meldatho-'+m.lower(),m+' Meldathos']))==1
+          print('Verified all twelve canonical month groups')
+          PY
