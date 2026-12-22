@@ -64,3 +64,5 @@ jobs:
                   assert result['success'] and result['result'][0]['success']
           print('Relational schema queries passed')
           PY
+
+# Deploy canonical relationship and independent subscription corrections.
