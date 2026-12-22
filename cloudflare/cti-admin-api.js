@@ -354,7 +354,7 @@ const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
 // Person-bound congregant sessions, separate from staff authorization.
 if(url.pathname==='/person-session'&&request.method==='POST'){
- if(!subs||!env.MELDADOS_PASSWORD)return respond({error:'Congregant access unavailable'},503);
+ if(!subs||!env.MELDADOS_PASSWORD)return respond({error:'Authentication is temporarily unavailable. Please try again.'},503);
  const ip=request.headers.get('CF-Connecting-IP')||'unknown';
  const bucket=Math.floor(Date.now()/900000);
  const attemptKey='person-auth-attempt:'+await subKey(ip)+':'+bucket;
@@ -363,10 +363,12 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  await subs.put(attemptKey,String(attempts+1),{expirationTtl:1800});
 
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim().replace(/\s+/g,' ').toLowerCase();
- if(!name||name.length>160||email.length>254||typeof b.passcode!=='string'||b.passcode.length>256)return respond({error:'Check your name, email and CTI passcode'},400);
- if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'Check your name, email and CTI passcode'},401);
+ if(!name||name.length>160)return respond({error:'Please enter your name.'},400);
+ if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return respond({error:'Please enter a valid email address.'},400);
+ if(typeof b.passcode!=='string'||!b.passcode.trim()||b.passcode.length>256)return respond({error:'Please enter the CTI passcode.'},400);
+ if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'The CTI passcode is incorrect.'},401);
  const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living' AND p.membership_status='Current'").bind(email).all()).results.filter(p=>String(p.display_name||'').trim().replace(/\s+/g,' ').toLowerCase()===name);
- if(matches.length!==1)return respond({error:'Your name and email could not be uniquely matched. Check your details or contact CTI.'},409);
+ if(matches.length!==1)return respond({error:'Your name and email address do not match an eligible Person record. Please contact the synagogue office if your information needs updating.'},409);
  const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,expiresIn:3600});
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
