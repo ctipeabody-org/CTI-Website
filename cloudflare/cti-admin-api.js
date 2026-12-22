@@ -481,9 +481,9 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,key);
  if(eligibleLegacy){if(eligibleLegacy.manageToken&&eligibleLegacy.manageToken!==manage)await subs.delete('manage:'+eligibleLegacy.manageToken);await subs.delete(legacyKey);}
- const confirmed=(await env.CTI_V2_DB.prepare("SELECT DISTINCT CASE WHEN person_id_1=? THEN person_id_2 ELSE person_id_1 END AS id FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId,session.personId).all()).results;
- const pendingRelationships=ids.filter(id=>!['Friend','Remembered By — No Family Relationship'].includes(b.relationships[id].choice)&&!confirmed.some(r=>r.id===id));
- return respond({ok:true,authenticated:true,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
+ const confirmed=(await db.prepare("SELECT person_id_1,person_id_2,relationship_label,reciprocal_label FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId).all()).results;
+ const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];if(['Friend','Remembered By — No Family Relationship'].includes(v.choice))return false;const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
+ return respond({ok:true,authenticated:true,verified:pendingRelationships.length===0,subscriptionCount:savedIds.length,monthCount:savedMonths.length,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  const confirmation=token(),key=await subKey(email);
  const intake={email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key,submittedAt:new Date().toISOString()};
