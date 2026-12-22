@@ -1463,12 +1463,12 @@ async function v2PersonWrite(request,env,respond,action){
  }
  if(action==='person-membership'&&request.method==='POST'){
 
-  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||!['Current','Former','Future',null].includes(b.membership))return respond({error:'Invalid membership'},400);
+  const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||typeof b.membership!=='string'||!b.membership.trim())return respond({error:'Invalid membership'},400);
   const old=await db.prepare('SELECT membership_status,life_status FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
-  if(b.membership==='Current'&&old.life_status!=='living')return respond({error:'Current membership requires living status'},409);
+  if(!await db.prepare('SELECT 1 FROM persons WHERE membership_status=? LIMIT 1').bind(b.membership).first())return respond({error:'Unknown membership status'},400);if((b.membership==='Meldatho')!==(old.membership_status==='Meldatho'))return respond({error:'Use the dedicated deceased action'},409);
   if(old.membership_status!==b.expected)return respond({error:'Record changed; reload'},409);
   await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'membership-edit',JSON.stringify(old),JSON.stringify({membership_status:b.membership}),role)]);
-  return respond({ok:true});
+  const saved=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(id).first();if(saved?.membership_status!==b.membership)return respond({error:'Membership could not be verified'},409);return respond({ok:true,verified:true});
  }
  if(action==='person-death'&&request.method==='POST'){
 
