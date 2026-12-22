@@ -378,12 +378,12 @@ const saveMeldathoMonthGroups=async(personId,months,transaction=null)=>{
  if(transaction)transaction.push(...statements);else await db.batch(statements);
 };
 const relationshipChoices=new Set(['Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
-const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
+const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).every(id=>ids.includes(id))&&Object.keys(values).every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
 const saveMemorialRelationships=async(record,authenticatedPerson=null,statements=null)=>{
  const db=env.CTI_V2_DB;
  const write=async rows=>{if(statements)statements.push(...rows);else await db.batch(rows)};
  const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
- for(const id of record.ids){const v=record.relationships?.[id];if(!v)continue;
+ for(const id of record.ids){const v=record.relationships?.[id];if(!v||!v.choice)continue;
  const raw=v.choice==='Other'?v.other:v.choice;
  const word=raw.toLowerCase().trim().replace(/[^a-z]/g,'').replace(/inlaw$/,'');
  const types={mother:'parent',father:'parent',mom:'parent',dad:'parent',parent:'parent',grandmother:'grandparent',grandfather:'grandparent',grandma:'grandparent',grandpa:'grandparent',grandparent:'grandparent',son:'child',daughter:'child',child:'child',grandson:'grandchild',granddaughter:'grandchild',grandchild:'grandchild',brother:'sibling',sister:'sibling',sibling:'sibling',husband:'spouse',wife:'spouse',spouse:'spouse'};
@@ -457,7 +457,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(session){
  const db=env.CTI_V2_DB,statements=[];
  statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId),db.prepare('DELETE FROM meldatho_explicit_months WHERE person_id=?').bind(session.personId));
- for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,b.relationships[id].choice,b.relationships[id].other));
+ for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,b.relationships[id]?.choice||'',b.relationships[id]?.other||''));
  for(const month of b.serviceMonths||[])statements.push(db.prepare('INSERT INTO meldatho_explicit_months(person_id,month) VALUES(?,?)').bind(session.personId,month));
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId,statements);
  const automaticMonths=people.filter(p=>ids.includes(p.id)).map(p=>/^Adar/.test(p.month||'')?'Adar':p.month).filter(m=>serviceMonths.has(m));
@@ -469,9 +469,9 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const savedMonths=await readMeldathoMonthGroups(session.personId);
  const savedPreferences=await readRelationalPreferences(session.personId);
  const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
- if(!same(savedIds,ids)||!same(savedMonths,expectedMonths)||!same(savedPreferences.serviceMonths,b.serviceMonths||[])||ids.some(id=>savedPreferences.relationships[id]?.choice!==b.relationships[id].choice||savedPreferences.relationships[id]?.other!==b.relationships[id].other))return respond({error:'Saved selections could not be verified'},409);
+ if(!same(savedIds,ids)||!same(savedMonths,expectedMonths)||!same(savedPreferences.serviceMonths,b.serviceMonths||[])||ids.some(id=>savedPreferences.relationships[id]?.choice!==(b.relationships[id]?.choice||'')||savedPreferences.relationships[id]?.other!==(b.relationships[id]?.other||'')))return respond({error:'Saved selections could not be verified'},409);
  const confirmed=(await db.prepare("SELECT person_id_1,person_id_2,relationship_label,reciprocal_label FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId).all()).results;
- const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
+ const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];if(!v)return false;const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
  return respond({ok:true,authenticated:true,verified:pendingRelationships.length===0,subscriptionCount:savedIds.length,monthCount:savedMonths.length,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  return respond({error:'Authenticate with your registered email and congregant passcode first'},401);
