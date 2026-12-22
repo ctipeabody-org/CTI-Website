@@ -1,0 +1,56 @@
+name: Inline Person memorial fields
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-memorial-inline.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('admin/contacts.html')
+          s=p.read_text()
+          s,n=re.subn(r'<section id="v2Memorial" hidden>.*?</section>','',s,count=1)
+          assert n==1
+          marker="const personal=element('div','',root);"
+          assert marker in s
+          s=s.replace(marker,marker+"if(!directoryMode){const panel=element('div','',root);panel.className='profile-section';element('h3','Biography and Meldatho',panel);const fields=element('div','',panel);const edit=element('button','Edit biography and memorial information',panel);edit.type='button';edit.onclick=()=>{edit.disabled=true;window.CTIMemorialFields(id,fields)};}",1)
+          s=s.replace('person-memorial.js?v=1','person-memorial.js?v=2')
+          p.write_text(s)
+          p=Path('admin/person-memorial.js')
+          s=p.read_text()
+          start=s.index('const $=id')
+          end=s.index('const api=',start)
+          s=s[:start]+s[end:]
+          start=s.index('try{const {role}')
+          end=s.index('const form=document.createElement',start)
+          s=s[:start]+"""window.CTIMemorialFields=async function(id,root){const status=document.createElement('p');root.replaceChildren(status);try{const {person:p}=await api(id);if(!root.isConnected)return;
+          """+s[end:]
+          s=s.replace('await show()','await window.CTIMemorialFields(id,root)')
+          s=s[:s.index('select.onchange=show')].rstrip()
+          assert s.endswith('}}')
+          p.write_text(s+';\n})();\n')
+          PY
+          node --check admin/person-memorial.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('admin/contacts.html').read_text()
+          Path('/tmp/contacts-inline.js').write_text('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))
+          assert 'id="v2Person"' not in s
+          PY
+          node --check /tmp/contacts-inline.js
+          git add admin/contacts.html admin/person-memorial.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Use selected Person ID for inline memorial editing"
+          git push origin HEAD:main
