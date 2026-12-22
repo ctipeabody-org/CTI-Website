@@ -1,0 +1,72 @@
+name: Cut over V2 communications
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-communications-cutover.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          tables=['comm_email_campaigns','comm_email_attachment_chunks','comm_provider_outcomes']
+          ddl=[]
+          for t in tables:
+              m=re.search(r'"(CREATE TABLE IF NOT EXISTS '+t+r' \([^"\n]+\))"',s)
+              assert m,t
+              ddl.append(m.group(1)+';')
+          Path('/tmp/cti-comm.sql').write_text('\n'.join(ddl))
+          assert s.count('env.CTI_CONTACTS_DB;')==4
+          s=s.replace('env.CTI_CONTACTS_DB;','env.CTI_V2_DB;')
+          s=s.replace(" const imported=await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first();if(!imported?.complete)return respond({error:'Persons database import incomplete'},409);","")
+          a=s.index(" const defaultCategory=b.type===")
+          b=s.index(" let records;",a)
+          s=s[:a]+""" const defaultName=b.type==='shabbat'?'Service Notifications':b.type==='event'?'Events':b.type==='newsletter'?'Newsletter':'Dvar Torah';
+          const flexible=['rabbinical','custom'].includes(b.type),individual=b.type==='rabbinical'&&b.recipientMode==='person';
+          if(b.type==='rabbinical'&&!['person','list'].includes(b.recipientMode))return respond({error:'Select recipient mode'},400);
+          if(b.type==='rabbinical'&&['custom-9b24565a-3e80-4a9c-a70a-69d109e89f02','custom-5f4f351d-4d9a-82b7-5e15c4b4d23f'].includes(b.templateId)&&!individual)return respond({error:'Pastoral templates require an individual recipient'},400);
+          if(b.audience!==undefined&&(!flexible||individual||typeof b.audience!=='string'))return respond({error:'Invalid audience for email type'},400);
+          const templateNames={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events'};
+          const selected=individual?null:await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? OR name=?').bind(b.audience||'',templateNames[b.audience]||(!b.audience?defaultName:'')).first();
+          if(!individual&&!selected)return respond({error:'Unknown Group'},400);
+          const category=individual?'rabbinical-person':selected.group_id;
+          """+s[b:]
+          # Preserve the exact original pastoral template identifier.
+          s=s.replace('custom-5f4f351d-4d9a-82b7-5e15c4b4d23f','custom-5f4f351d-3a1d-4d9a-82b7-5e15c4b4d23f')
+          s=s.replace('records=(await communicationRecipients(db,env,category)).result;','records=(await v2GroupRecipients(db,env,category)).result;')
+          s=s.replace('await communicationRecipients(db,env,campaign.category)','await v2GroupRecipients(db,env,campaign.category)')
+          assert 'const enabled=false;' in s
+          assert "const enabled=false; // Keep sending locked" in s
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --config cloudflare/wrangler.jsonc --file /tmp/cti-comm.sql
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc --dry-run
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          python - <<'PY'
+          import urllib.request,urllib.error
+          for path in ['/congregational-email/history','/v2-communications-retirement-audit']:
+              try:
+                  urllib.request.urlopen('https://cti-admin-api.congregation-tifereth-israel.workers.dev'+path)
+                  raise AssertionError('Unauthenticated request accepted')
+              except urllib.error.HTTPError as e:
+                  assert e.code in (401,403),e.code
+          PY
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Cut over communications history, campaign processing and Group selection to V2"
+          git push origin HEAD:main
