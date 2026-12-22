@@ -422,8 +422,11 @@ const readMeldathoMonthGroups=async(personId)=>{
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
- const record=await subs.get('subscriber:person:'+session.personId,'json');
- return respond({memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:await readMeldathoMonthGroups(session.personId)});
+ const canonical=await subs.get('subscriber:person:'+session.personId,'json');
+ const legacy=canonical?null:await subs.get(await subKey(session.email),'json');
+ const record=canonical||(legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null);
+ const months=await readMeldathoMonthGroups(session.personId);
+ return respond({memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:[...new Set([...months,...(!canonical&&record?record.serviceMonths||[]:[])])].filter(m=>serviceMonths.has(m))});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
@@ -438,12 +441,15 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const session=await personSession(b.personSession);
  if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
  if(session){
- const key='subscriber:person:'+session.personId,previous=await subs.get(key,'json');
+ const key='subscriber:person:'+session.personId,legacyKey=await subKey(email),legacy=await subs.get(legacyKey,'json');
+ const eligibleLegacy=legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null;
+ const previous=await subs.get(key,'json')||eligibleLegacy;
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
  await saveMeldathoMonthGroups(session.personId,b.serviceMonths||[]);
  const manage=previous?.manageToken||token();
  await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,key);
+ if(eligibleLegacy){if(eligibleLegacy.manageToken&&eligibleLegacy.manageToken!==manage)await subs.delete('manage:'+eligibleLegacy.manageToken);await subs.delete(legacyKey);}
  return respond({ok:true,authenticated:true,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  const confirmation=token(),key=await subKey(email);
@@ -464,7 +470,7 @@ if(url.pathname==='/meldathos/confirm'&&request.method==='POST'){
  if(!pending)return respond({error:'Confirmation expired or already used'},410);
  const previous=await subs.get(pending.key,'json');
  const manage=previous?.manageToken||token();
- await saveMemorialRelationships(pending);
+ // Email confirmation alone does not authorize canonical relationship changes.
  await subs.put(pending.key,JSON.stringify({email:pending.email,name:pending.name,ids:pending.ids,relationships:pending.relationships||{},serviceMonths:pending.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
  await subs.put('manage:'+manage,pending.key);
  await subs.delete('pending:'+confirmation);
@@ -487,7 +493,7 @@ if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
  const valid=new Set(people.map(p=>p.id));
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
- record.ids=ids;record.relationships=b.relationships;await saveMemorialRelationships(record);record.serviceMonths=b.serviceMonths||[];if(record.personId)await saveMeldathoMonthGroups(record.personId,record.serviceMonths);await subs.put(key,JSON.stringify(record));return respond({ok:true});
+ record.ids=ids;record.relationships=b.relationships;record.serviceMonths=b.serviceMonths||[];if(record.personId)await saveMeldathoMonthGroups(record.personId,record.serviceMonths);await subs.put(key,JSON.stringify(record));return respond({ok:true});
 }
 
 // Public double-opt-in subscriptions; never add an address until its email link is confirmed.
