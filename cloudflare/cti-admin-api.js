@@ -2156,3 +2156,29 @@ if(url.pathname==='/collections/submit'&&request.method==='POST'){
 if(url.pathname==='/publish'&&request.method==='POST'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const b=await request.json();if(!adminFiles.has(b.path)||typeof b.content!=='string'||b.content.length>2000000||typeof b.expectedSha!=='string')return respond({error:'File or content not allowed'},400);if(!permitted(role,b.path==='content/services.json'?'schedule':'meldados'))return respond({error:'Access not permitted for this file'},403);JSON.parse(b.content);const file=await gh(env,b.path);if(file.sha!==b.expectedSha)return respond({error:'File changed since it was opened'},409);await save(env,b.path,b.content,file.sha,'CTI administration: update '+b.path);return respond({ok:true})}
 return respond({error:'Not found'},404)
 }catch(e){return respond({error:e.message||'Unexpected error'},e.status===409?409:e.status===404?404:400)}}};
+
+async function v2PersonRead(request,env,respond,action){
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+
+  const q=new URL(request.url).searchParams;
+  if(action==='people'){
+   const term=(q.get('q')||'').trim();if(term.length>120)return respond({error:'Search too long'},400);
+   const offset=Number(q.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)return respond({error:'Invalid offset'},400);
+   const membership=q.get('membership')||'members';if(!['members','former','associates','meldathos','all'].includes(membership))return respond({error:'Invalid membership filter'},400);
+   const filter=q.get('life')||'living';if(!['living','deceased','all'].includes(filter))return respond({error:'Invalid life filter'},400);
+   const category=q.get('category')==='1';
+   const associations=membership==='associates'&&category&&await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_associates'").first();
+   const membershipClause=membership==='members'?"p.membership_status='Current'":membership==='former'?"p.membership_status='Former'":membership==='meldathos'?"p.life_status='deceased' AND p.memorial_active=1":membership==='associates'?(category?(associations?"COALESCE(p.membership_status,'')<>'Current' AND EXISTS (SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1)":"0=1"):"COALESCE(p.membership_status,'')<>'Current'"):"1=1";
+   const where=" FROM persons p WHERE ("+membershipClause+") AND (?='all' OR (?='living' AND p.life_status='living') OR (?='deceased' AND p.life_status='deceased')) AND (instr(lower(p.display_name),lower(?))>0 OR instr(lower(COALESCE(p.family_name,'')),lower(?))>0 OR instr(lower(p.person_id),lower(?))>0 OR EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND instr(lower(c.value),lower(?))>0))";
+   const args=[filter,filter,filter,term,term,term,term];
+   const result=await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.identity_status,p.life_status"+where+" ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id LIMIT 51 OFFSET ?").bind(...args,offset).all();
+   const total=await db.prepare("SELECT COUNT(*) AS n"+where).bind(...args).first();
+   return respond({ok:true,people:result.results.slice(0,50),next:result.results.length>50?offset+50:null,total:total.n});
+  }
+  const id=q.get('id')||'';if(!/^P[0-9]+$/.test(id))return respond({error:'Invalid person ID'},400);
+  const person=await db.prepare('SELECT * FROM persons WHERE person_id=?').bind(id).first();if(!person)return respond({error:'Person not found'},404);
+  const results=await db.batch([db.prepare('SELECT contact_id,method_type,value,review_status FROM contact_methods WHERE person_id=? ORDER BY method_type,contact_id').bind(id),db.prepare('SELECT h.*,m.relationship_label FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=?').bind(id)]);
+  return respond({ok:true,person,contacts:results[0].results,households:results[1].results,memorials:[]});
+ }
+
