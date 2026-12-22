@@ -1,0 +1,54 @@
+name: Complete V2 suppression migration through Worker bindings
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-suppression-binding.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          anchor="if(url.pathname.startsWith('/database/'))"
+          assert s.count(anchor)==1
+          route="""if(url.pathname==='/v2-suppression-migration'&&request.method==='POST'){
+            if(await verify(request,env)!=='rabbi')return respond({error:'Rabbi access required'},403);
+            const db=env.CTI_V2_DB,kv=env.CTI_MAILING_LISTS;
+            if(!db||!kv)return respond({error:'Migration dependencies unavailable'},503);
+            const b=await request.json();
+            if(b.confirm!==true)return respond({error:'Confirmation required'},400);
+            await db.prepare("CREATE TABLE IF NOT EXISTS comm_address_suppression (email TEXT PRIMARY KEY, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+            const page=await kv.list({prefix:'unsubscribed:',limit:100,...(b.cursor?{cursor:b.cursor}:{})});
+            const emails=[...new Set(page.keys.map(k=>k.name.slice(13).trim().toLowerCase()))];
+            if(emails.length)await db.batch(emails.map(email=>db.prepare("INSERT OR IGNORE INTO comm_address_suppression(email,reason) VALUES(?,'unsubscribe')").bind(email)));
+            for(const email of emails)if(!await db.prepare('SELECT 1 FROM comm_address_suppression WHERE email=?').bind(email).first())throw Error('Suppression verification failed');
+            return respond({ok:true,verified:emails.length,complete:page.list_complete,cursor:page.list_complete?null:page.cursor});
+          }
+          """
+          # Preserve suppression during migration, including concurrent unsubscribe requests.
+          s=s.replace(anchor,route+anchor)
+          old="await env.CTI_MAILING_LISTS.put('unsubscribed:'+email,new Date().toISOString());"
+          assert old in s
+          s=s.replace(old,old+"\n await env.CTI_V2_DB.prepare(\"INSERT OR IGNORE INTO comm_address_suppression(email,reason) VALUES(?,'unsubscribe')\").bind(email.trim().toLowerCase()).run();")
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --config cloudflare/wrangler.jsonc --command "CREATE TABLE IF NOT EXISTS comm_address_suppression (email TEXT PRIMARY KEY, reason TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Use authorized Worker KV binding for suppression migration"
+          git push origin HEAD:main
