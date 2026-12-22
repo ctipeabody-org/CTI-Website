@@ -1,0 +1,55 @@
+name: Publish curated memorial biography links
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/memorial-public-biography.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          old="public_portrait AS portrait,memorial_photo AS memorialPhoto FROM persons"
+          assert s.count(old)==1
+          s=s.replace(old,"public_portrait AS portrait,memorial_photo AS memorialPhoto,public_biography AS biography,public_link_url AS linkUrl,public_link_label AS linkLabel FROM persons")
+          p.write_text(s)
+          p=Path('assets/meldados.js')
+          s=p.read_text()
+          a=s.index('function profile()')
+          b=s.index('Promise.all(',a)
+          t=s[a:b]
+          start=t.index('if(r.obituaryUrl)')
+          end=t.index('if(r.photo)',start)
+          t=t[:start]+t[end:]
+          t=t.replace('area.replaceChildren(brass,info)',"for(const paragraph of (r.biography||'').split(/\\n\\s*\\n/).filter(Boolean))info.append(txt('p',paragraph));if(r.linkUrl&&r.linkLabel){try{const u=new URL(r.linkUrl,location.href);if(['http:','https:'].includes(u.protocol)){const link=document.createElement('a');link.href=u.href;link.textContent=r.linkLabel;link.rel='noopener noreferrer';info.append(link)}}catch{}}area.replaceChildren(brass,info)")
+          s=s[:a]+t+s[b:]
+          p.write_text(s)
+          p=Path('admin/person-memorial.js')
+          s=p.read_text().replace("field('biography','Biography (private)','textarea');","field('biography','Biography (private)','textarea');field('public_biography','Public biography','textarea');")
+          p.write_text(s)
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text().replace("'memorial_active','public_link_url','public_link_label'];","'memorial_active','public_biography','public_link_url','public_link_label'];")
+          s=s.replace("if(typeof v.public_link_url", "if(typeof v.public_biography!=='string'||v.public_biography.length>50000)return respond({error:'Invalid public biography'},400);\nif(typeof v.public_link_url")
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          node --check assets/meldados.js
+          node --check admin/person-memorial.js
+          git add cloudflare/cti-admin-api.js assets/meldados.js admin/person-memorial.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Render approved memorial biography and single curated public link"
+          git push origin HEAD:main
