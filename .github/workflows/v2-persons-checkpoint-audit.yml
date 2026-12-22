@@ -1,0 +1,41 @@
+name: Read-only V2 Persons checkpoint verification
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-persons-checkpoint-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request,hashlib,collections
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x['database_id'] for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+          def sql(q):
+              assert q.startswith(('SELECT ','PRAGMA '))
+              req=urllib.request.Request(url,data=json.dumps({'sql':q}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success'] and data['result'][0]['success']
+              return data['result'][0]['results']
+          rows=sql('SELECT * FROM persons ORDER BY person_id')
+          print('Persons count:',len(rows))
+          print('Unique IDs:',len({r['person_id'] for r in rows}))
+          print('Membership counts:',dict(collections.Counter(str(r.get('membership_status')) for r in rows)))
+          print('Life status counts:',dict(collections.Counter(str(r.get('life_status')) for r in rows)))
+          print('Persons content SHA256:',hashlib.sha256(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode()).hexdigest())
+          for table in ['persons','change_log']:
+              print(table,'columns:',[r['name'] for r in sql('PRAGMA table_info('+table+')')])
+          for key in ['created_at','updated_at']:
+              if rows and key in rows[0]:
+                  print(key,'latest timestamps only:',sorted([str(r[key]) for r in rows if r.get(key)],reverse=True)[:10])
+          PY
