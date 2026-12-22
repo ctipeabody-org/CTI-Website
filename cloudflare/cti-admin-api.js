@@ -3,6 +3,13 @@
 // Passwords and GitHub token are NEVER exposed to the browser.
 // SITE_ORIGIN must explicitly identify the approved website.
 // Configure GITHUB_REPOSITORY as a Worker environment variable.
+async function circularAncestry(db,after){
+ if(!['parent','grandparent'].includes(after.relationship_type))return false;
+ const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id||'').all()).results;
+ const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,b=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(b)}
+ const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return true;if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}return false;
+}
+function relationshipInsert(db,r){return db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.status,r.relationship_label,r.reciprocal_label)}
 const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
 const sendResend=(env,options)=>{if(env.EMAIL_ENABLED!=='true')throw Error('Email delivery is disabled');return fetch('https://api.resend.com/emails',options)};
@@ -359,7 +366,7 @@ const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
  const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
  if(matching&&matching.relationship_label===label&&matching.reciprocal_label===reciprocal)continue;
  if(existing.length)reason='existing relationship requires review';
- else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(rid,a,b,canonical,authenticatedPerson?'confirmed_by_user':'proposed',label,reciprocal),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
+ else if(a===b||await circularAncestry(db,{person_id_1:a,person_id_2:b,relationship_type:canonical}))reason='relationship would create circular ancestry';else{const rid='R-'+crypto.randomUUID();await db.batch([relationshipInsert(db,{relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,status:authenticatedPerson?'confirmed_by_user':'proposed',relationship_label:label,reciprocal_label:reciprocal}),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
 };
@@ -1454,7 +1461,7 @@ async function v2PersonWrite(request,env,respond,action){
     const symmetric=['spouse','former_spouse','sibling','other'].includes(canonical);if(symmetric&&a>c)[a,c]=[c,a];
     if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
     const validLabel=v=>v==null||(typeof v==='string'&&v.trim().length>0&&v.length<=120);if(!validLabel(b.relationshipLabel)||!validLabel(b.reciprocalLabel))return respond({error:'Invalid relationship label'},400);const forward=b.relationshipLabel?.trim()||null,reverse=b.reciprocalLabel?.trim()||null;after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?forward:reverse,reciprocal_label:a===id?reverse:forward};
-    stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status,after.relationship_label,after.reciprocal_label);
+    stmt=relationshipInsert(db,after);
    }else if(b.operation==='anniversary'){
     old=before.find(r=>r.relationship_id===b.relationshipId&&r.relationship_type==='spouse');if(!old)return respond({error:'Spouse relationship not found'},404);after=old;stmt=db.prepare('SELECT relationship_id FROM relationships WHERE relationship_id=?').bind(old.relationship_id);
    }else if(b.operation==='remove'){
@@ -1464,9 +1471,7 @@ async function v2PersonWrite(request,env,respond,action){
     after={...old,status:b.status};stmt=db.prepare('UPDATE relationships SET status=? WHERE relationship_id=? AND status=?').bind(b.status,old.relationship_id,old.status);
    }else return respond({error:'Unsupported relationship operation'},400);
    if(after?.status==='confirmed_by_user'&&['parent','grandparent'].includes(after.relationship_type)){
-    const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id).all()).results;
-    const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,c=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(c)}
-    const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return respond({error:'Relationship would create circular ancestry'},409);if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}
+    if(await circularAncestry(db,after))return respond({error:'Relationship would create circular ancestry'},409);
    }
    if(b.anniversary!=null){
     if(after?.relationship_type!=='spouse'||!['add','anniversary'].includes(b.operation))return respond({error:'Anniversary requires spouse relationship'},400);
