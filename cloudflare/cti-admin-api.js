@@ -1,3 +1,14 @@
+const institutionalEmailDefaults=Object.freeze({rabbi_email:'rabbi@ctipeabody.org',secretary_email:'info@ctipeabody.org',notifications_email:'notifications@ctipeabody.org'});
+const institutionalEmailKeys=Object.keys(institutionalEmailDefaults);
+const validInstitutionalEmail=value=>typeof value==='string'&&value.length<=254&&/^[^\s@<>(),;:"\\]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(value);
+async function institutionalEmail(env){
+ if(!env.CTI_PRIVATE_SETTINGS)throw Error('Private settings unavailable');
+ const stored=await env.CTI_PRIVATE_SETTINGS.get('institutional:email','json');
+ if(!stored)return {...institutionalEmailDefaults};
+ if(!institutionalEmailKeys.every(key=>validInstitutionalEmail(stored[key])))throw Error('Invalid institutional email settings');
+ return Object.fromEntries(institutionalEmailKeys.map(key=>[key,stored[key]]));
+}
+async function administrativeRecipients(env){const s=await institutionalEmail(env);return [...new Set([s.rabbi_email,s.secretary_email])];}
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
 // Passwords and GitHub token are NEVER exposed to the browser.
@@ -1068,6 +1079,19 @@ if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
  await save(env,path,JSON.stringify(catalog,null,2)+'\n',file.sha,'Update reusable email templates');
  return respond({ok:true});
 }
+if(url.pathname==='/settings/institutional-email'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);
+ if(request.method==='GET')return respond({ok:true,settings:await institutionalEmail(env)});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const body=await request.json().catch(()=>null);
+ if(!body||!institutionalEmailKeys.every(key=>validInstitutionalEmail(body[key])))return respond({error:'Enter three valid institutional email addresses'},400);
+ const settings=Object.fromEntries(institutionalEmailKeys.map(key=>[key,body[key]]));
+ await env.CTI_PRIVATE_SETTINGS.put('institutional:email',JSON.stringify({...settings,updatedAt:new Date().toISOString(),updatedBy:role}));
+ return respond({ok:true,settings});
+}
 if(url.pathname==='/settings/automatic-communications'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
@@ -1276,7 +1300,7 @@ if(url.pathname==='/site-colors/propose'&&request.method==='POST'){
  const code='CTI2-'+keys.map(k=>b.colors[k].slice(1).toUpperCase()).join('-')+'-'+Object.keys(allowed).map(k=>b.fonts[k]).join('-');
  const names={heading:{GE:'Georgia',PA:'Palatino',AR:'Arial'},body:{IS:'Inter / System',AR:'Arial',GE:'Georgia'},hebrew:{NS:'Noto Serif Hebrew',TN:'Times New Roman',AR:'Arial'}};
  const body=['CTI Website Appearance Proposal','','Proposed by administrator role: '+role,'Date/time (UTC): '+new Date().toISOString(),'','Proposed colors:',...keys.map(k=>k+': '+b.colors[k]),'','Proposed fonts:',...Object.keys(allowed).map(k=>k+': '+names[k][b.fonts[k]]),'','Preview without changing the website:',siteOrigin(env)+'/admin/site-colors.html','','Paste this into the Appearance Code field and click Load Appearance from Code.','','Proposed Appearance Code:',code].join(String.fromCharCode(10));
- const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website — Proposed Appearance Scheme',text:body})});
+ const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:await administrativeRecipients(env),subject:'CTI Website — Proposed Appearance Scheme',text:body})});
  if(!email.ok)return respond({error:'Proposal email could not be sent; no website changes were made'},502);
  return respond({ok:true,message:'Appearance proposal emailed. Website unchanged.'});
 }
@@ -1297,7 +1321,7 @@ if(url.pathname==='/site-colors'&&request.method==='POST'){
  const textBody='CTI website color scheme changed\n\nChanged by role: '+role+'\nDate/time (UTC): '+stamp+'\n\nOriginal CTI colors:\n'+format(original)+'\n\nPrevious colors:\n'+format(old.colors)+'\n\nNew colors:\n'+format(b.colors)+'\n\nOriginal color restoration code:\n'+restoreCode(original)+'\n\nPrevious color restoration code:\n'+restoreCode(old.colors)+'\n\nRestore at: '+siteOrigin(env)+'/admin/site-colors.html';
  const next={colors:Object.fromEntries(keys.map(k=>[k,b.colors[k].toLowerCase()])),updatedAt:stamp,updatedBy:role};
  const saved=await save(env,'content/site-colors.json',JSON.stringify(next,null,2)+'\n',file.sha,'CTI administration: update site color scheme');
- const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:['rabbi@ctipeabody.org'],subject:'CTI Website Color Scheme Changed',text:textBody})});
+ const email=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_ANNOUNCE_EMAIL_FROM,to:await administrativeRecipients(env),subject:'CTI Website Color Scheme Changed',text:textBody})});
  if(!email.ok)return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:false,warning:'Colors published, but notification delivery failed'},200);
  return respond({ok:true,sha:saved.content?.sha||null,updatedAt:stamp,notificationSent:true});
 }
@@ -1712,7 +1736,7 @@ if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
 if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS?.get('email-config:explicit-reply-to'))==='true';
- return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:(await institutionalEmail(env)).rabbi_email,editableReplyToDefault:explicitReplyTo?'':(await institutionalEmail(env)).notifications_email,explicitReplyTo,testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
@@ -1776,7 +1800,8 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const fixedReply=b.type==='rabbinical';
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS.get('email-config:explicit-reply-to'))==='true';
- const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(explicitReplyTo?'':'notifications@ctipeabody.org')).trim();
+ const institutional=await institutionalEmail(env);
+ const replyTo=fixedReply?institutional.rabbi_email:String(b.replyTo??(explicitReplyTo?'':institutional.notifications_email)).trim();
  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(replyTo))return respond({error:'Enter a valid Reply-To email address'},400);
  if(fixedReply&&b.replyTo!==undefined&&b.replyTo!==replyTo)return respond({error:'Rabbinical Reply-To is fixed'},400);
  let eventAttachment=null,attachmentRevision=null;
