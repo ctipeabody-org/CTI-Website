@@ -21,3 +21,6 @@ Every Person portrait lookup must use the shared default when the stored photo i
 
 ## Stabilization scope update
 Database administration UI and bulk-import endpoint migration deferred. Backend maintenance remains available; retain operational Persons, Groups and Relationship editors. Do not restore retired endpoints solely for historical tests. Relationship label migration succeeded (Actions run 51105779681). Main remains canonical; no wholesale merge of operational-v2-assets. Continue cleanup of public presentation and obsolete references, preserving source assets and active functions.
+
+## Canonical portrait storage (approved)
+The only allowed Person portrait directory is assets/portraits/. Each approved portrait is a 600×800 JPEG named <person_id>.jpg. All Person portrait references must resolve there; no alternative portrait directories or fallback photo fields after reconciliation. Preserve original historical source photographs separately in the archive, not as portraits. Identify and recover missing Person portraits before deleting redundant derivatives. Unidentified source photographs must be reconciled or preserved in the archive. The shared placeholder is a UI asset, not a Person portrait.
