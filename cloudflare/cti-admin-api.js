@@ -1796,8 +1796,8 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
 }
 if(url.pathname==='/rabbinical-recipients'&&request.method==='GET'){
  const role=await verify(request,env);if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
- const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
- if(!(await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first())?.complete)return respond({error:'Import incomplete'},409);
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+
  const rows=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.life_status='living' AND lower(c.method_type)='email' ORDER BY p.display_name").all()).results;
  return respond({people:rows.filter(x=>/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(String(x.email||'').trim()))});
 }
