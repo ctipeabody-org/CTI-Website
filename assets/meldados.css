@@ -259,3 +259,15 @@
 .plaque-slot button:before,.plaque-slot button:after{content:'';position:absolute;top:3px;width:3px;height:3px;background:#76552d;border-radius:50%}
 .plaque-slot button:before{left:3px}.plaque-slot button:after{right:3px}
 @media(max-width:700px){.profile #profile-content{grid-template-columns:1fr}.cti-plaque{max-width:440px;width:100%}}
+
+/* Shared memorial presentation across board, daily and individual views. */
+.profile #profile-content{display:block}
+.memorial-shell .detail-layout{display:block}
+.memorial-shell .detail-top-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.memorial-shell .detail-top-row>.cti-plaque{width:100%;max-width:none;margin:0}
+.memorial-shell .detail-top-row>.detail-portrait{aspect-ratio:3/4;max-height:420px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.memorial-shell .detail-top-row>.detail-portrait img{width:100%;height:100%;max-height:none;object-fit:contain}
+.memorial-shell .detail-biography{margin-top:20px}
+.memorial-shell .detail-service-box .memorial-action-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.memorial-shell .detail-service-box .memorial-update-button{display:inline-block;background:#243f4d;color:white;padding:10px 12px;border-radius:6px;text-decoration:none}
+@media(max-width:700px){.memorial-shell .detail-top-row{grid-template-columns:1fr}.memorial-shell .detail-top-row>.detail-portrait{max-height:320px}}
