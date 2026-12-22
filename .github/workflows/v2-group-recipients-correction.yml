@@ -1,0 +1,95 @@
+name: Correct and test V2 group recipients
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-group-recipients-correction.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          a=s.index('async function v2GroupRecipients(')
+          f=s[a:]
+          start=f.index('  const names=')
+          end=f.index('const rows=',start)
+          f=f[:start]+"""  const group=await db.prepare('SELECT group_id,name FROM person_groups WHERE group_id=?').bind(category).first();
+          if(!group)throw Error('Unknown recipient group');
+          const preferenceKeys={Newsletter:'newsletter','Dvar Torah':'torah','Service Notifications':'service',Events:'event',Membership:'membership','Torah Study':'study',Board:'board','Ladies’ Auxiliary':'auxiliary','Rabbinical Colleagues':'rabbinical'};
+          const preferenceKey=preferenceKeys[group.name]||group.group_id;
+          """+f[end:]
+          f=f.replace('g.name=?','g.group_id=?').replace('.bind(group,category)', '.bind(group.group_id,preferenceKey)')
+          f=f.replace("category==='membership'","group.name==='Membership'").replace("category==='torah'","group.name==='Dvar Torah'").replace("category!=='membership'","group.name!=='Membership'")
+          f=f.replace('[x.email,x.status]','[norm(x.email),x.status]')
+          assert 'g.group_id=?' in f and 'const names=' not in f
+          p.write_text(s[:a]+f)
+          PY
+          node --check cloudflare/cti-admin-api.js
+          cat > /tmp/cti-group-test.cjs <<'JS'
+          const {DatabaseSync}=require('node:sqlite');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const source=fs.readFileSync('cloudflare/cti-admin-api.js','utf8');
+          const fn=eval('('+source.slice(source.indexOf('async function v2GroupRecipients(')).trim()+')');
+          const sql=new DatabaseSync(':memory:');
+          sql.exec(`
+          CREATE TABLE persons(person_id,display_name,membership_status,life_status);
+          CREATE TABLE person_groups(group_id,name);
+          CREATE TABLE person_group_memberships(group_id,person_id,start_date,end_date);
+          CREATE TABLE person_associates(person_id,active);
+          CREATE TABLE comm_preferences(person_id,category,preference);
+          CREATE TABLE contact_methods(person_id,method_type,value);
+          CREATE TABLE email_verification(email,status);
+          CREATE TABLE comm_delivery_history(delivery_id,recipient);
+          CREATE TABLE comm_provider_outcomes(delivery_id,last_event);
+          INSERT INTO person_groups VALUES ('g1','New Group'),('g2','Membership'),('g3','Dvar Torah');
+          `);
+          for(const [id,status,life,email] of [
+            ['a','Current','living','A@example.test'],['b','Former','living','b@example.test'],
+            ['c','Former','deceased','c@example.test'],['d','Former','living','d@example.test'],
+            ['e','Former','living','e@example.test'],['f','Former','living','f@example.test'],
+            ['g','Former','living','a@example.test'],['h','Former','living','h@example.test'],
+            ['i','Former','unknown','i@example.test'],['j','Former','living','j@example.test'],
+            ['k','Former','living','k@example.test'],['l','Former','living','l@example.test'],
+            ['m','Current','living','m@example.test']]){
+            sql.prepare('INSERT INTO persons VALUES (?,?,?,?)').run(id,id,status,life);
+            sql.prepare("INSERT INTO contact_methods VALUES (?,'email',?)").run(id,email);
+            if(id!=='m')sql.prepare("INSERT INTO person_group_memberships VALUES ('g1',?,NULL,NULL)").run(id);
+          }
+          sql.exec(`INSERT INTO comm_preferences VALUES ('d','g1','unsubscribed'),('g','g1','unsubscribed');
+          INSERT INTO email_verification VALUES ('E@EXAMPLE.TEST','invalid');
+          INSERT INTO comm_delivery_history VALUES ('1','f@example.test'),('2','j@example.test');
+          INSERT INTO comm_provider_outcomes VALUES ('1','bounced'),('2','complained');
+          INSERT INTO person_associates VALUES ('b',1);
+          UPDATE person_group_memberships SET end_date='2000-01-01' WHERE person_id='k';
+          UPDATE person_group_memberships SET start_date='2999-01-01' WHERE person_id='l';`);
+          const db={prepare(q){const st=sql.prepare(q);const wrap=(args)=>({first:async()=>st.get(...args),all:async()=>({results:st.all(...args)})});return {...wrap([]),bind:(...args)=>wrap(args)}}};
+          const env={CTI_MAILING_LISTS:{get:async key=>key==='unsubscribed:h@example.test'?'1':null}};
+          (async()=>{
+            const eligible=async id=>(await fn(db,env,id)).result.filter(x=>x.eligible).map(x=>x.email);
+            assert.deepEqual(await eligible('g1'),['b@example.test']);
+            assert.deepEqual(await eligible('g2'),['a@example.test','m@example.test']);
+            assert.deepEqual(await eligible('g3'),['a@example.test','b@example.test','m@example.test']);
+            await assert.rejects(fn(db,env,'missing'),/Unknown recipient group/);
+            await assert.rejects(fn(db,{CTI_MAILING_LISTS:{get:async()=>{throw Error('unavailable')}}},'g1'),/unavailable/);
+            console.log('Synthetic SQLite recipient eligibility fixtures passed');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/cti-group-test.cjs
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Resolve V2 audiences by permanent Group ID and verify recipient fixtures"
+          git push origin HEAD:main
