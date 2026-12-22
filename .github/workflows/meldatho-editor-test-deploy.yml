@@ -80,3 +80,5 @@ jobs:
 # Deploy synchronized memorial date editor API.
 
 # Deploy canonical membership eligibility and verified membership edits.
+
+# Deploy canonical D1 relationship review endpoint.
