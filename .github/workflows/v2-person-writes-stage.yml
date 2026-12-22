@@ -38,6 +38,7 @@ jobs:
           body=body[:start]+body[end+1:]
           body=body.replace("UPDATE persons SET life_status=?,death_date=? WHERE person_id=?').bind(life,death,id)","UPDATE persons SET life_status=?,death_date=?,membership_status=CASE WHEN ?<>'living' AND membership_status='Current' THEN 'Former' ELSE membership_status END,memorial_active=CASE WHEN ?='deceased' THEN memorial_active ELSE 0 END WHERE person_id=?').bind(life,death,life,life,id)")
           body=body.replace("  await db.batch(statements);return respond({ok:true,...after});","  if(life!=='living')statements.push(db.prepare('UPDATE person_associates SET active=0 WHERE person_id=?').bind(id));\n  await db.batch(statements);return respond({ok:true,...after});")
+          body=body.replace("db.prepare('UPDATE persons SET life_status=?,death_date=?,membership_status=CASE", "db.prepare(`UPDATE persons SET life_status=?,death_date=?,membership_status=CASE").replace("ELSE 0 END WHERE person_id=?').bind(life,death,life,life,id)", "ELSE 0 END WHERE person_id=?`).bind(life,death,life,life,id)")
           assert 'comm_person_status' not in body and 'await state()' not in body
           p.write_text(s+"\nasync function v2PersonWrite(request,env,respond,action){\n const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);\n"+body+"\n return respond({error:'Unsupported Persons operation'},405);\n}\n")
           PY
