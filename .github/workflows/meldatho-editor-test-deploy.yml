@@ -36,3 +36,10 @@ jobs:
           code=$(curl -sS -o /tmp/cti-response -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' https://cti-admin-api.congregation-tifereth-israel.workers.dev/meldathos/preferences)
           test "$code" = 401
           echo 'Authentication gate verified'
+      - name: Verify new authentication validation
+        run: |
+          curl -fsS https://cti-admin-api.congregation-tifereth-israel.workers.dev/health
+          code=$(curl -sS -o /tmp/cti-auth -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' https://cti-admin-api.congregation-tifereth-israel.workers.dev/person-session)
+          test "$code" = 400
+          grep -q 'Please enter a valid email address' /tmp/cti-auth
+          echo 'Email-only identity validation verified'
