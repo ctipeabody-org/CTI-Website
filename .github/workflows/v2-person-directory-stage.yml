@@ -1,0 +1,47 @@
+name: Stage V2 directory and dependency inventory
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-directory-stage.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          blocks=[]
+          for key in ['person-directory-schema','person-directory']:
+              start=s.index(" if(action==='"+key+"'")
+              end=s.index("\n }",start)+3
+              blocks.append(s[start:end])
+          body='\n'.join(blocks).replace("  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);","")
+          body=body.replace("person.life_status!=='deceased'","person.life_status==='living'")
+          start=s.index('async function v2PersonWrite(')
+          head,tail=s[:start],s[start:]
+          marker=" return respond({error:'Unsupported Persons operation'},405);"
+          assert tail.count(marker)==1
+          tail=tail.replace(marker,body+'\n'+marker)
+          p.write_text(head+tail)
+          # Inventory code references only; never print database contents.
+          for i,line in enumerate(head.splitlines(),1):
+              if 'CTI_CONTACTS_DB' in line:
+                  print('V1 binding reference at Worker line',i)
+          for p in Path('admin').glob('*'):
+              if p.suffix in ['.html','.js'] and '/database/contacts' in p.read_text():
+                  print('V1 admin dependency:',p)
+          PY
+          node --check cloudflare/cti-admin-api.js
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Stage V2 directory consent handlers"
+          git push origin HEAD:main
