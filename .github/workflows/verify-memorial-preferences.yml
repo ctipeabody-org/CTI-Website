@@ -9,7 +9,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Preserve source evidence and remove obsolete relationship records
+      - name: Read-only verification of authenticated save
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -22,11 +22,13 @@ jobs:
               return json.load(urllib.request.urlopen(r))
           def q(sql,params=[]):
               return req('/d1/database/988109b4-e6db-4521-856d-5e173669f235/query',{'sql':sql,'params':params})['result'][0]['results']
-          before=q("SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")[0]['n']
-          if before:
-              q("INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT person_id_1,'obsolete-relationship-removal',json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'status',status,'source_fact_id',source_fact_id,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label),'null','schema-cleanup' FROM relationships WHERE relationship_type='remembered_by'")
-              q("DELETE FROM relationships WHERE relationship_type='remembered_by'")
-          assert q("SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")[0]['n']==0
-          print('Obsolete relationships removed:',before)
-          print('Remaining canonical relationships:',q("SELECT count(*) AS n FROM relationships")[0]['n'])
+          p=q("SELECT person_id FROM persons WHERE lower(display_name)='miriam blue' AND life_status='living'")
+          assert len(p)==1
+          p=p[0]['person_id']
+          s=q("SELECT count(*) AS n FROM meldatho_subscriptions WHERE subscriber_person_id=?",[p])[0]['n']
+          g=q("SELECT count(DISTINCT group_id) AS n FROM person_group_memberships WHERE person_id=? AND group_id LIKE 'meldatho-%' AND (start_date IS NULL OR start_date<=date('now')) AND (end_date IS NULL OR end_date>=date('now'))",[p])[0]['n']
+          rel=q("SELECT count(DISTINCT s.memorial_person_id) AS n FROM meldatho_subscriptions s JOIN relationships r ON ((r.person_id_1=s.subscriber_person_id AND r.person_id_2=s.memorial_person_id AND lower(r.relationship_label)=lower(CASE WHEN s.relationship_choice='Other' THEN s.relationship_other ELSE s.relationship_choice END)) OR (r.person_id_2=s.subscriber_person_id AND r.person_id_1=s.memorial_person_id AND lower(r.reciprocal_label)=lower(CASE WHEN s.relationship_choice='Other' THEN s.relationship_other ELSE s.relationship_choice END))) WHERE s.subscriber_person_id=? AND r.status IN ('confirmed','confirmed_by_user')",[p])[0]['n']
+          pending=q("SELECT count(*) AS n FROM meldatho_relationship_reviews WHERE subscriber_person_id=? AND status='pending'",[p])[0]['n']
+          print('Verified subscriptions:',s,'monthly groups:',g,'exact confirmed relationships:',rel,'pending review records:',pending)
+          assert (s,g,rel)==(2,2,2)
           PY
