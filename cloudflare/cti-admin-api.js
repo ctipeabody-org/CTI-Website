@@ -30,7 +30,7 @@ return calendar;
 })();
 const months=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const communityFields=new Set(['englishName','hebrewName','dateOfBirth','dateOfDeath','hebrewDay','hebrewMonth','hebrewYearOfDeath','rememberedBy','biographyTitle','biography']);
-const adminFiles=new Set(['content/services.json','content/meldados.json']);
+const adminFiles=new Set(['content/services.json']);
 const githubBase64=bytes=>{let binary='';const chunkSize=8192;for(let i=0;i<bytes.length;i+=chunkSize)binary+=String.fromCharCode(...bytes.subarray(i,i+chunkSize));return btoa(binary)};
 const b64=bytes=>githubBase64(bytes).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
@@ -750,81 +750,7 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  }
  return respond({error:'Immediate publishing is disabled. Approve and schedule the Reader.'},410);
 }
-if(url.pathname==='/github-check'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/meldados.json');return respond({ok:true,repository:env.GITHUB_REPOSITORY,sha:f.sha,access:'read'});}
-if(url.pathname==='/meldados/state'&&request.method==='GET'){const f=await gh(env,'content/meldados.json');return respond({sha:f.sha,people:JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,'')))).people})}
-
-if(url.pathname==='/meldados/create'&&request.method==='POST'){
- if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- try{
- const b=await request.json(),name=String(b.englishName||'').trim().replace(/\s+/g,' ');
- if(!name||name.length>200)return respond({error:'Enter a valid name'},400);
- let month=String(b.hebrewMonth||''),day=Number(b.hebrewDay),dateOfDeath='';
- if(b.mode==='english'){
-   if(typeof b.dateOfDeath!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.dateOfDeath)||!['before','after'].includes(b.sunset))return respond({error:'Enter a valid English date and sunset selection'},400);
-   const d=new Date(b.dateOfDeath+'T12:00:00Z');
-   if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==b.dateOfDeath)return respond({error:'Invalid date'},400);
-   dateOfDeath=b.dateOfDeath;
-   if(b.sunset==='after')d.setUTCDate(d.getUTCDate()+1);
-   const parts=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatToParts(d);
-   const rawMonth=parts.find(x=>x.type==='month')?.value||'';
-   const mapping={'Tishri':'Tishrei','Heshvan':'Cheshvan','Cheshvan':'Cheshvan','Tevet':'Tevet','Shvat':'Shevat','Shevat':'Shevat','Adar I':'Adar I','Adar II':'Adar II','Adar':'Adar','Nisan':'Nisan','Iyar':'Iyar','Sivan':'Sivan','Tamuz':'Tammuz','Tammuz':'Tammuz','Av':'Av','Elul':'Elul','Kislev':'Kislev'};
-   month=mapping[rawMonth]||rawMonth;day=Number(parts.find(x=>x.type==='day')?.value);
- }else if(b.mode!=='hebrew')return respond({error:'Choose a date entry method'},400);
- if(!months.has(month)||!Number.isInteger(day)||day<1||day>30)return respond({error:'Invalid Hebrew memorial date'},400);
- const file=await gh(env,'content/meldados.json');
- if(file.truncated)return respond({error:'Memorial database too large to update safely'},500);
- const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
- const normalized=x=>String(x||'').toLocaleLowerCase('en').replace(/[^a-z0-9]/g,'');
- const matches=doc.people.filter(p=>{const existing=normalized(p.englishName),incoming=normalized(name);const sameName=existing===incoming;const sameSurname=String(p.englishName||'').trim().split(/\s+/).pop().toLowerCase()===name.split(/\s+/).pop().toLowerCase();const sameDate=Number(p.hebrewDay)===day&&String(p.hebrewMonth||'').toLowerCase()===month.toLowerCase();return sameName||(sameSurname&&sameDate)});
- if(matches.length)return respond({error:'Possible duplicate memorial with the same surname and Hebrew anniversary. Review the existing record before creating another: '+matches.map(p=>p.englishName+' ('+p.id+')').join(', ')},409);
- const base=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);
- if(!base)return respond({error:'Name cannot be converted into a memorial ID'},400);
- const taken=new Set(doc.people.map(p=>p.id));
- let id=base,n=2;while(taken.has(id)){id=base+'-'+n++;if(n>9999)return respond({error:'Cannot assign a unique memorial ID'},409)}
- const person={id,englishName:name,hebrewName:'',hebrewDay:day,hebrewMonth:month,hebrewYearOfDeath:null,dateOfDeath,rememberedBy:'',biography:'',photo:'',source:'CTI administrator entry',reviewStatus:'approved',approved:true,notes:dateOfDeath?'Entered using English date of death ('+b.sunset+' sunset).':''};
- doc.people.push(person);
- await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Add Meldatho: '+id);
- return respond({ok:true,id,englishName:name,hebrewDay:day,hebrewMonth:month});
- }catch(e){return respond({error:'Could not add Meldatho: '+(e?.message||'Unknown error')},500)}
-}
-if(url.pathname==='/meldados/update'&&request.method==='POST'){
-let stage='parse request';
-try{
-const b=await request.json();
-stage='validate changes';
-if(typeof b.recordId!=='string'||b.recordId.length>150||typeof b.expectedSha!=='string')return respond({error:'Invalid record'},400);
-checkChanges(b.changes);
-stage='fetch memorial database';
-const file=await gh(env,'content/meldados.json');
-if(file.sha!==b.expectedSha)return respond({error:'Memorials changed since you loaded this page. Reload before saving.'},409);
-stage='decode memorial database';
-const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
-stage='apply memorial changes';
-const person=doc.people.find(p=>p.id===b.recordId);
-if(!person)return respond({error:'Memorial not found'},404);
-if(role==='congregant'&&!['approved','published','stub'].includes(person.reviewStatus))return respond({error:'Record is not editable'},403);
-Object.assign(person,b.changes);
-stage='encode and publish memorial database';
-await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Update memorial information: '+person.id);
-return respond({ok:true,message:'Memorial changes published to GitHub'});
-}catch(e){return respond({error:'Memorial update failed at '+stage+': '+(e?.message||'Unknown error')},500)}
-}
-if(url.pathname==='/meldados/delete'&&request.method==='POST'){
- if(!['rabbi','secretary'].includes(role))return respond({error:'Only the rabbi or secretary may remove memorials'},403);
- const b=await request.json();
- if(typeof b.recordId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(b.recordId)||typeof b.expectedSha!=='string'||typeof b.confirmName!=='string')return respond({error:'Invalid removal request'},400);
- const file=await gh(env,'content/meldados.json');
- if(file.sha!==b.expectedSha)return respond({error:'Memorials changed since you loaded this page. Reload before removing.'},409);
- const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
- const index=doc.people.findIndex(p=>p.id===b.recordId);
- if(index<0)return respond({error:'Memorial not found'},404);
- const person=doc.people[index];
- if(person.englishName.trim()!==b.confirmName.trim())return respond({error:'Confirmation name does not match'},400);
- doc.people.splice(index,1);
- await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\n',file.sha,'Remove duplicate memorial: '+person.id+' ('+person.englishName+')');
- return respond({ok:true,removedId:person.id});
-}
-if(url.pathname==='/meldados/portrait'&&request.method==='POST'){const b=await request.json();if(typeof b.recordId!=='string'||!b.recordId.match(/^[a-zA-Z0-9_-]{1,150}$/)||typeof b.image!=='string'||b.image.length>1400000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image))return respond({error:'Invalid portrait'},400);const file=await gh(env,'content/meldados.json');const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));const person=doc.people.find(p=>p.id===b.recordId);if(!person||role==='congregant'&&!['approved','published','stub'].includes(person.reviewStatus))return respond({error:'Memorial not editable'},403);const path='assets/images/meldados/portraits/'+b.recordId+'.jpg';let sha;try{sha=(await gh(env,path)).sha}catch(e){if(e.status!==404)throw e}await gh(env,path,'PUT',{message:'Update memorial portrait: '+b.recordId,content:b.image.split(',')[1],sha,branch:'main'});const fresh=await gh(env,'content/meldados.json');const current=JSON.parse(new TextDecoder().decode(un64(fresh.content.replace(/\s/g,''))));const p=current.people.find(x=>x.id===b.recordId);p.photo=path;await save(env,'content/meldados.json',JSON.stringify(current,null,2)+'\n',fresh.sha,'Publish memorial portrait: '+b.recordId);return respond({ok:true})}
+if(url.pathname==='/github-check'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/services.json');return respond({ok:true,repository:env.GITHUB_REPOSITORY,sha:f.sha,access:'read'});}
 if(url.pathname==='/announcements/email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  if(env.EMAIL_ENABLED!=='true')return respond({error:'Email delivery disabled'},503);
@@ -851,18 +777,6 @@ if(url.pathname==='/newsletter/import-events'&&request.method==='POST'){
  const file=await gh(env,'content/events.json');const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));let added=0;
  for(const e of b.events){if(typeof e.title!=='string'||e.title.length>160||!/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)||typeof e.source!=='string')continue;if(doc.events.some(x=>x.date===e.date&&x.title===e.title))continue;doc.events.push({date:e.date,title:e.title,time:'',location:'',description:'',source:e.source});added++}
  if(added)await save(env,'content/events.json',JSON.stringify(doc,null,2)+'\\n',file.sha,'Import newsletter events');return respond({ok:true,added});
-}
-if(url.pathname==='/newsletter/import-meldados'&&request.method==='POST'){
- if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- const b=await request.json();if(!Array.isArray(b.people)||b.people.length>150)return respond({error:'Invalid memorial entries'},400);
- const file=await gh(env,'content/meldados.json'),doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));let added=0,updated=0,exceptions=[];
- const norm=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
- for(const p of b.people){if(typeof p.name!=='string'||p.name.length>120||!Number.isInteger(p.day)||p.day<1||p.day>30||!months.has(p.month)||typeof p.source!=='string'||p.source.length>150)continue;
- const sameName=doc.people.find(x=>norm(x.englishName)===norm(p.name));if(sameName){if(sameName.hebrewDay!==p.day||sameName.hebrewMonth!==p.month){exceptions.push(p.name+': memorial date differs');continue}if(p.rememberedBy&&typeof p.rememberedBy==='string'&&p.rememberedBy.length<=500){if(!sameName.rememberedBy){sameName.rememberedBy=p.rememberedBy;updated++}else if(sameName.rememberedBy.trim()!==p.rememberedBy.trim())exceptions.push(p.name+': Remembered By differs')}continue}
- const match=doc.people.some(x=>x.hebrewDay===p.day&&x.hebrewMonth===p.month&&(norm(x.englishName)===norm(p.name)));if(match)continue;
- doc.people.push({id:'newsletter-'+crypto.randomUUID(),englishName:p.name,hebrewName:'',hebrewDay:p.day,hebrewMonth:p.month,hebrewYearOfDeath:null,dateOfDeath:'',rememberedBy:typeof p.rememberedBy==='string'?p.rememberedBy.slice(0,500):'',biography:'',photo:'',source:p.source,reviewStatus:'approved',approved:true,notes:'Imported from newsletter; death year not supplied.'});added++}
- if(Array.isArray(b.rememberedByUpdates)&&b.rememberedByUpdates.length<=150)for(const proposal of b.rememberedByUpdates){if(typeof proposal.recordId!=='string'||typeof proposal.name!=='string'||typeof proposal.rememberedBy!=='string'||!proposal.rememberedBy.trim()||proposal.rememberedBy.length>500)continue;const record=doc.people.find(x=>x.id===proposal.recordId&&norm(x.englishName)===norm(proposal.name));if(!record){exceptions.push(proposal.name+': memorial identity not confirmed');continue}if(record.rememberedBy){if(record.rememberedBy.trim()!==proposal.rememberedBy.trim())exceptions.push(proposal.name+': Remembered By differs');continue}record.rememberedBy=proposal.rememberedBy.trim();updated++}
- if(added||updated)await save(env,'content/meldados.json',JSON.stringify(doc,null,2)+'\\n',file.sha,'Import newsletter memorial records');return respond({ok:true,added,updated,exceptions});
 }
 const validEventDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number(d.slice(0,4))>=2000&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 const validEventTime=t=>!t||/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:AM|PM)$/i.test(t);
