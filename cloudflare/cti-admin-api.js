@@ -344,9 +344,11 @@ const saveMemorialRelationships=async(record)=>{
  const type=types[word];let reason=!type?'unrecognized relationship':matches.length!==1?'subscriber identity requires review':'';
  if(!reason){const person=matches[0].person_id;let a=['parent','grandparent'].includes(type)?id:person,b=a===id?person:id;const canonical={child:'parent',grandchild:'grandparent'}[type]||type;if(['sibling','spouse'].includes(type)&&a>b)[a,b]=[b,a];
  const existing=(await db.prepare('SELECT * FROM relationships WHERE (person_id_1=? AND person_id_2=?) OR (person_id_1=? AND person_id_2=?)').bind(a,b,b,a).all()).results;
- if(existing.some(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status)))continue;
+ const submittedLabel=raw.trim();const inLaw=/in[\s-]*law$/i.test(submittedLabel);const reverseLabel=({parent:'Child',child:'Parent',grandparent:'Grandchild',grandchild:'Grandparent',sibling:'Sibling',spouse:'Spouse'})[type]+(inLaw?'-in-law':'');const label=a===person?submittedLabel:reverseLabel,reciprocal=a===person?reverseLabel:submittedLabel;
+ const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
+ if(matching&&matching.relationship_label===label&&matching.reciprocal_label===reciprocal)continue;
  if(existing.length)reason='existing relationship requires review';
- else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(rid,a,b,canonical,'proposed'),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,original:raw}),'verified-subscriber')]);continue}}
+ else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(rid,a,b,canonical,'proposed',label,reciprocal),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
 };
@@ -1427,8 +1429,8 @@ async function v2PersonWrite(request,env,respond,action){
     const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;
     const symmetric=['spouse','former_spouse','sibling','other'].includes(canonical);if(symmetric&&a>c)[a,c]=[c,a];
     if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
-    after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user'};
-    stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status) VALUES(?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status);
+    const validLabel=v=>v==null||(typeof v==='string'&&v.trim().length>0&&v.length<=120);if(!validLabel(b.relationshipLabel)||!validLabel(b.reciprocalLabel))return respond({error:'Invalid relationship label'},400);const forward=b.relationshipLabel?.trim()||null,reverse=b.reciprocalLabel?.trim()||null;after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?forward:reverse,reciprocal_label:a===id?reverse:forward};
+    stmt=db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(after.relationship_id,a,c,canonical,after.status,after.relationship_label,after.reciprocal_label);
    }else if(b.operation==='anniversary'){
     old=before.find(r=>r.relationship_id===b.relationshipId&&r.relationship_type==='spouse');if(!old)return respond({error:'Spouse relationship not found'},404);after=old;stmt=db.prepare('SELECT relationship_id FROM relationships WHERE relationship_id=?').bind(old.relationship_id);
    }else if(b.operation==='remove'){
