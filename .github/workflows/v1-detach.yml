@@ -1,0 +1,46 @@
+name: Detach V1 database from live Worker
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v1-detach.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          a=s.index("if(url.pathname==='/v2-communications-retirement-audit'")
+          b=s.index("if(url.pathname.startsWith('/database/'))",a)
+          s=s[:a]+s[b:]
+          # Disable obsolete V1 management rather than pointing its schema-writing operations at V2.
+          a=s.index("if(url.pathname.startsWith('/database/'))")
+          b=s.index('\n',a)
+          s=s[:a]+s[b:]
+          p.write_text(s)
+          c=Path('cloudflare/wrangler.jsonc')
+          cfg=json.loads(c.read_text())
+          cfg['d1_databases']=[x for x in cfg['d1_databases'] if x['binding']!='CTI_CONTACTS_DB']
+          assert len(cfg['d1_databases'])==1 and cfg['d1_databases'][0]['binding']=='CTI_V2_DB'
+          assert cfg['vars']['EMAIL_ENABLED']=='false'
+          c.write_text(json.dumps(cfg,indent=2)+'\n')
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          git add cloudflare/cti-admin-api.js cloudflare/wrangler.jsonc
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Detach V1 binding and retire V1 management routes"
+          git push origin HEAD:main
