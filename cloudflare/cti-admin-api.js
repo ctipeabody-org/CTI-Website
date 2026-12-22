@@ -1034,6 +1034,33 @@ async function processEmailCampaigns(env){
 }
 export default {async scheduled(event,env,ctx){if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')ctx.waitUntil(processEmailCampaigns(env).catch(e=>console.error('Campaign processor failed',e.message)));if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
 if(url.pathname.startsWith('/database/')){try{return await databaseManagement(request,env,respond)}catch{return respond({error:'Database operation failed; check status before retrying'},400)}}
+if(url.pathname==='/v2/person-memorial'){
+const role=await verify(request,env);
+if(!role)return respond({error:'Unauthorized'},401);
+if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+const db=env.CTI_V2_DB;
+const id=url.searchParams.get('id');
+const fields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active'];
+if(request.method==='GET'&&!id){
+  const {results}=await db.prepare("SELECT person_id,display_name,life_status FROM persons ORDER BY display_name").all();
+  return respond({people:results});
+}
+if(!/^P[0-9]+$/.test(id||''))return respond({error:'Invalid Person ID'},400);
+const read=()=>db.prepare('SELECT person_id,display_name,life_status,'+fields.join(',')+' FROM persons WHERE person_id=?').bind(id).first();
+const before=await read();if(!before)return respond({error:'Person not found'},404);
+if(request.method==='GET')return respond({person:before});
+if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+const b=await request.json().catch(()=>null);
+if(!b||JSON.stringify(b.expected)!==JSON.stringify(before))return respond({error:'Reload the Person before saving'},409);
+const v=b.values;
+if(!v||typeof v.hebrew_given_name!=='string'||v.hebrew_given_name.length>200||typeof v.biography!=='string'||v.biography.length>50000||![0,1].includes(v.memorial_active)||v.memorial_active&&before.life_status!=='deceased')return respond({error:'Invalid memorial fields'},400);
+if(v.hebrew_death_day!==null&&(!Number.isInteger(v.hebrew_death_day)||v.hebrew_death_day<1||v.hebrew_death_day>30))return respond({error:'Invalid Hebrew day'},400);
+if(v.hebrew_death_year!==null&&(!Number.isInteger(v.hebrew_death_year)||v.hebrew_death_year<1||v.hebrew_death_year>9999))return respond({error:'Invalid Hebrew year'},400);
+if(v.hebrew_death_month!==null&&!['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul'].includes(v.hebrew_death_month))return respond({error:'Invalid Hebrew month'},400);
+const result=await db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=? AND '+fields.map(k=>k+' IS ?').join(' AND ')+' AND life_status IS ?').bind(...fields.map(k=>v[k]),id,...fields.map(k=>before[k]),before.life_status).run();
+if(result.meta.changes!==1)return respond({error:'Person changed; reload before saving'},409);
+return respond({person:await read()});
+}
 if(url.pathname==='/public/leadership'&&request.method==='GET'){
 const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.life_status AS lifeStatus,CASE WHEN p.life_status='living' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.life_status='living' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
 return respond({leaders:results});}
