@@ -325,16 +325,18 @@ if(url.pathname==='/settings/congregation/zoom'){
 
 if(url.pathname==='/relationships/review'){
  const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
- const kv=env.CTI_PRIVATE_SETTINGS;if(!kv)return respond({error:'Review storage unavailable'},503);
+ const db=env.CTI_V2_DB;
  if(request.method==='GET'){
- const page=await kv.list({prefix:'relationship-review:',limit:100,cursor:url.searchParams.get('cursor')||undefined});
- const entries=[];for(const key of page.keys){const value=await kv.get(key.name,'json');if(value)entries.push({key:key.name,...value});}
- return respond({entries,cursor:page.list_complete?null:page.cursor});
+ const rows=(await db.prepare("SELECT v.*,p.display_name AS name FROM meldatho_relationship_reviews v JOIN persons p ON p.person_id=v.subscriber_person_id WHERE v.status='pending' ORDER BY v.updated_at,v.subscriber_person_id,v.memorial_person_id").all()).results;
+ return respond({entries:rows.map(v=>({key:v.subscriber_person_id+':'+v.memorial_person_id,name:v.name,original:v.submitted_label,reason:v.reason,memorialId:v.memorial_person_id})),cursor:null});
  }
  if(request.method==='POST'){
- const b=await request.json();if(typeof b.key!=='string'||!b.key.startsWith('relationship-review:')||!['resolved','dismissed'].includes(b.decision)||typeof b.note!=='string'||!b.note.trim()||b.note.length>1000)return respond({error:'A decision and review note are required'},400);
- const entry=await kv.get(b.key,'json');if(!entry)return respond({error:'Review item not found'},404);
- await kv.put('relationship-reviewed:'+crypto.randomUUID(),JSON.stringify({...entry,decision:b.decision,note:b.note.trim(),reviewedBy:role,reviewedAt:new Date().toISOString()}));await kv.delete(b.key);return respond({ok:true});
+ const b=await request.json();if(typeof b.key!=='string'||!/^P[0-9]+:P[0-9]+$/.test(b.key)||!['resolved','dismissed'].includes(b.decision)||typeof b.note!=='string'||!b.note.trim()||b.note.length>1000)return respond({error:'A decision and review note are required'},400);
+ const [a,m]=b.key.split(':');const read=()=>db.prepare('SELECT * FROM meldatho_relationship_reviews WHERE subscriber_person_id=? AND memorial_person_id=?').bind(a,m).first();
+ const before=await read();if(!before||before.status!=='pending')return respond({error:'Pending review not found'},404);
+ await db.batch([db.prepare("UPDATE meldatho_relationship_reviews SET status=?,updated_at=CURRENT_TIMESTAMP WHERE subscriber_person_id=? AND memorial_person_id=? AND status='pending'").bind(b.decision,a,m),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(a,'meldatho-relationship-review',JSON.stringify(before),JSON.stringify({status:b.decision,note:b.note.trim(),memorial_person_id:m}),role)]);
+ const after=await read();if(after?.status!==b.decision)return respond({error:'Review decision could not be verified'},409);
+ return respond({ok:true,verified:true});
  }
  return respond({error:'Method not allowed'},405);
 }
