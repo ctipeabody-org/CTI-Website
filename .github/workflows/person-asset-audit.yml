@@ -52,13 +52,9 @@ jobs:
           for key,value in sorted(counts.items()): print(key+':',value)
           import hashlib
           def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-          schema=q("SELECT name FROM sqlite_master WHERE type='table'")
-          for table in schema:
-              name=table['name']
-              if not name.replace('_','').isalnum(): continue
-              for col in q('PRAGMA table_info("'+name+'")'):
-                  if 'BLOB' in col['type'].upper() or any(k in col['name'].lower() for k in ('sha256','checksum','image_bytes','photo_bytes')):
-                      print('Binary/checksum schema candidate:',name,col['name'],col['type'])
+          for col in q('PRAGMA table_info(persons)'):
+              if 'BLOB' in col['type'].upper() or any(k in col['name'].lower() for k in ('sha256','checksum','image_bytes','photo_bytes')):
+                  print('Person binary/checksum schema candidate:',col['name'],col['type'])
           stored_hashes=set()
           for row in rows:
               for field in ('public_portrait','memorial_photo'):
