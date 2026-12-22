@@ -1,0 +1,59 @@
+name: Delete retired V1 database and verify V2
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v1-final-delete.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x['database_id'] for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+          assert [x['binding'] for x in cfg['d1_databases']]==['CTI_V2_DB']
+          def query(q):
+              req=urllib.request.Request(url,data=json.dumps({'sql':q}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success'] and data['result'][0]['success']
+              return data['result'][0]['results']
+          import hashlib
+          rows=query("SELECT * FROM persons ORDER BY person_id")
+          digest=hashlib.sha256(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+          print('Persons:',len(rows),'SHA256:',digest)
+          assert len(rows)==551
+          assert len({r['person_id'] for r in rows})==551
+          import re
+          assert all(re.fullmatch(r'P[0-9]{5}',r['person_id']) for r in rows)
+          print('Integrity:',query('PRAGMA quick_check'))
+          assert not query('PRAGMA foreign_key_check')
+          print('Foreign key violations: 0')
+          for table in ['items','item_files','item_collections','person_groups','person_group_memberships']:
+              print(table,query('SELECT COUNT(*) AS n FROM '+table))
+          print('V2-only configuration verified')
+          assert digest=='029e11ba83b2ab7f672f40d68571070989ebe03de95c52d20cd36f943ceef6d4'
+          assert query('PRAGMA quick_check')==[{'quick_check':'ok'}]
+          old='9e48f330-f3f3-4ca6-8975-51f8468cc050'
+          assert db=='988109b4-e6db-4521-856d-5e173669f235' and db!=old
+          base=url.rsplit('/',2)[0]
+          headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'}
+          with urllib.request.urlopen(urllib.request.Request(base+'/'+old,headers=headers)) as r: info=json.load(r)
+          assert info['success'] and info['result']['name']=='cti-private-contacts'
+          with urllib.request.urlopen(urllib.request.Request(base+'/'+old,headers=headers,method='DELETE')) as r: deleted=json.load(r)
+          assert deleted['success']
+          print('Retired V1 deleted')
+          assert hashlib.sha256(json.dumps(query("SELECT * FROM persons ORDER BY person_id"),sort_keys=True,ensure_ascii=False).encode()).hexdigest()==digest
+          assert query('PRAGMA quick_check')==[{'quick_check':'ok'}]
+          assert not query('PRAGMA foreign_key_check')
+          print('Post-deletion V2 integrity verified')
+          PY
