@@ -9,7 +9,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Read-only private database verification
+      - name: Preserve source evidence and remove obsolete relationship records
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -22,10 +22,11 @@ jobs:
               return json.load(urllib.request.urlopen(r))
           def q(sql,params=[]):
               return req('/d1/database/988109b4-e6db-4521-856d-5e173669f235/query',{'sql':sql,'params':params})['result'][0]['results']
-          obsolete=q("SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")[0]['n']
-          print('Obsolete relationship records:',obsolete)
-          print('Relationship schema:',q("PRAGMA table_info(relationships)"))
-          print('Canonical relationship types:',q("SELECT relationship_type,count(*) AS n FROM relationships GROUP BY relationship_type"))
-          print('Source reference schema:',q("PRAGMA table_info(source_references)"))
-          print('Relationship foreign key references:',q("SELECT m.name AS table_name,f.[from] AS column_name FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type='table' AND f.[table]='relationships'"))
+          before=q("SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")[0]['n']
+          if before:
+              q("INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) SELECT person_id_1,'obsolete-relationship-removal',json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'status',status,'source_fact_id',source_fact_id,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label),'null','schema-cleanup' FROM relationships WHERE relationship_type='remembered_by'")
+              q("DELETE FROM relationships WHERE relationship_type='remembered_by'")
+          assert q("SELECT count(*) AS n FROM relationships WHERE relationship_type='remembered_by'")[0]['n']==0
+          print('Obsolete relationships removed:',before)
+          print('Remaining canonical relationships:',q("SELECT count(*) AS n FROM relationships")[0]['n'])
           PY
