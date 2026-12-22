@@ -1,4 +1,4 @@
-name: Verify Miriam memorial preferences
+name: Verify relational memorial preferences
 on:
   push:
     paths:
@@ -22,18 +22,8 @@ jobs:
               return json.load(urllib.request.urlopen(r))
           def q(sql,params=[]):
               return req('/d1/database/988109b4-e6db-4521-856d-5e173669f235/query',{'sql':sql,'params':params})['result'][0]['results']
-          people=q("SELECT person_id FROM persons WHERE lower(display_name)=? AND life_status='living'",['miriam blue'])
-          print('Matching living records:',len(people))
-          if len(people)!=1: raise SystemExit(1)
-          p=people[0]['person_id']
-          groups=q("SELECT count(*) AS n FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=? AND g.group_id LIKE 'meldatho-%' AND (m.end_date IS NULL OR m.end_date>=date('now'))",[p])
-          relationships=q("SELECT count(*) AS n FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE (r.person_id_1=? OR r.person_id_2=?) AND p.life_status='deceased' AND r.status IN ('confirmed','confirmed_by_user')",[p,p,p])
-          print('Explicit month groups:',groups[0]['n'])
-          print('Confirmed deceased relationships:',relationships[0]['n'])
-          try:
-              rec=req('/storage/kv/namespaces/d431ef98a971449d8b5b800b91eb83da/values/subscriber%3Aperson%3A'+p)
-              print('Canonical individual subscriptions:',len(rec.get('ids',[])))
-          except urllib.error.HTTPError as e:
-              print('Subscription lookup HTTP status:',e.code)
-              print('KV verification unavailable; D1 counts above remain valid')
+          print('Subscription count:',q("SELECT count(*) AS n FROM meldatho_subscriptions")[0]['n'])
+          print('Explicit months:',q("SELECT count(*) AS n FROM meldatho_explicit_months")[0]['n'])
+          print('Review reasons:',q("SELECT reason,status,count(*) AS n FROM meldatho_relationship_reviews GROUP BY reason,status"))
+          print('Existing relationship shapes:',q("SELECT r.relationship_type,r.status,CASE WHEN r.person_id_1=s.subscriber_person_id THEN 'subscriber-first' ELSE 'memorial-first' END AS orientation,CASE WHEN lower(CASE WHEN r.person_id_1=s.subscriber_person_id THEN r.relationship_label ELSE r.reciprocal_label END)=lower(CASE WHEN s.relationship_choice='Other' THEN s.relationship_other ELSE s.relationship_choice END) THEN 'exact' ELSE 'different' END AS label_match,count(*) AS n FROM meldatho_subscriptions s JOIN relationships r ON (r.person_id_1=s.subscriber_person_id AND r.person_id_2=s.memorial_person_id) OR (r.person_id_2=s.subscriber_person_id AND r.person_id_1=s.memorial_person_id) GROUP BY 1,2,3,4"))
           PY
