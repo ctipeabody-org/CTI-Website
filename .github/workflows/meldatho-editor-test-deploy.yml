@@ -72,3 +72,5 @@ jobs:
 # Deploy verified memorial submission readback
 
 # Deploy public memorial relationship approvals and V1 removal.
+
+# Deploy confirmed relationship display without separate publication approval.
