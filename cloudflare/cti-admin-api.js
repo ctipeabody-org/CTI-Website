@@ -77,7 +77,7 @@ function reminderMatch(person,anniversary){
 }
 async function relationalMeldathoSubscribers(env){
  const db=env.CTI_V2_DB;
- const rows=(await db.prepare("SELECT p.person_id AS id,p.display_name AS name,(SELECT min(lower(c.normalized_value)) FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email') AS email,s.verified_at AS confirmedAt FROM meldatho_preference_state s JOIN persons p ON p.person_id=s.person_id WHERE p.life_status='living' AND p.membership_status='Current'").all()).results;
+ const rows=(await db.prepare("SELECT p.person_id AS id,p.display_name AS name,(SELECT min(lower(c.normalized_value)) FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email') AS email,s.verified_at AS confirmedAt FROM meldatho_preference_state s JOIN persons p ON p.person_id=s.person_id WHERE p.life_status='living'").all()).results;
  const links=(await db.prepare("SELECT subscriber_person_id AS id,memorial_person_id AS memorial FROM meldatho_subscriptions").all()).results;
  const groups=(await db.prepare("SELECT person_id AS id,group_id FROM person_group_memberships WHERE group_id LIKE 'meldatho-%' AND (start_date IS NULL OR start_date<=date('now')) AND (end_date IS NULL OR end_date>=date('now'))").all()).results;
  const months=['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'];
@@ -393,10 +393,11 @@ const saveMemorialRelationships=async(record,authenticatedPerson=null,statements
  const submittedLabel=raw.trim();const inLaw=/in[\s-]*law$/i.test(submittedLabel);const reverseLabel=({parent:'Child',child:'Parent',grandparent:'Grandchild',grandchild:'Grandparent',sibling:'Sibling',spouse:'Spouse'})[type]+(inLaw?'-in-law':'');const label=a===person?submittedLabel:reverseLabel,reciprocal=a===person?reverseLabel:submittedLabel;
  const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
  if(matching){
- const compatible=(!matching.relationship_label||matching.relationship_label.toLowerCase()===label.toLowerCase())&&(!matching.reciprocal_label||matching.reciprocal_label.toLowerCase()===reciprocal.toLowerCase());
+ const compatibleLabel=(old,next)=>{if(!old)return true;const x=old.toLowerCase(),y=next.toLowerCase();if(x===y)return true;const generic={mother:'parent',father:'parent',son:'child',daughter:'child',grandmother:'grandparent',grandfather:'grandparent',grandson:'grandchild',granddaughter:'grandchild',brother:'sibling',sister:'sibling'};const base=v=>v.replace(/-in-law$/,'');return x.endsWith('-in-law')===y.endsWith('-in-law')&&(base(x)===generic[base(y)]||base(y)===generic[base(x)]);};
+ const compatible=compatibleLabel(matching.relationship_label,label)&&compatibleLabel(matching.reciprocal_label,reciprocal);
  if(compatible){
  if(authenticatedPerson){
- const updated={...matching,relationship_label:matching.relationship_label||label,reciprocal_label:matching.reciprocal_label||reciprocal,status:matching.status==='proposed'?'confirmed_by_user':matching.status};
+ const updated={...matching,relationship_label:a===person?label:(matching.relationship_label||label),reciprocal_label:b===person?reciprocal:(matching.reciprocal_label||reciprocal),status:matching.status==='proposed'?'confirmed_by_user':matching.status};
  if(updated.status==='confirmed_by_user'&&await circularAncestry(db,updated)){reason='relationship would create circular ancestry'}else{
  if(JSON.stringify(updated)!==JSON.stringify(matching))await write([db.prepare('UPDATE relationships SET relationship_label=?,reciprocal_label=?,status=? WHERE relationship_id=? AND status=?').bind(updated.relationship_label,updated.reciprocal_label,updated.status,matching.relationship_id,matching.status),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'relationship-label-confirmation',JSON.stringify(matching),JSON.stringify(updated),'authenticated-congregant')]);continue;
  }
@@ -443,9 +444,8 @@ if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  return respond({name:session.name,...await readRelationalPreferences(session.personId)});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
- if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[]))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
  const ids=[...new Set(b.memorialIds)];
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||id.length>150))return respond({error:'Invalid memorial selection'},400);
  const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,hebrew_death_month AS month FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
