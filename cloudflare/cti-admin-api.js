@@ -2330,3 +2330,34 @@ async function v2PersonWrite(request,env,respond,action){
  }
  return respond({error:'Unsupported Persons operation'},405);
 }
+
+async function v2GroupRecipients(db,env,category){
+  const names={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events',membership:'Membership',study:'Torah Study',board:'Board',auxiliary:'Ladies’ Auxiliary',rabbinical:'Rabbinical Colleagues'};
+const group=names[category];if(!group)throw Error('Unknown recipient group');
+const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.name=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group,category).all()).results;
+const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
+const legacy=new Set(),addresses=new Map(),missing=new Map();
+  for(const r of rows){const email=norm(r.email);let reason,eligible=false;
+   if(r.life_status==='deceased')reason='Deceased';
+   else if(r.preference==='unsubscribed')reason='Unsubscribed';
+   else if(r.life_status!=='living')reason='Life status requires review';
+   else if(category==='membership'&&r.membership_status==='Current'){reason='Current member';eligible=true}
+   else if(category==='torah'&&(r.membership_status==='Current'||r.associate)){reason='Dvar Torah eligibility';eligible=true}
+   else if(category!=='membership'&&r.in_group){reason='Group member';eligible=true}
+   else reason='No confirmed eligibility';
+   const person={personId:r.person_id,name:r.display_name,reason,eligible};
+   if(!valid(email)){missing.set(r.person_id,person);continue}
+   if(!addresses.has(email))addresses.set(email,[]);addresses.get(email).push(person);
+  }
+  for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
+  const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[x.email,x.status])):new Map();
+  const all=[...addresses.keys()].sort(),result=[];
+  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
+  const outcomeTable=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
+  if(outcomeTable){
+   const flagged=new Set((await db.prepare("SELECT DISTINCT h.recipient FROM comm_delivery_history h JOIN comm_provider_outcomes o ON o.delivery_id=h.delivery_id WHERE o.last_event IN ('bounced','complained')").all()).results.map(x=>norm(x.recipient)));
+   for(const entry of result)if(flagged.has(entry.email)){entry.eligible=false;entry.reason='Provider bounce or complaint requires review';}
+  }
+  const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
+ return {result,missing,linked,legacy};
+}
