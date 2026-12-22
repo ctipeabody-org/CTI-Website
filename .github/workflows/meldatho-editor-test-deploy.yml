@@ -76,3 +76,5 @@ jobs:
 # Deploy confirmed relationship display without separate publication approval.
 
 # Deploy database-driven membership browser.
+
+# Deploy synchronized memorial date editor API.
