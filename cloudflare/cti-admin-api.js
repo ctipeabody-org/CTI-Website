@@ -414,6 +414,17 @@ const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
 };
+const readMeldathoMonthGroups=async(personId)=>{
+ const rows=(await env.CTI_V2_DB.prepare("SELECT DISTINCT group_id FROM person_group_memberships WHERE person_id=? AND (start_date IS NULL OR start_date<=date('now')) AND (end_date IS NULL OR end_date>=date('now'))").bind(personId).all()).results;
+ const ids=new Set(rows.map(r=>r.group_id));
+ return [...serviceMonths].filter(m=>ids.has('meldatho-'+m.toLowerCase()));
+};
+if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
+ const b=await request.json(),session=await personSession(b.personSession);
+ if(!session)return respond({error:'Authentication required'},401);
+ const record=await subs.get('subscriber:person:'+session.personId,'json');
+ return respond({memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:await readMeldathoMonthGroups(session.personId)});
+}
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim();
@@ -427,10 +438,12 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const session=await personSession(b.personSession);
  if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
  if(session){
- const key=await subKey(email),previous=await subs.get(key,'json');
+ const key='subscriber:person:'+session.personId,previous=await subs.get(key,'json');
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
  await saveMeldathoMonthGroups(session.personId,b.serviceMonths||[]);
- await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:previous?.manageToken||token(),confirmedAt:new Date().toISOString()}));
+ const manage=previous?.manageToken||token();
+ await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,manageToken:manage,confirmedAt:new Date().toISOString()}));
+ await subs.put('manage:'+manage,key);
  return respond({ok:true,authenticated:true,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  const confirmation=token(),key=await subKey(email);
@@ -466,7 +479,7 @@ if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
  if(!key)return respond({error:'Management link not found'},404);
  const record=await subs.get(key,'json');
  if(!record||record.manageToken!==manage)return respond({error:'Subscription unavailable'},404);
- if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,relationships:record.relationships||{},serviceMonths:record.serviceMonths||[]});
+ if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,relationships:record.relationships||{},serviceMonths:record.personId?await readMeldathoMonthGroups(record.personId):record.serviceMonths||[]});
  if(b.unsubscribe===true){if(record.personId)await saveMeldathoMonthGroups(record.personId,[]);await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
  if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
  const ids=[...new Set(b.memorialIds)];
