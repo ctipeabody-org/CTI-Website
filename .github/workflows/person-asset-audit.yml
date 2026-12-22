@@ -36,5 +36,24 @@ jobs:
           for root in ('assets/biographies','assets/persons/portraits','assets/portraits','assets/images/meldados/portraits'):
               files={p.as_posix() for p in pathlib.Path(root).rglob('*') if p.is_file()}
               print(root,'files:',len(files),'direct Person references:',len(files & refs),'not directly referenced:',len(files-refs))
+          rows=q("SELECT person_id,public_portrait,memorial_photo FROM persons")
+          counts=collections.Counter()
+          for row in rows:
+              pid=row['person_id']
+              canonical=pathlib.Path('assets/portraits')/(pid+'.jpg')
+              public=row['public_portrait']
+              memorial=row['memorial_photo']
+              if canonical.is_file(): counts['canonical file exists']+=1
+              if not public and canonical.is_file(): counts['canonical file exists but public field empty']+=1
+              if memorial and not public: counts['memorial only']+=1
+              if memorial and public: counts['both fields populated']+=1
+              if public and public!=canonical.as_posix(): counts['public path not canonical']+=1
+              if memorial and not canonical.is_file(): counts['memorial photo without canonical file']+=1
+          for key,value in sorted(counts.items()): print(key+':',value)
+          import hashlib
+          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          canonical_hashes={digest(p) for p in pathlib.Path('assets/portraits').glob('*.jpg')}
+          bio_thumbs=list(pathlib.Path('assets/biographies').rglob('*-THM.jpg'))
+          print('Biography thumbnails:',len(bio_thumbs),'exact canonical copies:',sum(digest(p) in canonical_hashes for p in bio_thumbs))
           print('Read-only audit; no names, contact details, asset paths from database or record contents logged.')
           PY
