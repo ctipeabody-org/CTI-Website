@@ -459,6 +459,34 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 
+
+if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
+ const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const db=env.CTI_V2_DB;
+ const historical=g=>['Founders','Presidents','Historical Leadership','Rabbinic Leadership'].includes(g.name);
+ const b=request.method==='POST'?await request.json():null;
+ const id=b?.groupId||url.searchParams.get('id');
+ try{
+ if(!id&&!b)return respond({groups:(await db.prepare('SELECT group_id,name,group_type,membership_rule FROM person_groups ORDER BY name COLLATE NOCASE').all()).results});
+ if(b?.operation==='create'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid group name');if(await db.prepare('SELECT group_id FROM person_groups WHERE lower(name)=lower(?)').bind(name).first())throw Error('Group already exists');const groupId=crypto.randomUUID();await db.prepare("INSERT INTO person_groups(group_id,name,group_type) VALUES(?,?,'static')").bind(groupId,name).run();return respond({ok:true,groupId,verified:!!await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? AND name=?').bind(groupId,name).first()})}
+ const group=await db.prepare('SELECT * FROM person_groups WHERE group_id=?').bind(id).first();if(!group)throw Error('Group not found');
+ const read=async()=> (await db.prepare("SELECT m.*,p.display_name,p.membership_status FROM person_group_memberships m JOIN persons p ON p.person_id=m.person_id WHERE m.group_id=? ORDER BY COALESCE(m.display_order,999999),p.display_name COLLATE NOCASE").bind(id).all()).results;
+ if(!b){const members=group.group_type==='dynamic'?(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE membership_status='Current' ORDER BY display_name COLLATE NOCASE").all()).results:await read();return respond({group,members,allowDeceased:historical(group),people:(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE (?=1 OR membership_status<>'Meldatho') ORDER BY display_name COLLATE NOCASE").bind(historical(group)?1:0).all()).results})}
+ if(group.group_type!=='static'||id.startsWith('meldatho-'))throw Error('This Group is managed automatically');
+ if(b.operation==='rename'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid name');if(['Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership','Newsletter','Service Notifications','Events','Dvar Torah','Membership'].includes(group.name))throw Error('Core Group names are fixed');await db.prepare('UPDATE person_groups SET name=? WHERE group_id=?').bind(name,id).run();return respond({ok:true,verified:(await db.prepare('SELECT name FROM person_groups WHERE group_id=?').bind(id).first()).name===name})}
+ if(b.operation==='remove'){await db.prepare('DELETE FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).run();return respond({ok:true,verified:!await db.prepare('SELECT membership_id FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first()})}
+ if(!['add','edit'].includes(b.operation))throw Error('Invalid operation');
+ const existing=b.operation==='edit'?await db.prepare('SELECT * FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first():null;
+ if(b.operation==='edit'&&!existing)throw Error('Membership not found');
+ const ids=existing?[existing.person_id]:[...new Set(b.personIds||[])];if(!ids.length||ids.length>100)throw Error('Select 1–100 Persons');
+ const position=String(b.position||'').trim()||null,start=b.startDate||null,end=b.endDate||null,order=b.displayOrder==null||b.displayOrder===''?null:Number(b.displayOrder);
+ if(position?.length>100||[start,end].some(x=>x&&!/^\d{4}-\d{2}-\d{2}$/.test(x))||(start&&end&&start>end)||(order!==null&&!Number.isSafeInteger(order)))throw Error('Invalid position or term');
+ const stmts=[],checks=[];
+ for(const pid of ids){const p=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(pid).first();if(!p||(!historical(group)&&p.membership_status==='Meldatho'))throw Error('Deceased Persons cannot be added to this Group');const mid=existing?.membership_id||crypto.randomUUID();if(!existing&&await db.prepare('SELECT membership_id FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS ? AND start_date IS ? AND end_date IS ?').bind(id,pid,position,start,end).first())continue;stmts.push(existing?db.prepare('UPDATE person_group_memberships SET position=?,start_date=?,end_date=?,display_order=? WHERE membership_id=? AND group_id=?').bind(position,start,end,order,mid,id):db.prepare('INSERT INTO person_group_memberships(membership_id,group_id,person_id,position,start_date,end_date,display_order) VALUES(?,?,?,?,?,?,?)').bind(mid,id,pid,position,start,end,order));checks.push(mid)}
+ if(stmts.length)await db.batch(stmts);const members=await read();return respond({ok:true,verified:checks.every(mid=>members.some(m=>m.membership_id===mid&&m.position===position&&m.start_date===start&&m.end_date===end&&m.display_order===order)),members});
+ }catch(e){return respond({error:e.message},409)}
+}
+
 if(url.pathname==='/person-delete'&&['GET','POST'].includes(request.method)){
  const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Not authorized to delete Persons'},403);
  const db=env.CTI_V2_DB,b=request.method==='POST'?await request.json():null,id=b?.personId||url.searchParams.get('id');
