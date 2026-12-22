@@ -461,7 +461,7 @@ const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}
 
 
 if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
- const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!['rabbi','president','secretary','board'].includes(role)||(request.method==='POST'&&role==='board'))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;
  const historical=g=>['Founders','Presidents','Historical Leadership','Rabbinic Leadership'].includes(g.name);
  const b=request.method==='POST'?await request.json():null;
