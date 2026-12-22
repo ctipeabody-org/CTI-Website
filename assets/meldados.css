@@ -271,3 +271,5 @@
 .memorial-shell .detail-service-box .memorial-action-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .memorial-shell .detail-service-box .memorial-update-button{display:inline-block;background:#243f4d;color:white;padding:10px 12px;border-radius:6px;text-decoration:none}
 @media(max-width:700px){.memorial-shell .detail-top-row{grid-template-columns:1fr}.memorial-shell .detail-top-row>.detail-portrait{max-height:320px}}
+
+@media print{body:has(.memorial-shell.profile) header,body:has(.memorial-shell.profile) footer,.profile #back,.profile .memorial-action-row{display:none!important}.profile .detail-top-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.profile .cti-plaque{print-color-adjust:exact;-webkit-print-color-adjust:exact}.profile .detail-top-row{break-inside:avoid}.profile{padding:0!important}}
