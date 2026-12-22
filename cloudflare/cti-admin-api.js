@@ -439,14 +439,31 @@ if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
  await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()}));
  return respond({ok:true,requestId:id});
 }
+const readRelationalPreferences=async(personId)=>{
+ const db=env.CTI_V2_DB;
+ const rows=(await db.prepare('SELECT memorial_person_id AS id,relationship_choice AS choice,relationship_other AS other FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(personId).all()).results;
+ const months=(await db.prepare('SELECT month FROM meldatho_explicit_months WHERE person_id=?').bind(personId).all()).results.map(r=>r.month);
+ return {memorialIds:rows.map(r=>r.id),relationships:Object.fromEntries(rows.map(r=>[r.id,{choice:r.choice,other:r.other}])),serviceMonths:months};
+};
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
+ const db=env.CTI_V2_DB;
+ const state=await db.prepare('SELECT person_id FROM meldatho_preference_state WHERE person_id=?').bind(session.personId).first();
+ if(state)return respond({name:session.name,...await readRelationalPreferences(session.personId)});
  const canonical=await subs.get('subscriber:person:'+session.personId,'json');
  const legacy=canonical?null:await subs.get(await subKey(session.email),'json');
- const record=canonical||(legacy?.confirmedAt&&(!legacy.personId||legacy.personId===session.personId)?legacy:null);
- const months=await readMeldathoMonthGroups(session.personId);
- return respond({name:session.name,memorialIds:record?.ids||[],relationships:record?.relationships||{},serviceMonths:(canonical&&Array.isArray(canonical.serviceMonths)?canonical.serviceMonths:[...new Set([...months,...(record?.serviceMonths||[])])]).filter(m=>serviceMonths.has(m))});
+ const record=canonical||(legacy?.confirmedAt&&legacy.personId===session.personId?legacy:null);
+ if(record){
+ const ids=[...new Set(record.ids||[])],months=record.serviceMonths||[];
+ if(!validMemorialRelationships(ids,record.relationships)||!validMonths(months))return respond({error:'Existing preferences require migration review'},409);
+ const statements=[];
+ for(const id of ids)statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,record.relationships[id].choice,record.relationships[id].other));
+ for(const month of months)statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_explicit_months(person_id,month) VALUES(?,?)').bind(session.personId,month));
+ statements.push(db.prepare('INSERT OR IGNORE INTO meldatho_preference_state(person_id) VALUES(?)').bind(session.personId));
+ await db.batch(statements);
+ }
+ return respond({name:session.name,...await readRelationalPreferences(session.personId)});
 }
 if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!subs)return respond({error:'Subscriptions are not configured yet'},503);
@@ -466,12 +483,13 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const previous=await subs.get(key,'json')||eligibleLegacy;
  const db=env.CTI_V2_DB,statements=[];
  statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId),db.prepare('DELETE FROM meldatho_explicit_months WHERE person_id=?').bind(session.personId));
- for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id) VALUES(?,?)').bind(session.personId,id));
+ for(const id of ids)statements.push(db.prepare('INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) VALUES(?,?,?,?)').bind(session.personId,id,b.relationships[id].choice,b.relationships[id].other));
  for(const month of b.serviceMonths||[])statements.push(db.prepare('INSERT INTO meldatho_explicit_months(person_id,month) VALUES(?,?)').bind(session.personId,month));
  await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId,statements);
  const automaticMonths=people.filter(p=>ids.includes(p.id)).map(p=>/^Adar/.test(p.month||'')?'Adar':p.month).filter(m=>serviceMonths.has(m));
  const expectedMonths=[...new Set([...(b.serviceMonths||[]),...automaticMonths])];
  await saveMeldathoMonthGroups(session.personId,expectedMonths,statements);
+ statements.push(db.prepare('INSERT INTO meldatho_preference_state(person_id) VALUES(?) ON CONFLICT(person_id) DO UPDATE SET verified_at=CURRENT_TIMESTAMP').bind(session.personId));
  await db.batch(statements);
  const savedIds=(await db.prepare('SELECT memorial_person_id AS id FROM meldatho_subscriptions WHERE subscriber_person_id=?').bind(session.personId).all()).results.map(r=>r.id);
  const savedMonths=await readMeldathoMonthGroups(session.personId);
