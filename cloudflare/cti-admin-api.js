@@ -992,7 +992,7 @@ async function databaseManagement(request,env,respond){
 async function processEmailCampaigns(env){
  const enabled=false;
  if(!enabled||env.EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true')return {status:'locked'};
- const db=env.CTI_CONTACTS_DB;
+ const db=env.CTI_V2_DB;
  if(!db||!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS)throw Error('Campaign dependencies unavailable');
  const campaign=await db.prepare("SELECT * FROM comm_email_campaigns WHERE status='queued' ORDER BY created_at,campaign_key LIMIT 1").first();
  if(!campaign)return {status:'idle'};
@@ -1012,7 +1012,7 @@ async function processEmailCampaigns(env){
     return {...metadata,content};
    }));
   }
-  const eligible=new Set((await communicationRecipients(db,env,campaign.category)).result.filter(x=>x.eligible).map(x=>x.email));
+  const eligible=new Set((await v2GroupRecipients(db,env,campaign.category)).result.filter(x=>x.eligible).map(x=>x.email));
   const rows=(await db.prepare("SELECT delivery_id,recipient FROM comm_delivery_history WHERE occurrence_key=? AND status='pending' ORDER BY delivery_id LIMIT 10").bind(campaign.campaign_key).all()).results;
   for(const row of rows){
    if(!eligible.has(row.recipient)||await env.CTI_MAILING_LISTS.get('unsubscribed:'+row.recipient)){await pause();return {status:'paused',reason:'Recipient eligibility changed'};}
@@ -1767,7 +1767,7 @@ if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
- const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const rows=(await db.prepare("SELECT category,occurrence_key,status,COUNT(*) AS count,MIN(created_at) AS created_at FROM comm_delivery_history WHERE occurrence_key LIKE 'email:%' GROUP BY category,occurrence_key,status ORDER BY created_at DESC LIMIT 200").all()).results;
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
  const campaigns=installed?(await db.prepare("SELECT campaign_key,category,subject,recipient_count,status,created_at FROM comm_email_campaigns ORDER BY created_at DESC LIMIT 100").all()).results:[];
@@ -1775,7 +1775,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
- const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const b=await request.json();
  if(b.action==='recover'){
   if(b.confirm!==true||typeof b.campaignKey!=='string'||!/^email:[a-f0-9]{64}$/.test(b.campaignKey))return respond({error:'Explicit recovery confirmation required'},400);
@@ -1868,14 +1868,17 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   if(total>7*1024*1024)return respond({error:'Custom attachments exceed 7 MB total'},400);
  }
 
- const db=env.CTI_CONTACTS_DB;if(!db)return respond({error:'Persons database unavailable'},503);
- const imported=await db.prepare('SELECT complete FROM _cti_import WHERE id=1').first();if(!imported?.complete)return respond({error:'Persons database import incomplete'},409);
- const defaultCategory=b.type==='shabbat'?'service':b.type==='event'?'event':b.type==='newsletter'?'newsletter':'torah';
- const flexible=['rabbinical','custom'].includes(b.type),individual=b.type==='rabbinical'&&b.recipientMode==='person';
- if(b.type==='rabbinical'&&!['person','list'].includes(b.recipientMode))return respond({error:'Select recipient mode'},400);
- if(b.type==='rabbinical'&&['custom-9b24565a-3e80-4a9c-a70a-69d109e89f02','custom-5f4f351d-3a1d-4d9a-82b7-5e15c4b4d23f'].includes(b.templateId)&&!individual)return respond({error:'Pastoral templates require an individual recipient'},400);
- if(b.audience!==undefined&&(!flexible||individual||!['newsletter','torah','service','event'].includes(b.audience)))return respond({error:'Invalid audience for email type'},400);
- const category=individual?'rabbinical-person':b.audience||defaultCategory;
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
+
+ const defaultName=b.type==='shabbat'?'Service Notifications':b.type==='event'?'Events':b.type==='newsletter'?'Newsletter':'Dvar Torah';
+const flexible=['rabbinical','custom'].includes(b.type),individual=b.type==='rabbinical'&&b.recipientMode==='person';
+if(b.type==='rabbinical'&&!['person','list'].includes(b.recipientMode))return respond({error:'Select recipient mode'},400);
+if(b.type==='rabbinical'&&['custom-9b24565a-3e80-4a9c-a70a-69d109e89f02','custom-5f4f351d-3a1d-4d9a-82b7-5e15c4b4d23f'].includes(b.templateId)&&!individual)return respond({error:'Pastoral templates require an individual recipient'},400);
+if(b.audience!==undefined&&(!flexible||individual||typeof b.audience!=='string'))return respond({error:'Invalid audience for email type'},400);
+const templateNames={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events'};
+const selected=individual?null:await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? OR name=?').bind(b.audience||'',templateNames[b.audience]||(!b.audience?defaultName:'')).first();
+if(!individual&&!selected)return respond({error:'Unknown Group'},400);
+const category=individual?'rabbinical-person':selected.group_id;
  let records;
  if(individual){
   if(typeof b.personId!=='string'||typeof b.recipientEmail!=='string')return respond({error:'Select a person and email address'},400);
@@ -1891,7 +1894,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
   records=[{email,eligible,people:[{name:p.display_name,eligible}]}];
  }else{
   if(flexible&&!b.audience)return respond({error:'Explicit audience selection required'},400);
-  records=(await communicationRecipients(db,env,category)).result;
+  records=(await v2GroupRecipients(db,env,category)).result;
  }
  const unique=records.map(x=>x.email);
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
