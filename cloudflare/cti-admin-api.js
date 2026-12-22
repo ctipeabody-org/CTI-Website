@@ -345,7 +345,7 @@ if(url.pathname==='/changes'&&request.method==='GET'){
  const db=env.CTI_V2_DB,where=[],args=[];
  for(const [param,col] of [['type','h.entity_type'],['id','h.entity_id'],['actor','h.changed_by_person_id']]){const value=url.searchParams.get(param);if(value){if(value.length>150)return respond({error:'Invalid filter'},400);where.push(col+'=?');args.push(value)}}
  const offset=Number(url.searchParams.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
- const rows=(await db.prepare("SELECT h.*,p.display_name AS actor_name FROM change_history h LEFT JOIN persons p ON p.person_id=h.changed_by_person_id"+(where.length?' WHERE '+where.join(' AND '):'')+" ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all()).results;
+ const rows=(await db.prepare("SELECT h.*,p.display_name AS actor_name, EXISTS(SELECT 1 FROM change_history u WHERE u.undo_of_change_id=h.change_id) AS undone FROM change_history h LEFT JOIN persons p ON p.person_id=h.changed_by_person_id"+(where.length?' WHERE '+where.join(' AND '):'')+" ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all()).results;
  return respond({entries:rows.slice(0,50),next:rows.length>50?offset+50:null});
 }
 if(url.pathname==='/relationships/review'){
@@ -396,6 +396,18 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
+if(url.pathname==='/changes/undo'&&request.method==='POST'){
+ const role=await verify(request,env);if(!['rabbi','secretary'].includes(role))return respond({error:'Staff access required'},403);
+ const b=await request.json();
+ // Require both staff authorization and a Person-bound session.
+ const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
+ const db=env.CTI_V2_DB;
+ const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
+ if(!original||original.entity_type!=='Person'||!['update','undo'].includes(original.operation))return respond({error:'This change cannot be restored'},400);
+ if(await db.prepare('SELECT change_id FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())return respond({error:'This change has already been undone'},409);
+ if(await db.prepare('SELECT asset_change_id FROM change_asset_history WHERE change_id=?').bind(original.change_id).first())return respond({error:'Asset restoration is not available for this entry'},409);
+ try{return respond({ok:true,...await recordMemorialChange(db,{personId:original.entity_id,actorId:actor.personId,role,source:'Changes',before:JSON.parse(original.after_json),after:JSON.parse(original.before_json),undoOf:original.change_id})})}catch(e){return respond({error:e.message},409)}
+}
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
 const saveMeldathoMonthGroups=async(personId,months,transaction=null)=>{
