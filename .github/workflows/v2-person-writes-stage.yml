@@ -1,0 +1,47 @@
+name: Stage V2 Persons writes
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-writes-stage.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          keys=['person-contact-methods','person-relationships','person-membership','person-death','person-edit']
+          blocks=[]
+          for key in keys:
+              start=s.index(" if(action==='"+key+"'")
+              end=s.index("\n }",start)+3
+              blocks.append(s[start:end])
+          start=s.index(" if(['person-create','person-email-add']")
+          end=s.index("\n }",start)+3
+          blocks.append(s[start:end])
+          body='\n'.join(blocks)
+          body=body.replace("  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);","")
+          body=body.replace("SELECT membership_status FROM persons WHERE person_id=?","SELECT membership_status,life_status FROM persons WHERE person_id=?")
+          body=body.replace("if(old.membership_status!==b.expected)","if(b.membership==='Current'&&old.life_status!=='living')return respond({error:'Current membership requires living status'},409);\n  if(old.membership_status!==b.expected)")
+          start=body.index("db.prepare('INSERT INTO comm_person_status")
+          end=body.index(",db.prepare('INSERT INTO comm_audit",start)
+          body=body[:start]+body[end+1:]
+          body=body.replace("UPDATE persons SET life_status=?,death_date=? WHERE person_id=?').bind(life,death,id)","UPDATE persons SET life_status=?,death_date=?,membership_status=CASE WHEN ?<>'living' AND membership_status='Current' THEN 'Former' ELSE membership_status END,memorial_active=CASE WHEN ?='deceased' THEN memorial_active ELSE 0 END WHERE person_id=?').bind(life,death,life,life,id)")
+          body=body.replace("  await db.batch(statements);return respond({ok:true,...after});","  if(life!=='living')statements.push(db.prepare('UPDATE person_associates SET active=0 WHERE person_id=?').bind(id));\n  await db.batch(statements);return respond({ok:true,...after});")
+          assert 'comm_person_status' not in body and 'await state()' not in body
+          p.write_text(s+"\nasync function v2PersonWrite(request,env,respond,action){\n const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);\n"+body+"\n return respond({error:'Unsupported Persons operation'},405);\n}\n")
+          PY
+          node --check cloudflare/cti-admin-api.js
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Stage V2 Persons write handlers"
+          git push origin HEAD:main
