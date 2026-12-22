@@ -42,7 +42,7 @@ jobs:
           import urllib.request,urllib.error,json
           base='https://cti-admin-api.congregation-tifereth-israel.workers.dev'
           site='https://ctipeabody-org.github.io/CTI-Website/'
-          def get(url): return urllib.request.urlopen(url,timeout=30).read()
+          def get(url): return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Origin':'https://ctipeabody-org.github.io'}),timeout=30).read()
           p=json.loads(get(base+'/public/meldathos'))['people']
           assert p and len({x['id'] for x in p})==len(p)
           assert all(isinstance(x['publicRememberedBy'],list) for x in p)
@@ -58,6 +58,7 @@ jobs:
           print('Authentication and retired endpoints passed')
           PY
       - name: Read-only D1 integrity
+        if: always()
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
