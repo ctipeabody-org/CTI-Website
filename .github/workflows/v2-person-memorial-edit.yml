@@ -1,0 +1,100 @@
+name: V2 Persons memorial editing
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-memorial-edit.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          marker="if(url.pathname==='/public/leadership'"
+          assert marker in s
+          route="""if(url.pathname==='/v2/person-memorial'){
+          const role=await verify(request,env);
+          if(!role)return respond({error:'Unauthorized'},401);
+          if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+          const db=env.CTI_V2_DB;
+          const id=url.searchParams.get('id');
+          const fields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active'];
+          if(request.method==='GET'&&!id){
+            const {results}=await db.prepare("SELECT person_id,display_name,life_status FROM persons ORDER BY display_name").all();
+            return respond({people:results});
+          }
+          if(!/^P[0-9]+$/.test(id||''))return respond({error:'Invalid Person ID'},400);
+          const read=()=>db.prepare('SELECT person_id,display_name,life_status,'+fields.join(',')+' FROM persons WHERE person_id=?').bind(id).first();
+          const before=await read();if(!before)return respond({error:'Person not found'},404);
+          if(request.method==='GET')return respond({person:before});
+          if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+          const b=await request.json().catch(()=>null);
+          if(!b||JSON.stringify(b.expected)!==JSON.stringify(before))return respond({error:'Reload the Person before saving'},409);
+          const v=b.values;
+          if(!v||typeof v.hebrew_given_name!=='string'||v.hebrew_given_name.length>200||typeof v.biography!=='string'||v.biography.length>50000||![0,1].includes(v.memorial_active)||v.memorial_active&&before.life_status!=='deceased')return respond({error:'Invalid memorial fields'},400);
+          if(v.hebrew_death_day!==null&&(!Number.isInteger(v.hebrew_death_day)||v.hebrew_death_day<1||v.hebrew_death_day>30))return respond({error:'Invalid Hebrew day'},400);
+          if(v.hebrew_death_year!==null&&(!Number.isInteger(v.hebrew_death_year)||v.hebrew_death_year<1||v.hebrew_death_year>9999))return respond({error:'Invalid Hebrew year'},400);
+          if(v.hebrew_death_month!==null&&!['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Adar I','Adar II','Nisan','Iyar','Sivan','Tammuz','Av','Elul'].includes(v.hebrew_death_month))return respond({error:'Invalid Hebrew month'},400);
+          const result=await db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=? AND '+fields.map(k=>k+' IS ?').join(' AND ')+' AND life_status IS ?').bind(...fields.map(k=>v[k]),id,...fields.map(k=>before[k]),before.life_status).run();
+          if(result.meta.changes!==1)return respond({error:'Person changed; reload before saving'},409);
+          return respond({person:await read()});
+          }
+          """
+          p.write_text(s.replace(marker,route+marker,1))
+          p=Path('admin/contacts.html')
+          s=p.read_text()
+          assert '</main>' in s
+          s=s.replace('</main>','<section id="v2Memorial" hidden><h2>Person biography and memorial (V2)</h2><label>Person <select id="v2Person"></select></label><div id="v2Fields"></div><p id="v2Status" role="status"></p></section></main>',1)
+          s=s.replace('</body>','<script src="person-memorial.js?v=1"></script></body>')
+          p.write_text(s)
+          Path('admin/person-memorial.js').write_text("""(async()=>{
+          if(new URLSearchParams(location.search).get('view')==='directory')return;
+          const $=id=>document.getElementById(id),status=$('v2Status'),select=$('v2Person'),root=$('v2Fields');
+          const api=(id,body)=>CTIAuth.api('/v2/person-memorial'+(id?'?id='+encodeURIComponent(id):''),body);
+          try{const {role}=await CTIAuth.requireRole(true);if(!['rabbi','secretary'].includes(role))return;
+          const {people}=await api();$('v2Memorial').hidden=false;
+          select.add(new Option('Choose Person',''));for(const p of people)select.add(new Option(p.display_name+' — '+p.person_id,p.person_id));
+          async function show(){root.replaceChildren();if(!select.value)return;const id=select.value;try{const {person:p}=await api(id);if(select.value!==id)return;
+          const form=document.createElement('form');root.append(form);const inputs={};
+          function field(k,label,type){const l=document.createElement('label');l.textContent=label+' ';const e=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')e.type=type;if(type==='checkbox')e.checked=!!p[k];else e.value=p[k]??'';l.append(e);form.append(l,document.createElement('br'));inputs[k]=e;return e}
+          field('hebrew_given_name','Hebrew name','text');field('hebrew_death_day','Hebrew death day','number');field('hebrew_death_month','Hebrew death month','text');field('hebrew_death_year','Hebrew death year','number');field('biography','Biography (private)','textarea');field('memorial_active','Active Meldatho','checkbox').disabled=p.life_status!=='deceased';
+          const save=document.createElement('button');save.textContent='Save Person';form.append(save);
+          form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{const values={};for(const [k,x] of Object.entries(inputs))values[k]=x.type==='checkbox'?Number(x.checked):x.type==='number'?(x.value===''?null:Number(x.value)):k==='hebrew_death_month'?(x.value||null):x.value;await api(id,{expected:p,values});status.textContent='Saved in V2';await show()}catch(e){status.textContent=e.message;save.disabled=false}};
+          }catch(e){status.textContent=e.message}}
+          select.onchange=show;const id=new URLSearchParams(location.search).get('id');if(id&&people.some(p=>p.person_id===id)){select.value=id;await show()}
+          }catch(e){status.textContent=e.message}
+          })();""")
+          PY
+          node --check cloudflare/cti-admin-api.js
+          node --check admin/person-memorial.js
+      - run: npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc --dry-run
+      - run: npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: |
+          python - <<'PY'
+          import urllib.request,urllib.error
+          url='https://cti-admin-api.congregation-tifereth-israel.workers.dev/v2/person-memorial'
+          try:
+              urllib.request.urlopen(urllib.request.Request(url,headers={'Origin':'https://ctipeabody-org.github.io','User-Agent':'Mozilla/5.0'}))
+              raise AssertionError('Private endpoint unexpectedly accessible')
+          except urllib.error.HTTPError as e:
+              assert e.code==401,e.code
+          PY
+          git add cloudflare/cti-admin-api.js admin/contacts.html admin/person-memorial.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Add V2 memorial fields to Persons workspace"
+          git push origin HEAD:main
