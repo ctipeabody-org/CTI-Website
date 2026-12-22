@@ -50,6 +50,38 @@ async function replaceMemorialPortrait(env,personId,actorId,role,bytes,undoOf=nu
  if(saved?.public_portrait!==after)throw Error('Portrait reference verification failed');
  return {changeId:id,verified:true};
 }
+
+async function personDeletionSnapshot(db,id){
+ const person=await db.prepare('SELECT * FROM persons WHERE person_id=?').bind(id).first();
+ if(!person)throw Error('Person not found');
+ const dependencies=[],rows=[];
+ const ident=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const tables=(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()).results;
+ for(const {name} of tables){
+  const fks=(await db.prepare('PRAGMA foreign_key_list('+ident(name)+')').all()).results.filter(f=>f.table==='persons');
+  if(!fks.length)continue;
+  const where=fks.map(f=>ident(f.from)+'=?').join(' OR '),args=fks.map(()=>id);
+  const count=await db.prepare('SELECT count(*) AS n FROM '+ident(name)+' WHERE '+where).bind(...args).first();
+  if(!count.n)continue;
+  dependencies.push({table:name,count:count.n});
+  if(['contact_methods','person_group_memberships'].includes(name)){
+   const children=[];for(const t of tables){const refs=(await db.prepare('PRAGMA foreign_key_list('+ident(t.name)+')').all()).results.filter(f=>f.table===name);if(refs.length)children.push(t.name)}
+   if(!children.length)rows.push({table:name,where,args,records:(await db.prepare('SELECT * FROM '+ident(name)+' WHERE '+where).bind(...args).all()).results});
+  }
+ }
+ return {person,dependencies,rows,blocked:dependencies.filter(d=>!rows.some(r=>r.table===d.table))};
+}
+async function restoreDeletedPerson(db,original,actor,role){
+ const snapshot=JSON.parse(original.before_json),id=original.entity_id;
+ if(await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())throw Error('Person ID already exists');
+ const ident=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const insert=(table,row)=>{const keys=Object.keys(row);return db.prepare('INSERT INTO '+ident(table)+' ('+keys.map(ident).join(',')+') VALUES ('+keys.map(()=>'?').join(',')+')').bind(...keys.map(k=>row[k]))};
+ const changeId=crypto.randomUUID();
+ await db.batch([insert('persons',snapshot.person),...snapshot.rows.flatMap(r=>r.records.map(row=>insert(r.table,row))),db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,operation,changed_by_person_id,changed_by_role,source,before_json,after_json,undo_of_change_id,summary) VALUES(?,'Person',?,'undo',?,?,'Changes','null',?,?,'Person restored')").bind(changeId,id,actor,role,original.before_json,original.change_id)]);
+ const saved=await personDeletionSnapshot(db,id);if(JSON.stringify(saved.person)!==JSON.stringify(snapshot.person))throw Error('Restoration verification failed');
+ return {ok:true,verified:true,changeId};
+}
+
 async function circularAncestry(db,after){
  if(!['parent','grandparent'].includes(after.relationship_type))return false;
  const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id||'').all()).results;
@@ -98,7 +130,7 @@ async function verify(req,env){
  try{
   if(!eq(un64(s),await hmac(env.SESSION_SECRET,p)))return null;
   data=JSON.parse(new TextDecoder().decode(un64(p)));
-  if(!(data.exp>Date.now()&&['rabbi','secretary','board','congregant'].includes(data.role)))return null;
+  if(!(data.exp>Date.now()&&['rabbi','president','secretary','board','congregant'].includes(data.role)))return null;
  }catch{return null}
  return data.role;
 }
@@ -395,7 +427,7 @@ if(url.pathname==='/relationships/review'){
  }
  return respond({error:'Method not allowed'},405);
 }
-if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
+if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(env.PRESIDENT_PASSWORD&&await passwordCheck(body.password,env.PRESIDENT_PASSWORD))role='president';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
  return respond({token:session,role,expiresIn:28800})}
 
 const subs=env.CTI_MELDATHO_SUBSCRIPTIONS;
@@ -426,15 +458,35 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
+
+if(url.pathname==='/person-delete'&&['GET','POST'].includes(request.method)){
+ const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Not authorized to delete Persons'},403);
+ const db=env.CTI_V2_DB,b=request.method==='POST'?await request.json():null,id=b?.personId||url.searchParams.get('id');
+ if(!/^P[0-9]+$/.test(id||''))return respond({error:'Invalid Person ID'},400);
+ try{
+ const snapshot=await personDeletionSnapshot(db,id);
+ if(!b)return respond({personId:id,name:snapshot.person.display_name,dependencies:snapshot.dependencies,blocked:snapshot.blocked,expected:JSON.stringify(snapshot)});
+ const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+ if(actor.personId===id)throw Error('You cannot delete your own record');
+ if(b.expected!==JSON.stringify(snapshot)||b.confirm!==id)throw Error('Record changed or confirmation missing');
+ if(snapshot.blocked.length)throw Error('Resolve linked records before deleting: '+snapshot.blocked.map(x=>x.table).join(', '));
+ const changeId=crypto.randomUUID();
+ await db.batch([db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,operation,changed_by_person_id,changed_by_role,source,before_json,after_json,summary) VALUES(?,'Person',?,'delete',?,?,'Persons',?,'null','Person deleted')").bind(changeId,id,actor.personId,role,JSON.stringify(snapshot)),...snapshot.rows.map(r=>db.prepare('DELETE FROM "'+r.table+'" WHERE '+r.where).bind(...r.args)),db.prepare('DELETE FROM persons WHERE person_id=?').bind(id)]);
+ if(await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(id).first())throw Error('Deletion verification failed');
+ return respond({ok:true,verified:true,changeId});
+ }catch(e){return respond({error:e.message},409)}
+}
+
 if(url.pathname==='/changes/undo'&&request.method==='POST'){
- const role=await verify(request,env);if(!['rabbi','secretary'].includes(role))return respond({error:'Staff access required'},403);
+ const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
  const b=await request.json();
  // Require both staff authorization and a Person-bound session.
  const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
  const db=env.CTI_V2_DB;
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
- if(!original||original.entity_type!=='Person'||!['update','undo'].includes(original.operation))return respond({error:'This change cannot be restored'},400);
+ if(!original||original.entity_type!=='Person'||!['update','undo','delete'].includes(original.operation))return respond({error:'This change cannot be restored'},400);
  if(await db.prepare('SELECT change_id FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())return respond({error:'This change has already been undone'},409);
+ if(original.operation==='delete'){try{return respond(await restoreDeletedPerson(db,original,actor.personId,role))}catch(e){return respond({error:e.message},409)}}
  const asset=await db.prepare('SELECT * FROM change_asset_history WHERE change_id=?').bind(original.change_id).first();
  if(asset){try{const latest=await db.prepare("SELECT h.change_id FROM change_history h JOIN change_asset_history a ON a.change_id=h.change_id WHERE h.entity_id=? AND a.asset_slot='portrait' ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 1").bind(original.entity_id).first();if(latest?.change_id!==original.change_id)return respond({error:'A newer portrait change exists'},409);const prior=asset.previous_version_path?await db.prepare('SELECT jpeg_bytes FROM portrait_versions WHERE filename=?').bind(asset.previous_version_path).first():null;if(asset.previous_version_path&&!prior)throw Error('Archived portrait missing');return respond({ok:true,...await replaceMemorialPortrait(env,original.entity_id,actor.personId,role,prior?new Uint8Array(prior.jpeg_bytes):null,original.change_id)})}catch(e){return respond({error:e.message},409)}}
  try{return respond({ok:true,...await recordMemorialChange(db,{personId:original.entity_id,actorId:actor.personId,role,source:'Changes',before:JSON.parse(original.after_json),after:JSON.parse(original.before_json),undoOf:original.change_id})})}catch(e){return respond({error:e.message},409)}
@@ -1451,7 +1503,7 @@ return respond({error:'Not found'},404)
 }catch(e){return respond({error:e.message||'Unexpected error'},e.status===409?409:e.status===404?404:400)}}};
 
 async function v2PersonRead(request,env,respond,action){
- const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
 
   const q=new URL(request.url).searchParams;
