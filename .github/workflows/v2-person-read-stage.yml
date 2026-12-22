@@ -1,0 +1,40 @@
+name: Stage V2 Persons reads
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-person-read-stage.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          start=s.index(" if(parts[2]==='contacts'&&['people','person'].includes(action)")
+          end=s.index(" if(action==='consolidated-import-apply-plan'",start)
+          block=s[start:end]
+          block=block.replace(" if(parts[2]==='contacts'&&['people','person'].includes(action)&&request.method==='GET'){","async function v2PersonRead(request,env,respond,action){\n const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);\n const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);",1)
+          block=block.replace("  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);","",1)
+          block=block.replace("person_associations","person_associates").replace("a.person_id=p.person_id)","a.person_id=p.person_id AND a.active=1)")
+          block=block.replace("p.life_status='deceased' AND EXISTS (SELECT 1 FROM memorial_links m WHERE m.person_id=p.person_id)","p.life_status='deceased' AND p.memorial_active=1")
+          block=block.replace("p.life_status<>'deceased'","p.life_status='living'")
+          block=block.replace(",db.prepare('SELECT meldatho_id,relationship_type,review_status FROM memorial_links WHERE person_id=?').bind(id)","")
+          block=block.replace("memorials:results[2].results","memorials:[]")
+          assert 'memorial_links' not in block and 'await state()' not in block
+          # Keep the read implementation staged, not routed, until all writes are migrated.
+          p.write_text(s+'\n'+block+'\n')
+          PY
+          node --check cloudflare/cti-admin-api.js
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Stage authenticated V2 Persons search and retrieval"
+          git push origin HEAD:main
