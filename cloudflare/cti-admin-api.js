@@ -77,14 +77,14 @@ function reminderMatch(person,anniversary){
 }
 async function relationalMeldathoSubscribers(env){
  const db=env.CTI_V2_DB;
- const rows=(await db.prepare("SELECT p.person_id AS id,p.display_name AS name,(SELECT min(lower(c.normalized_value)) FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email') AS email,s.verified_at AS confirmedAt FROM meldatho_preference_state s JOIN persons p ON p.person_id=s.person_id WHERE p.life_status='living'").all()).results;
+ const rows=(await db.prepare("SELECT p.person_id AS id,p.display_name AS name,(SELECT min(lower(c.normalized_value)) FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email') AS email,s.verified_at AS confirmedAt FROM meldatho_preference_state s JOIN persons p ON p.person_id=s.person_id WHERE p.membership_status<>'Meldatho'").all()).results;
  const links=(await db.prepare("SELECT subscriber_person_id AS id,memorial_person_id AS memorial FROM meldatho_subscriptions").all()).results;
  const groups=(await db.prepare("SELECT person_id AS id,group_id FROM person_group_memberships WHERE group_id LIKE 'meldatho-%' AND (start_date IS NULL OR start_date<=date('now')) AND (end_date IS NULL OR end_date>=date('now'))").all()).results;
  const months=['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'];
  return rows.map(r=>({...r,memorialIds:links.filter(l=>l.id===r.id).map(l=>l.memorial),serviceMonths:months.filter(m=>groups.some(g=>g.id===r.id&&g.group_id==='meldatho-'+m.toLowerCase()))})).filter(r=>r.memorialIds.length||r.serviceMonths.length);
 }
 async function relationalMemorials(env){
- return (await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth FROM persons WHERE life_status='deceased' AND memorial_active=1").all()).results.map(r=>({...r,hebrewDay:Number(r.hebrewDay)}));
+ return (await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth FROM persons WHERE membership_status='Meldatho' AND memorial_active=1").all()).results.map(r=>({...r,hebrewDay:Number(r.hebrewDay)}));
 }
 async function sendMeldathoReminders(env,now=new Date()){
  if(env.EMAIL_ENABLED!=='true')return {sent:0,disabled:true};
@@ -134,14 +134,13 @@ async function torahRunQueue(env){if(!env.CTI_TORAH_QUEUE)return;let cursor;do{c
 
 /* Private database management v1: fixed registry, pinned schema, parameterized initial import. */
 async function communicationRecipients(db,env,category){
-  const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(category).all()).results;
+  const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,f.preference,c.value AS email FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(category).all()).results;
   const raw=JSON.parse(await env.CTI_MAILING_LISTS.get(category==='torah'?'torah':'congregation')||'[]');if(!Array.isArray(raw))throw Error('Invalid legacy list');
   const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
   const legacy=new Set(raw.filter(e=>typeof e==='string').map(norm).filter(valid)),addresses=new Map(),missing=new Map();
   for(const r of rows){const email=norm(r.email);let reason,eligible=false;
-   if(r.life_status==='deceased')reason='Deceased';
+   if(r.membership_status==='Meldatho')reason='Deceased';
    else if(r.preference==='unsubscribed')reason='Unsubscribed';
-   else if(r.life_status!=='living')reason='Life status requires review';
    else if(r.preference==='subscribed'){reason='Explicit subscription';eligible=true}
    else if(r.membership_status==='Current'){reason='Current member';eligible=true}
    else reason='No confirmed eligibility';
@@ -242,12 +241,12 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
  return respond({email});
 }
 if(url.pathname==='/public/leadership'&&request.method==='GET'){
-const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.life_status AS lifeStatus,CASE WHEN p.life_status='living' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.life_status='living' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
+const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' THEN 'deceased' ELSE 'living' END AS lifeStatus,CASE WHEN p.membership_status<>'Meldatho' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.membership_status<>'Meldatho' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
 return respond({leaders:results});}
 if(url.pathname==='/public/meldathos'&&request.method==='GET'){
-const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,public_biography AS biography,public_link_url AS linkUrl,public_link_label AS linkLabel FROM persons WHERE life_status='deceased' AND memorial_active=1 ORDER BY display_name").all();
+const {results}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_given_name AS hebrewName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth,hebrew_death_year AS hebrewYearOfDeath,death_date AS dateOfDeath,public_portrait AS portrait,public_biography AS biography,public_link_url AS linkUrl,public_link_label AS linkLabel FROM persons WHERE membership_status='Meldatho' AND memorial_active=1 ORDER BY display_name").all();
 const db=env.CTI_V2_DB, remembered=new Map();
-const rows=(await db.prepare("SELECT m.person_id AS memorialId,p.display_name AS name,CASE WHEN r.person_id_1=m.person_id THEN r.reciprocal_label ELSE r.relationship_label END AS relationshipLabel FROM persons m JOIN relationships r ON m.person_id IN (r.person_id_1,r.person_id_2) JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=m.person_id THEN r.person_id_2 ELSE r.person_id_1 END WHERE m.life_status='deceased' AND m.memorial_active=1 AND p.life_status='living' AND r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND r.relationship_type!='remembered_by' ORDER BY p.display_name").all()).results;
+const rows=(await db.prepare("SELECT m.person_id AS memorialId,p.display_name AS name,CASE WHEN r.person_id_1=m.person_id THEN r.reciprocal_label ELSE r.relationship_label END AS relationshipLabel FROM persons m JOIN relationships r ON m.person_id IN (r.person_id_1,r.person_id_2) JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=m.person_id THEN r.person_id_2 ELSE r.person_id_1 END WHERE m.membership_status='Meldatho' AND m.memorial_active=1 AND p.membership_status<>'Meldatho' AND r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND r.relationship_type!='remembered_by' ORDER BY p.display_name").all()).results;
 for(const row of rows){if(!remembered.has(row.memorialId))remembered.set(row.memorialId,[]);remembered.get(row.memorialId).push({name:row.name,relationshipLabel:row.relationshipLabel})}
 return respond({people:results.map(({portrait,...p})=>({...p,publicRememberedBy:remembered.get(p.id)||[],approved:true,photo:typeof portrait==='string'&&portrait==='assets/portraits/'+p.id+'.jpg'?portrait:null}))});}
 if(url.pathname==='/health')return respond({ok:true,service:'CTI administration API'});
@@ -365,11 +364,11 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return respond({error:'Please enter a valid email address.'},400);
  if(typeof b.passcode!=='string'||!b.passcode.trim()||b.passcode.length>256)return respond({error:'Please enter the CTI passcode.'},400);
  if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'The CTI passcode is incorrect.'},401);
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living' AND p.membership_status='Current'").bind(email).all()).results;
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current'").bind(email).all()).results;
  if(matches.length!==1)return respond({error:'Your email address could not be uniquely matched to an eligible Person record. Please contact the synagogue office.'},409);
  const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
 }
-const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
+const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
 const saveMeldathoMonthGroups=async(personId,months,transaction=null)=>{
@@ -389,7 +388,7 @@ const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&
 const saveMemorialRelationships=async(record,authenticatedPerson=null,statements=null)=>{
  const db=env.CTI_V2_DB;
  const write=async rows=>{if(statements)statements.push(...rows);else await db.batch(rows)};
- const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
+ const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.membership_status<>'Meldatho'").bind(record.email).all()).results;
  for(const id of record.ids){const v=record.relationships?.[id];if(!v||!v.choice)continue;
  const raw=v.choice==='Other'?v.other:v.choice;
  const word=raw.toLowerCase().trim().replace(/[^a-z]/g,'').replace(/inlaw$/,'');
@@ -426,7 +425,7 @@ if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
  const b=await request.json(),session=await personSession(b.personSession);
  if(!session)return respond({error:'Authentication required'},401);
  const db=env.CTI_V2_DB;
- const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.death_date AS dateOfDeath,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.life_status='deceased' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
+ const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.death_date AS dateOfDeath,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.membership_status='Meldatho' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
  if(b.action==='list')return respond({name:session.name,people:eligible});
  const before=eligible.find(p=>p.id===b.id);
  if(!before)return respond({error:'A confirmed relationship is required'},403);
@@ -470,7 +469,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!name||name.length>120||b.consent!==true||!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[]))return respond({error:'Please provide your name, valid email, and selected memorials'},400);
  const ids=[...new Set(b.memorialIds)];
  if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||id.length>150))return respond({error:'Invalid memorial selection'},400);
- const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,hebrew_death_month AS month FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
+ const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id,hebrew_death_month AS month FROM persons WHERE membership_status='Meldatho' AND memorial_active=1").all();
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
@@ -1010,7 +1009,7 @@ if(url.pathname==='/rabbinical-recipients'&&request.method==='GET'){
  const role=await verify(request,env);if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
 
- const rows=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.life_status='living' AND lower(c.method_type)='email' ORDER BY p.display_name").all()).results;
+ const rows=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status<>'Meldatho' AND lower(c.method_type)='email' ORDER BY p.display_name").all()).results;
  return respond({people:rows.filter(x=>/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(String(x.email||'').trim()))});
 }
 if(url.pathname==='/congregational-email'&&request.method==='POST'){
@@ -1079,7 +1078,7 @@ const category=individual?'rabbinical-person':selected.group_id;
   if(typeof b.personId!=='string'||typeof b.recipientEmail!=='string')return respond({error:'Select a person and email address'},400);
   const email=b.recipientEmail.trim().toLowerCase();
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(email))return respond({error:'Invalid email'},400);
-  const p=await db.prepare("SELECT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND lower(c.method_type)='email' AND lower(trim(c.value))=?").bind(b.personId,email).first();
+  const p=await db.prepare("SELECT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND lower(c.method_type)='email' AND lower(trim(c.value))=?").bind(b.personId,email).first();
   if(!p)return respond({error:'Recipient no longer available'},409);
   const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first();
   const invalid=verification&&(await db.prepare("SELECT status FROM email_verification WHERE email=?").bind(email).first())?.status==='invalid';
@@ -1464,7 +1463,7 @@ async function v2PersonWrite(request,env,respond,action){
  if(action==='person-membership'&&request.method==='POST'){
 
   const b=await request.json(),id=b.personId;if(typeof id!=='string'||!/^P[0-9]+$/.test(id)||typeof b.membership!=='string'||!b.membership.trim())return respond({error:'Invalid membership'},400);
-  const old=await db.prepare('SELECT membership_status,life_status FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
+  const old=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(id).first();if(!old)return respond({error:'Person not found'},404);
   if(!await db.prepare('SELECT 1 FROM persons WHERE membership_status=? LIMIT 1').bind(b.membership).first())return respond({error:'Unknown membership status'},400);if((b.membership==='Meldatho')!==(old.membership_status==='Meldatho'))return respond({error:'Use the dedicated deceased action'},409);
   if(old.membership_status!==b.expected)return respond({error:'Record changed; reload'},409);
   await db.batch([db.prepare('UPDATE persons SET membership_status=? WHERE person_id=?').bind(b.membership,id),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'membership-edit',JSON.stringify(old),JSON.stringify({membership_status:b.membership}),role)]);
@@ -1539,7 +1538,7 @@ async function v2PersonWrite(request,env,respond,action){
    const after={opted_in:b.optedIn?1:0,consent_at:b.optedIn?new Date().toISOString():null};
    if(before.opted_in!==after.opted_in)await db.batch([db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,after.opted_in,after.consent_at),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'directory-consent',JSON.stringify(before),JSON.stringify(after),role)]);
   }
-  const data=await read();const person=await db.prepare('SELECT life_status FROM persons WHERE person_id=?').bind(id).first();return respond({ok:true,installed:true,...data,directoryEligible:person.life_status==='living',expected:JSON.stringify(data)});
+  const data=await read();const person=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(id).first();return respond({ok:true,installed:true,...data,directoryEligible:person.membership_status!=='Meldatho',expected:JSON.stringify(data)});
  }
  return respond({error:'Unsupported Persons operation'},405);
 }
@@ -1549,13 +1548,12 @@ async function v2GroupRecipients(db,env,category){
 if(!group)throw Error('Unknown recipient group');
 const preferenceKeys={Newsletter:'newsletter','Dvar Torah':'torah','Service Notifications':'service',Events:'event',Membership:'membership','Torah Study':'study',Board:'board','Ladies’ Auxiliary':'auxiliary','Rabbinical Colleagues':'rabbinical'};
 const preferenceKey=preferenceKeys[group.name]||group.group_id;
-const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.group_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group.group_id,preferenceKey).all()).results;
+const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.group_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group.group_id,preferenceKey).all()).results;
 const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
 const legacy=new Set(),addresses=new Map(),missing=new Map();
   for(const r of rows){const email=norm(r.email);let reason,eligible=false;
-   if(r.life_status==='deceased')reason='Deceased';
+   if(r.membership_status==='Meldatho')reason='Deceased';
    else if(r.preference==='unsubscribed')reason='Unsubscribed';
-   else if(r.life_status!=='living')reason='Life status requires review';
    else if(group.name==='Membership'&&r.membership_status==='Current'){reason='Current member';eligible=true}
    else if(group.name==='Dvar Torah'&&(r.membership_status==='Current'||r.associate)){reason='Dvar Torah eligibility';eligible=true}
    else if(group.name!=='Membership'&&r.in_group){reason='Group member';eligible=true}
