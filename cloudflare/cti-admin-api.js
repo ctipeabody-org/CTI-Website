@@ -377,20 +377,20 @@ const saveMeldathoMonthGroups=async(personId,months,transaction=null)=>{
  }
  if(transaction)transaction.push(...statements);else await db.batch(statements);
 };
-const relationshipChoices=new Set(['Remembered By — No Family Relationship','Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
+const relationshipChoices=new Set(['Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
 const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
 const saveMemorialRelationships=async(record,authenticatedPerson=null,statements=null)=>{
  const db=env.CTI_V2_DB;
  const write=async rows=>{if(statements)statements.push(...rows);else await db.batch(rows)};
  const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
- for(const id of record.ids){const v=record.relationships?.[id];if(!v||v.choice==='Remembered By — No Family Relationship'||v.choice==='Friend')continue;
+ for(const id of record.ids){const v=record.relationships?.[id];if(!v)continue;
  const raw=v.choice==='Other'?v.other:v.choice;
  const word=raw.toLowerCase().trim().replace(/[^a-z]/g,'').replace(/inlaw$/,'');
  const types={mother:'parent',father:'parent',mom:'parent',dad:'parent',parent:'parent',grandmother:'grandparent',grandfather:'grandparent',grandma:'grandparent',grandpa:'grandparent',grandparent:'grandparent',son:'child',daughter:'child',child:'child',grandson:'grandchild',granddaughter:'grandchild',grandchild:'grandchild',brother:'sibling',sister:'sibling',sibling:'sibling',husband:'spouse',wife:'spouse',spouse:'spouse'};
- const type=types[word];let reason=!type?'unrecognized relationship':matches.length!==1?'subscriber identity requires review':'';
- if(!reason){const person=matches[0].person_id;let a=['parent','grandparent'].includes(type)?id:person,b=a===id?person:id;const canonical={child:'parent',grandchild:'grandparent'}[type]||type;if(['sibling','spouse'].includes(type)&&a>b)[a,b]=[b,a];
+ const type=v.choice==='Friend'?'friend':v.choice==='Other'?'other':types[word];let reason=!type?'unrecognized relationship':matches.length!==1?'subscriber identity requires review':'';
+ if(!reason){const person=matches[0].person_id;let a=['parent','grandparent'].includes(type)?id:person,b=a===id?person:id;const canonical={child:'parent',grandchild:'grandparent'}[type]||type;if(['sibling','spouse','friend','other'].includes(type)&&a>b)[a,b]=[b,a];
  const existing=(await db.prepare('SELECT * FROM relationships WHERE (person_id_1=? AND person_id_2=?) OR (person_id_1=? AND person_id_2=?)').bind(a,b,b,a).all()).results;
- const submittedLabel=raw.trim();const inLaw=/in[\s-]*law$/i.test(submittedLabel);const reverseLabel=({parent:'Child',child:'Parent',grandparent:'Grandchild',grandchild:'Grandparent',sibling:'Sibling',spouse:'Spouse'})[type]+(inLaw?'-in-law':'');const label=a===person?submittedLabel:reverseLabel,reciprocal=a===person?reverseLabel:submittedLabel;
+ const submittedLabel=raw.trim();const inLaw=/in[\s-]*law$/i.test(submittedLabel);const reverseLabel=({parent:'Child',child:'Parent',grandparent:'Grandchild',grandchild:'Grandparent',sibling:'Sibling',spouse:'Spouse',friend:'Friend',other:'Other'})[type]+(inLaw?'-in-law':'');const label=a===person?submittedLabel:reverseLabel,reciprocal=a===person?reverseLabel:submittedLabel;
  const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
  if(matching){
  const compatibleLabel=(old,next)=>{if(!old)return true;const x=old.toLowerCase(),y=next.toLowerCase();if(x===y)return true;const generic={mother:'parent',father:'parent',son:'child',daughter:'child',grandmother:'grandparent',grandfather:'grandparent',grandson:'grandchild',granddaughter:'grandchild',brother:'sibling',sister:'sibling'};const base=v=>v.replace(/-in-law$/,'');return x.endsWith('-in-law')===y.endsWith('-in-law')&&(base(x)===generic[base(y)]||base(y)===generic[base(x)]);};
@@ -471,7 +471,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  if(!same(savedIds,ids)||!same(savedMonths,expectedMonths)||!same(savedPreferences.serviceMonths,b.serviceMonths||[])||ids.some(id=>savedPreferences.relationships[id]?.choice!==b.relationships[id].choice||savedPreferences.relationships[id]?.other!==b.relationships[id].other))return respond({error:'Saved selections could not be verified'},409);
  const confirmed=(await db.prepare("SELECT person_id_1,person_id_2,relationship_label,reciprocal_label FROM relationships WHERE (person_id_1=? OR person_id_2=?) AND status IN ('confirmed','confirmed_by_user')").bind(session.personId,session.personId).all()).results;
- const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];if(['Friend','Remembered By — No Family Relationship'].includes(v.choice))return false;const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
+ const pendingRelationships=ids.filter(id=>{const v=b.relationships[id];const label=(v.choice==='Other'?v.other:v.choice).trim().toLowerCase();return !confirmed.some(r=>r.person_id_1===session.personId&&r.person_id_2===id&&String(r.relationship_label||'').toLowerCase()===label||r.person_id_2===session.personId&&r.person_id_1===id&&String(r.reciprocal_label||'').toLowerCase()===label)});
  return respond({ok:true,authenticated:true,verified:pendingRelationships.length===0,subscriptionCount:savedIds.length,monthCount:savedMonths.length,pendingRelationships:pendingRelationships.length,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
  }
  return respond({error:'Authenticate with your registered email and congregant passcode first'},401);
