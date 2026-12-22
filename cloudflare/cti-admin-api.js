@@ -363,7 +363,12 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
  const confirmation=token(),key=await subKey(email);
- await subs.put('pending:'+confirmation,JSON.stringify({email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key}),{expirationTtl:86400});
+ const intake={email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key,submittedAt:new Date().toISOString()};
+ if(env.EMAIL_ENABLED!=='true'){
+ await subs.put('unverified-intake:'+confirmation,JSON.stringify({...intake,status:'pending_verification'}));
+ return respond({ok:true,pendingVerification:true,emailDeliveryDisabled:true});
+ }
+ await subs.put('pending:'+confirmation,JSON.stringify(intake),{expirationTtl:86400});
  try{await sendMail(email,'Confirm your CTI Meldatho reminders','Please confirm your Meldatho reminder selections by opening this link within 24 hours:\n\n'+site+'/subscribe-meldados.html?confirm='+encodeURIComponent(confirmation)+'\n\nIf you did not request this, ignore this email.')}catch(e){await subs.delete('pending:'+confirmation);throw e}
  return respond({ok:true});
 }
