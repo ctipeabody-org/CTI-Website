@@ -52,6 +52,22 @@ jobs:
           for key,value in sorted(counts.items()): print(key+':',value)
           import hashlib
           def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          schema=q("SELECT name FROM sqlite_master WHERE type='table'")
+          for table in schema:
+              name=table['name']
+              if not name.replace('_','').isalnum(): continue
+              for col in q('PRAGMA table_info("'+name+'")'):
+                  if 'BLOB' in col['type'].upper() or any(k in col['name'].lower() for k in ('sha256','checksum','image_bytes','photo_bytes')):
+                      print('Binary/checksum schema candidate:',name,col['name'],col['type'])
+          stored_hashes=set()
+          for row in rows:
+              for field in ('public_portrait','memorial_photo'):
+                  value=row[field]
+                  if isinstance(value,str) and value.startswith('assets/') and pathlib.Path(value).is_file():
+                      stored_hashes.add(digest(pathlib.Path(value)))
+          for root in ('assets/biographies','assets/persons/portraits','assets/images/meldados/portraits'):
+              candidates=[p for p in pathlib.Path(root).rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png','.webp')]
+              print(root,'exact matches to DB-referenced image bytes:',sum(digest(p) in stored_hashes for p in candidates),'other images:',sum(digest(p) not in stored_hashes for p in candidates))
           canonical_hashes={digest(p) for p in pathlib.Path('assets/portraits').glob('*.jpg')}
           bio_thumbs=list(pathlib.Path('assets/biographies').rglob('*-THM.jpg'))
           print('Biography thumbnails:',len(bio_thumbs),'exact canonical copies:',sum(digest(p) in canonical_hashes for p in bio_thumbs))
