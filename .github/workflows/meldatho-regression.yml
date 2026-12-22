@@ -52,7 +52,7 @@ jobs:
               assert get(site+page)
               print('Available:',page)
           for endpoint,expected in [('preferences',401),('update-request',401),('manage',410),('confirm',410)]:
-              try: urllib.request.urlopen(urllib.request.Request(base+'/meldathos/'+endpoint,data=b'{}',headers={'Content-Type':'application/json'}),timeout=30)
+              try: urllib.request.urlopen(urllib.request.Request(base+'/meldathos/'+endpoint,data=b'{}',headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0','Origin':'https://ctipeabody-org.github.io'}),timeout=30)
               except urllib.error.HTTPError as e: assert e.code==expected,(endpoint,e.code)
               else: raise AssertionError(endpoint)
           print('Authentication and retired endpoints passed')
