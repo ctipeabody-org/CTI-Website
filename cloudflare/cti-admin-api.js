@@ -364,8 +364,18 @@ const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
  const existing=(await db.prepare('SELECT * FROM relationships WHERE (person_id_1=? AND person_id_2=?) OR (person_id_1=? AND person_id_2=?)').bind(a,b,b,a).all()).results;
  const submittedLabel=raw.trim();const inLaw=/in[\s-]*law$/i.test(submittedLabel);const reverseLabel=({parent:'Child',child:'Parent',grandparent:'Grandchild',grandchild:'Grandparent',sibling:'Sibling',spouse:'Spouse'})[type]+(inLaw?'-in-law':'');const label=a===person?submittedLabel:reverseLabel,reciprocal=a===person?reverseLabel:submittedLabel;
  const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
- if(matching&&matching.relationship_label===label&&matching.reciprocal_label===reciprocal)continue;
- if(existing.length)reason='existing relationship requires review';
+ if(matching){
+ const compatible=(!matching.relationship_label||matching.relationship_label.toLowerCase()===label.toLowerCase())&&(!matching.reciprocal_label||matching.reciprocal_label.toLowerCase()===reciprocal.toLowerCase());
+ if(compatible){
+ if(authenticatedPerson){
+ const updated={...matching,relationship_label:matching.relationship_label||label,reciprocal_label:matching.reciprocal_label||reciprocal,status:matching.status==='proposed'?'confirmed_by_user':matching.status};
+ if(updated.status==='confirmed_by_user'&&await circularAncestry(db,updated)){reason='relationship would create circular ancestry'}else{
+ if(JSON.stringify(updated)!==JSON.stringify(matching))await db.batch([db.prepare('UPDATE relationships SET relationship_label=?,reciprocal_label=?,status=? WHERE relationship_id=? AND status=?').bind(updated.relationship_label,updated.reciprocal_label,updated.status,matching.relationship_id,matching.status),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'relationship-label-confirmation',JSON.stringify(matching),JSON.stringify(updated),'authenticated-congregant')]);continue;
+ }
+ }else if(matching.relationship_label&&matching.reciprocal_label)continue;
+ }
+ }
+ if(existing.length)reason=reason||'existing relationship requires review';
  else if(a===b||await circularAncestry(db,{person_id_1:a,person_id_2:b,relationship_type:canonical}))reason='relationship would create circular ancestry';else{const rid='R-'+crypto.randomUUID();await db.batch([relationshipInsert(db,{relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,status:authenticatedPerson?'confirmed_by_user':'proposed',relationship_label:label,reciprocal_label:reciprocal}),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
