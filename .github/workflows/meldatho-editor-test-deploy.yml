@@ -78,3 +78,5 @@ jobs:
 # Deploy database-driven membership browser.
 
 # Deploy synchronized memorial date editor API.
+
+# Deploy canonical membership eligibility and verified membership edits.
