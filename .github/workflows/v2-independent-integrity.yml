@@ -1,0 +1,54 @@
+name: Verify V2 independently and reverse retirement-only empty tables
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-independent-integrity.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          import os,json,urllib.request,hashlib
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x['database_id'] for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+          def sql(q):
+              req=urllib.request.Request(url,data=json.dumps({'sql':q}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+              assert data['success'] and data['result'][0]['success']
+              return data['result'][0]['results']
+          tables={r['name'] for r in sql("SELECT name FROM sqlite_master WHERE type='table'")}
+          added=['comm_email_attachment_chunks','comm_provider_outcomes','comm_email_campaigns','comm_address_suppression']
+          def snapshot():
+              result={}
+              for t in sorted(tables-set(added)):
+                  if t.startswith('_') or t.startswith('sqlite_'): continue
+                  rows=sql('SELECT COUNT(*) AS n FROM "'+t.replace('"','""')+'"')
+                  result[t]=rows[0]['n']
+              return result
+          before=snapshot()
+          for t in added:
+              if t in tables:
+                  n=sql('SELECT COUNT(*) AS n FROM '+t)[0]['n']
+                  print(t,'rows:',n)
+                  if n: raise RuntimeError('Unexpected records; no tables will be dropped')
+          for t in added:
+              if t in tables: sql('DROP TABLE '+t)
+          assert before==snapshot()
+          print('Existing V2 table counts unchanged:',json.dumps(before,sort_keys=True))
+          print('Integrity:',sql('PRAGMA quick_check'))
+          print('Foreign key violations:',len(sql('PRAGMA foreign_key_check')))
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
