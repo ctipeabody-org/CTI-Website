@@ -43,3 +43,24 @@ jobs:
           test "$code" = 400
           grep -q 'Please enter a valid email address' /tmp/cti-auth
           echo 'Email-only identity validation verified'
+      - name: Verify obsolete editing endpoints are retired
+        run: |
+          for endpoint in manage confirm; do
+            code=$(curl -sS -o /tmp/cti-retired -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "https://cti-admin-api.congregation-tifereth-israel.workers.dev/meldathos/$endpoint")
+            test "$code" = 410
+          done
+      - name: Verify relational schema without exposing personal data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          for sql in ["SELECT count(*) FROM meldatho_subscriptions WHERE relationship_choice IS NOT NULL AND relationship_other IS NOT NULL","SELECT count(*) FROM meldatho_explicit_months","SELECT count(*) FROM meldatho_preference_state","SELECT count(*) FROM meldatho_relationship_reviews","SELECT count(*) FROM contact_methods WHERE method_type='email' AND normalized_value IS NOT NULL","SELECT count(*) FROM person_group_memberships WHERE group_id LIKE 'meldatho-%'"]:
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as response:
+                  result=json.load(response)
+                  assert result['success'] and result['result'][0]['success']
+          print('Relational schema queries passed')
+          PY
