@@ -17,7 +17,7 @@ search.addEventListener('input',draw);
  const identityFields=['email','passcode'].map(n=>form.elements[n]);
 
  const controls=[...form.children].filter(el=>!identityFields.some(f=>f.closest('label')===el)&&el!==auth&&el!==form.elements.name);
- const lock=()=>{authenticatedSession=null;form.elements.passcode.required=true;controls.forEach(el=>el.hidden=true);auth.hidden=false;};
+ const lock=()=>{authenticatedSession=null;form.elements.passcode.required=true;controls.forEach(el=>el.hidden=true);identityFields.forEach(f=>f.closest('label').hidden=false);auth.hidden=false;};
  lock();
  identityFields.forEach(f=>f.addEventListener('input',lock));
  auth.onclick=async()=>{auth.disabled=true;try{
@@ -26,7 +26,7 @@ search.addEventListener('input',draw);
  const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to load selections');
  form.elements.name.value=data.name||'';document.getElementById('editing-person').textContent='Editing as '+data.name;selected=new Set(data.memorialIds||[]);relationships.clear();for(const [id,value] of Object.entries(data.relationships||{}))relationships.set(id,value);
  manualMonths=new Set(data.serviceMonths||[]);draw();syncMonths();authenticatedSession=personSession;
- controls.forEach(el=>el.hidden=false);auth.hidden=true;form.querySelector('[type=submit]').textContent='Save selections';status.textContent='Your saved selections are loaded.';
+ controls.forEach(el=>el.hidden=false);identityFields.forEach(f=>f.closest('label').hidden=true);auth.hidden=true;form.querySelector('[type=submit]').textContent='Save selections';status.textContent='Your saved selections are loaded.';
  }catch(e){lock();status.textContent=e.message}finally{auth.disabled=false;form.elements.passcode.value='';form.elements.passcode.required=!authenticatedSession}};
 }
 form.addEventListener('submit',async e=>{e.preventDefault();for(const id of selected){const v=relationships.get(id);if(v?.choice==='Other'&&!v.other){status.textContent='Specify the description for Other.';return}}const relationshipPayload=Object.fromEntries([...selected].filter(id=>relationships.get(id)?.choice).map(id=>[id,relationships.get(id)]));status.textContent='Saving your selections…';const submit=form.querySelector('[type=submit]');submit.disabled=true;try{const personSession=authenticatedSession;if(!personSession)throw Error('Authenticate first.');form.elements.passcode.value='';const res=await fetch(api+'/meldathos/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:form.elements.name.value.trim(),email:form.elements.email.value.trim(),memorialIds:[...selected],relationships:relationshipPayload,serviceMonths:[...manualMonths],consent:form.elements.consent.checked,personSession})});const data=await res.json();if(!res.ok)throw Error(data.error||'Subscription unavailable');status.textContent=data.authenticated?(data.verified===true?`Saved and verified: ${data.subscriptionCount} Meldatho subscriptions and ${data.monthCount} monthly notification Groups. All submitted family relationships verified.`:data.pendingRelationships?`Subscriptions saved, but ${data.pendingRelationships} family relationship(s) could not be verified. Administrative review is required.`:'Saved, but full database verification is unavailable.') :'Save could not be verified.'}catch(err){status.textContent=err.message}finally{submit.disabled=false}});
