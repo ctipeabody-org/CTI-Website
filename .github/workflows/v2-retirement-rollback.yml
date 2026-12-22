@@ -1,0 +1,40 @@
+name: Undo retirement-only V2 suppression changes
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-retirement-rollback.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          a=s.index("if(url.pathname==='/v2-suppression-migration'")
+          b=s.index("if(url.pathname.startsWith('/database/'))",a)
+          s=s[:a]+s[b:]
+          line=" await env.CTI_V2_DB.prepare(\"INSERT OR IGNORE INTO comm_address_suppression(email,reason) VALUES(?,'unsubscribe')\").bind(email.trim().toLowerCase()).run();"
+          assert s.count(line)==1
+          s=s.replace(line,'')
+          assert 'comm_address_suppression' not in s
+          p.write_text(s)
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --config cloudflare/wrangler.jsonc --command "DROP TABLE IF EXISTS comm_address_suppression"
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Undo retirement-only suppression schema and migration endpoint"
+          git push origin HEAD:main
