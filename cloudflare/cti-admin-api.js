@@ -1034,24 +1034,7 @@ async function processEmailCampaigns(env){
 }
 export default {async scheduled(event,env,ctx){if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')ctx.waitUntil(processEmailCampaigns(env).catch(e=>console.error('Campaign processor failed',e.message)));if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
 if(url.pathname.startsWith('/v2/persons/')){const action=url.pathname.split('/')[3];if(['people','person'].includes(action)&&request.method==='GET')return await v2PersonRead(request,env,respond,action);return await v2PersonWrite(request,env,respond,action);}
-if(url.pathname==='/v2-communications-retirement-audit'&&request.method==='GET'){
-  if(await verify(request,env)!=='rabbi')return respond({error:'Rabbi access required'},403);
-  if(!env.CTI_CONTACTS_DB||!env.CTI_V2_DB)return respond({error:'Both databases required'},503);
-  const tables=['comm_preferences','comm_delivery_history','comm_provider_outcomes','comm_email_campaigns','comm_email_attachment_chunks','email_verification','comm_audit','person_groups','person_group_memberships','person_associates'];
-  const inspect=async(db,table)=>{
-    if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(table).first())return {exists:false};
-    const columns=(await db.prepare('PRAGMA table_info('+table+')').all()).results.map(c=>({name:c.name,type:c.type,required:c.notnull,pk:c.pk}));
-    const count=(await db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n;
-    return {exists:true,columns,count};
-  };
-  const inventory=[];
-  for(const table of tables){
-    const v1=await inspect(env.CTI_CONTACTS_DB,table),v2=await inspect(env.CTI_V2_DB,table);
-    inventory.push({table,v1,v2});
-  }
-  return respond({ok:true,readOnly:true,inventory,deliveryEnabled:false});
-}
-if(url.pathname.startsWith('/database/')){try{return await databaseManagement(request,env,respond)}catch{return respond({error:'Database operation failed; check status before retrying'},400)}}
+
 if(url.pathname==='/v2/person-memorial'){
 const role=await verify(request,env);
 if(!role)return respond({error:'Unauthorized'},401);

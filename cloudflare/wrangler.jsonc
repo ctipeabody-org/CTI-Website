@@ -38,11 +38,6 @@
   },
   "d1_databases": [
     {
-      "binding": "CTI_CONTACTS_DB",
-      "database_name": "cti-private-contacts",
-      "database_id": "9e48f330-f3f3-4ca6-8975-51f8468cc050"
-    },
-    {
       "binding": "CTI_V2_DB",
       "database_name": "cti-v2",
       "database_id": "988109b4-e6db-4521-856d-5e173669f235"
