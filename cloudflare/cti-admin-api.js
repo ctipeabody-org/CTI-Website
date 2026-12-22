@@ -433,8 +433,12 @@ if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
  if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
  const id=crypto.randomUUID();
  if(photo)await env.CTI_PRIVATE_SETTINGS.put('memorial-update-photo:'+id,photo);
- await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()}));
- return respond({ok:true,requestId:id});
+ const pending=JSON.stringify({id,personId:before.id,submittedBy:session.personId,before,values:{hebrewName:v.hebrewName,day:v.day,month:v.month,year:v.year,biography:v.biography},hasPhoto:!!photo,status:'pending',submittedAt:new Date().toISOString()});
+ await env.CTI_PRIVATE_SETTINGS.put('memorial-update-request:'+id,pending);
+ const persisted=await env.CTI_PRIVATE_SETTINGS.get('memorial-update-request:'+id);
+ const persistedPhoto=photo?await env.CTI_PRIVATE_SETTINGS.get('memorial-update-photo:'+id):null;
+ if(persisted!==pending||(photo&&persistedPhoto!==photo))return respond({error:'The update request could not be verified. Your entries have been retained; contact the synagogue before resubmitting.',requestId:id,verified:false},409);
+ return respond({ok:true,verified:true,requestId:id});
 }
 const readRelationalPreferences=async(personId)=>{
  const db=env.CTI_V2_DB;
