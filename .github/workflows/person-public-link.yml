@@ -1,0 +1,74 @@
+name: Implement optional public Person link
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/person-public-link.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,os,urllib.request
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x['database_id'] for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CLOUDFLARE_ACCOUNT_ID']+'/d1/database/'+db+'/query'
+          def query(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CLOUDFLARE_API_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: d=json.load(r)
+              assert d['success'] and d['result'][0]['success']
+              return d['result'][0]['results']
+          assert Path('html/rabbi/rabbi-bio.html').exists()
+          rows=query("SELECT person_id FROM persons WHERE lower(given_name)='phillip' AND lower(family_name)='blue' AND life_status='living'")
+          assert len(rows)==1,'Rabbi identity must be unique'
+          pid=rows[0]['person_id']
+          cols={x['name'] for x in query('PRAGMA table_info(persons)')}
+          for col in ['public_link_url','public_link_label']:
+              if col not in cols: query('ALTER TABLE persons ADD COLUMN '+col+' TEXT')
+          query('UPDATE persons SET public_link_url=?,public_link_label=? WHERE person_id=?',['html/rabbi/rabbi-bio.html','Rabbi’s Corner',pid])
+          assert query('SELECT public_link_url,public_link_label FROM persons WHERE person_id=?',[pid])==[{'public_link_url':'html/rabbi/rabbi-bio.html','public_link_label':'Rabbi’s Corner'}]
+          assert query('PRAGMA quick_check')==[{'quick_check':'ok'}]
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          old="'biography','memorial_active'];"
+          assert s.count(old)==1
+          s=s.replace(old,"'biography','memorial_active','public_link_url','public_link_label'];")
+          anchor="const result=await db.prepare('UPDATE persons SET '+fields.map"
+          assert s.count(anchor)==1
+          s=s.replace(anchor,"if(typeof v.public_link_url!=='string'||typeof v.public_link_label!=='string'||v.public_link_url.length>2048||v.public_link_label.length>120||Boolean(v.public_link_url)!==Boolean(v.public_link_label)||v.public_link_url&&!/^(https?:\\/\\/[^\\s]+|[a-zA-Z0-9_-]+(?:\\/[a-zA-Z0-9_.-]+)*\\.html?)$/.test(v.public_link_url))return respond({error:'Invalid public biography link'},400);\n"+anchor)
+          s=s.replace("p.public_portrait AS photo,g.name AS category","p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category")
+          p.write_text(s)
+          p=Path('admin/person-memorial.js')
+          s=p.read_text().replace("const save=document.createElement('button');","field('public_link_url','Public biography link URL','text');field('public_link_label','Public biography link label','text');\nconst save=document.createElement('button');")
+          p.write_text(s)
+          p=Path('assets/leader-reader.js')
+          s=p.read_text()
+          anchor="document.getElementById('bio').append(e)}}catch"
+          assert s.count(anchor)==1
+          s=s.replace(anchor,"document.getElementById('bio').append(e)}if(p.linkUrl&&p.linkLabel){const u=new URL(p.linkUrl,location.href);if(['http:','https:'].includes(u.protocol)){const a=document.createElement('a');a.href=u.href;a.textContent=p.linkLabel;const line=document.createElement('p');line.append(a);document.getElementById('bio').append(line)}}}catch")
+          p.write_text(s)
+          for name in ['person.html','leader-profile.html']:
+              p=Path(name)
+              import re
+              p.write_text(re.sub(r'leader-reader.js\?v=[^"]+','leader-reader.js?v=20261222-public-link',p.read_text()))
+          print('Person link schema and seed verified; source updated')
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
+          node --check assets/leader-reader.js
+          node --check admin/person-memorial.js
+          git add cloudflare/cti-admin-api.js admin/person-memorial.js assets/leader-reader.js person.html leader-profile.html
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Implement one optional public Person link and seed Rabbi’s Corner"
+          git push origin HEAD:main
