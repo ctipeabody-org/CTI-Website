@@ -1,0 +1,87 @@
+name: Consolidate Person portraits
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/person-asset-consolidation.yml'
+permissions:
+  contents: write
+concurrency: person-portrait-consolidation
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python -m pip install Pillow
+      - name: Recover missing portraits and reconcile references
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,re,hashlib,subprocess
+          from PIL import Image,ImageOps
+          root=pathlib.Path('assets/portraits')
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(base,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0]
+          def git(*args): subprocess.run(['git',*args],check=True,stdout=subprocess.DEVNULL)
+          def commit(message):
+              git('add','assets/portraits')
+              if subprocess.run(['git','diff','--cached','--quiet']).returncode:
+                  git('commit','-m',message);git('push','origin','HEAD:main')
+          git('config','user.name','CTI asset maintenance')
+          git('config','user.email','actions@users.noreply.github.com')
+          rows=q('SELECT person_id,public_portrait,memorial_photo FROM persons')['results']
+          updates=[]
+          for row in rows:
+              pid=row['person_id']
+              if not re.fullmatch(r'P[0-9]+',pid): continue
+              dst=root/(pid+'.jpg')
+              src=row['public_portrait'] or row['memorial_photo']
+              if not src and not dst.exists(): continue
+              if not dst.exists():
+                  if not src or not src.startswith('assets/') or '..' in pathlib.Path(src).parts or not pathlib.Path(src).is_file(): raise RuntimeError('Missing source; no deletion performed')
+                  with Image.open(src) as im:
+                      ImageOps.fit(ImageOps.exif_transpose(im).convert('RGB'),(600,800)).save(dst,quality=92)
+              with Image.open(dst) as im:
+                  if im.size!=(600,800): raise RuntimeError('Canonical dimensions invalid; no deletion performed')
+              if row['public_portrait']!=dst.as_posix() or row['memorial_photo']:
+                  updates.append((dst.as_posix(),pid,row['public_portrait'],row['memorial_photo']))
+          commit('Recover missing canonical Person portraits')
+          for dst,pid,old,mem in updates:
+              result=q('UPDATE persons SET public_portrait=? WHERE person_id=? AND public_portrait IS ? AND memorial_photo IS ?',[dst,pid,old,mem])
+              if result.get('meta',{}).get('changes')!=1: raise RuntimeError('Concurrent Person change; no deletion performed')
+          verified=q('SELECT person_id,public_portrait,memorial_photo FROM persons')['results']
+          for row in verified:
+              if row['public_portrait'] and not pathlib.Path(row['public_portrait']).is_file(): raise RuntimeError('Missing portrait after update')
+          print('Canonical references updated:',len(updates))
+          # Preserve memorial references until every consumer has migrated.
+          refs={r[k] for r in verified for k in ('public_portrait','memorial_photo') if r[k]}
+          def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          hashes={digest(p) for p in root.glob('*.jpg')}
+          unknown=root/'unknown'
+          removed=0; moved=0
+          for p in pathlib.Path('assets/persons/portraits').glob('*.jpg'):
+              if p.as_posix() in refs: continue
+              # Check tracked source references before removal.
+              scan=subprocess.run(['git','grep','-I','-l','-F',p.as_posix(),'--',':!assets'],capture_output=True,text=True)
+              if scan.returncode==0: continue
+              if scan.returncode!=1: raise RuntimeError('Reference scan failed')
+              h=digest(p)
+              if h not in hashes:
+                  unknown.mkdir(exist_ok=True)
+                  target=unknown/(h+'.jpg')
+                  if not target.exists(): target.write_bytes(p.read_bytes()); moved+=1
+                  hashes.add(h)
+              p.unlink();removed+=1
+          git('add','-A','assets/persons/portraits','assets/portraits')
+          if subprocess.run(['git','diff','--cached','--quiet']).returncode:
+              git('commit','-m','Consolidate unreferenced Person portrait copies');git('push','origin','HEAD:main')
+          print('Old portrait copies removed:',removed,'unique images preserved in unknown:',moved)
+          PY
