@@ -43,7 +43,7 @@ function memorialPresentation(r,standalone=false){
  
 
  for(const paragraph of String(r.biography||'').split(/\n\s*\n/).filter(Boolean))bio.append(txt('p',paragraph));
- if(r.linkUrl||r.obituaryUrl){try{const u=new URL(r.linkUrl||r.obituaryUrl);if(['http:','https:'].includes(u.protocol)){const a=document.createElement('a');a.href=u.href;a.textContent=r.linkLabel||'Read Obituary';a.rel='noopener noreferrer';bio.append(a)}}catch{}}
+ if(r.linkUrl){try{const u=new URL(r.linkUrl);if(['http:','https:'].includes(u.protocol)){const a=document.createElement('a');a.href=u.href;a.textContent=r.linkLabel||'Read Obituary';a.rel='noopener noreferrer';const line=txt('p','','person-public-link');line.append(a);bio.append(line)}}catch{}}
  const right=txt('div','', 'detail-service-box'),dates=observance(r);
  right.append(txt('h3','Upcoming Meldatho'));
  if(dates){right.append(txt('p',englishDate(dates.anniversary),'observance-date'),txt('h4','Memorial Candle'),txt('p','Please light a memorial candle on the evening of '+englishDate(dates.evening)+'.'),txt('h4','Congregational Kaddish'));
