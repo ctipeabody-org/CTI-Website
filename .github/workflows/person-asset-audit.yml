@@ -1,0 +1,40 @@
+name: CTI Person asset reference audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/person-asset-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read-only reference inventory
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,pathlib,collections
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(base,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          cols=[x['name'] for x in q('PRAGMA table_info(persons)') if any(k in x['name'].lower() for k in ('photo','portrait','asset','image'))]
+          print('Person asset columns:', ', '.join(cols))
+          refs=set()
+          for col in cols:
+              if not col.replace('_','').isalnum(): raise RuntimeError('Unexpected column')
+              rows=q('SELECT DISTINCT "'+col+'" AS value FROM persons WHERE "'+col+'" IS NOT NULL')
+              paths={r['value'].strip() for r in rows if isinstance(r['value'],str) and r['value'].strip()}
+              refs.update(paths)
+              print(col, 'distinct nonempty:',len(paths),'local missing:',sum(p.startswith('assets/') and not pathlib.Path(p).is_file() for p in paths))
+          for root in ('assets/biographies','assets/persons/portraits','assets/portraits','assets/images/meldados/portraits'):
+              files={p.as_posix() for p in pathlib.Path(root).rglob('*') if p.is_file()}
+              print(root,'files:',len(files),'direct Person references:',len(files & refs),'not directly referenced:',len(files-refs))
+          print('Read-only audit; no names, contact details, asset paths from database or record contents logged.')
+          PY
