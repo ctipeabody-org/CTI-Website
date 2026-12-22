@@ -75,45 +75,37 @@ function reminderMatch(person,anniversary){
  // Do not silently reinterpret explicitly recorded Adar I or Adar II dates.
  return month===anniversary.month;
 }
+async function relationalMeldathoSubscribers(env){
+ const db=env.CTI_V2_DB;
+ const rows=(await db.prepare("SELECT p.person_id AS id,p.display_name AS name,(SELECT min(lower(c.normalized_value)) FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email') AS email,s.verified_at AS confirmedAt FROM meldatho_preference_state s JOIN persons p ON p.person_id=s.person_id WHERE p.life_status='living' AND p.membership_status='Current'").all()).results;
+ const links=(await db.prepare("SELECT subscriber_person_id AS id,memorial_person_id AS memorial FROM meldatho_subscriptions").all()).results;
+ const groups=(await db.prepare("SELECT person_id AS id,group_id FROM person_group_memberships WHERE group_id LIKE 'meldatho-%' AND (start_date IS NULL OR start_date<=date('now')) AND (end_date IS NULL OR end_date>=date('now'))").all()).results;
+ const months=['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul'];
+ return rows.map(r=>({...r,memorialIds:links.filter(l=>l.id===r.id).map(l=>l.memorial),serviceMonths:months.filter(m=>groups.some(g=>g.id===r.id&&g.group_id==='meldatho-'+m.toLowerCase()))})).filter(r=>r.memorialIds.length||r.serviceMonths.length);
+}
+async function relationalMemorials(env){
+ return (await env.CTI_V2_DB.prepare("SELECT person_id AS id,display_name AS englishName,hebrew_death_day AS hebrewDay,hebrew_death_month AS hebrewMonth FROM persons WHERE life_status='deceased' AND memorial_active=1").all()).results.map(r=>({...r,hebrewDay:Number(r.hebrewDay)}));
+}
 async function sendMeldathoReminders(env,now=new Date()){
+ if(env.EMAIL_ENABLED!=='true')return {sent:0,disabled:true};
  const kv=env.CTI_MELDATHO_SUBSCRIPTIONS;
- if(!kv||!env.RESEND_API_KEY||!env.CTI_MELDATHO_EMAIL_FROM||!env.GITHUB_REPOSITORY||!env.GITHUB_TOKEN)throw Error('Meldatho reminders are not fully configured');
  const target=new Date(now.getTime()+8*86400000),hebrew=hebrewDateFor(target);
  const dateKey=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(target);
- const repo=env.GITHUB_REPOSITORY;
- const fileResponse=await fetch('https://api.github.com/repos/'+repo+'/contents/content/meldados.json',{headers:{authorization:'Bearer '+env.GITHUB_TOKEN,accept:'application/vnd.github+json','user-agent':'CTI-Reminder-Worker'}});
- if(!fileResponse.ok)throw Error('Unable to read memorial database: '+fileResponse.status);
- const file=await fileResponse.json();
- const binary=atob(file.content.replace(/\s/g,''));
- const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
- const people=JSON.parse(new TextDecoder().decode(bytes)).people||[];
- const matches=new Map(people.filter(p=>p.approved===true&&p.reviewStatus==='approved'&&reminderMatch(p,hebrew)).map(p=>[p.id,p]));
- if(!matches.size)return {dateKey,matched:0,sent:0};
- let cursor, sent=0;
- do{
-  const page=await kv.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
-  for(const entry of page.keys){
-   const subscriber=await kv.get(entry.name,'json');
-   if(!subscriber?.confirmedAt||!subscriber.email||!Array.isArray(subscriber.ids))continue;
-   const selected=[...new Set(subscriber.ids)].filter(id=>matches.has(id));
-   if(!selected.length)continue;
-   const receipt='reminder-sent:'+dateKey+':'+entry.name;
-   if(await kv.get(receipt))continue;
-   const names=selected.map(id=>matches.get(id).englishName).filter(Boolean);
-   if(!names.length)continue;
-   const subject='CTI Meldatho reminder — '+names.join(', ').slice(0,140);
-   const manage=subscriber.manageToken?'\n\nManage or unsubscribe: '+siteOrigin(env)+'/subscribe-meldados.html?manage='+encodeURIComponent(subscriber.manageToken):'';
-   const message='Shalom '+subscriber.name+',\n\nThis is your candle-lighting reminder for the Hebrew memorial anniversary on '+hebrew.day+' '+hebrew.month+' '+hebrew.year+':\n\n'+names.map(n=>'• '+n).join('\n')+'\n\nLight a memorial candle at sundown on the evening before this Hebrew anniversary.\n\nMay their memory be for a blessing.\n\nCongregation Tifereth Israel, Peabody'+manage;
-   const result=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[subscriber.email],subject,text:message,idempotency_key:'meldatho-'+dateKey+'-'+entry.name.slice(-32)})});
-   if(!result.ok){console.error('Meldatho reminder send failed',result.status,await result.text());continue}
-   await kv.put(receipt,JSON.stringify({sentAt:new Date().toISOString(),memorialIds:selected}),{expirationTtl:400*86400});
-   sent++;
-  }
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
+ const matches=new Map((await relationalMemorials(env)).filter(p=>reminderMatch(p,hebrew)).map(p=>[p.id,p]));
+ let sent=0;
+ for(const subscriber of await relationalMeldathoSubscribers(env)){
+ const selected=subscriber.memorialIds.filter(id=>matches.has(id));
+ if(!selected.length||!subscriber.email)continue;
+ const receipt='reminder-sent:'+dateKey+':'+subscriber.id;
+ if(await kv.get(receipt))continue;
+ const names=selected.map(id=>matches.get(id).englishName);
+ const message='Shalom '+subscriber.name+',\n\nThis is your candle-lighting reminder for '+hebrew.day+' '+hebrew.month+' '+hebrew.year+':\n\n'+names.join('\n')+'\n\nManage your preferences: '+siteOrigin(env)+'/subscribe-meldados.html';
+ const result=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'meldatho-'+dateKey+'-'+subscriber.id},body:JSON.stringify({from:env.CTI_MELDATHO_EMAIL_FROM,to:[subscriber.email],subject:'CTI Meldatho reminder',text:message})});
+ if(!result.ok)continue;
+ await kv.put(receipt,JSON.stringify({sentAt:new Date().toISOString(),memorialIds:selected}),{expirationTtl:400*86400});sent++;
+ }
  return {dateKey,matched:matches.size,sent};
 }
-
 
 /* Reader scheduler: private KV-backed queue; never store unpublished Markdown on public GitHub. */
 const torahQueue=env=>{if(!env.CTI_TORAH_QUEUE)throw Object.assign(Error('Private CTI_TORAH_QUEUE KV binding is not configured'),{status:503});return env.CTI_TORAH_QUEUE};
@@ -484,39 +476,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  }
  return respond({error:'Authenticate with your registered email and congregant passcode first'},401);
 }
-if(url.pathname==='/meldathos/confirm'&&request.method==='POST'){
- if(!subs)return respond({error:'Subscriptions are not configured'},503);
- const b=await request.json(),confirmation=String(b.token||'');
- if(!/^[a-f0-9-]{72}$/.test(confirmation))return respond({error:'Invalid confirmation link'},400);
- const pending=await subs.get('pending:'+confirmation,'json');
- if(!pending)return respond({error:'Confirmation expired or already used'},410);
- const previous=await subs.get(pending.key,'json');
- const manage=previous?.manageToken||token();
- // Email confirmation alone does not authorize canonical relationship changes.
- await subs.put(pending.key,JSON.stringify({email:pending.email,name:pending.name,ids:pending.ids,relationships:pending.relationships||{},serviceMonths:pending.serviceMonths||[],manageToken:manage,confirmedAt:new Date().toISOString()}));
- await subs.put('manage:'+manage,pending.key);
- await subs.delete('pending:'+confirmation);
- await sendMail(pending.email,'Your CTI Meldatho reminders are confirmed','Your reminders are active. You will receive a candle-lighting reminder eight days before each selected Hebrew memorial anniversary.\n\nManage or unsubscribe here:\n'+site+'/subscribe-meldados.html?manage='+encodeURIComponent(manage));
- return respond({ok:true});
-}
-if(url.pathname==='/meldathos/manage'&&['GET','POST'].includes(request.method)){
- if(!subs)return respond({error:'Subscriptions are not configured'},503);
- const b=request.method==='POST'?await request.json():null,manage=String(b?.token||url.searchParams.get('token')||'');
- if(!/^[a-f0-9-]{72}$/.test(manage))return respond({error:'Invalid management link'},400);
- const key=await subs.get('manage:'+manage);
- if(!key)return respond({error:'Management link not found'},404);
- const record=await subs.get(key,'json');
- if(!record||record.manageToken!==manage)return respond({error:'Subscription unavailable'},404);
- if(request.method==='GET')return respond({name:record.name,email:record.email,memorialIds:record.ids,relationships:record.relationships||{},serviceMonths:record.personId?await readMeldathoMonthGroups(record.personId):record.serviceMonths||[]});
- if(b.unsubscribe===true){if(record.personId)await saveMeldathoMonthGroups(record.personId,[]);await subs.delete(key);await subs.delete('manage:'+manage);return respond({ok:true,unsubscribed:true})}
- if(!Array.isArray(b.memorialIds)||b.memorialIds.length>500||!validMonths(b.serviceMonths||[])||(!b.memorialIds.length&&!(b.serviceMonths||[]).length))return respond({error:'Choose at least one memorial or unsubscribe'},400);
- const ids=[...new Set(b.memorialIds)];
- const {results:people}=await env.CTI_V2_DB.prepare("SELECT person_id AS id FROM persons WHERE life_status='deceased' AND memorial_active=1").all();
- const valid=new Set(people.map(p=>p.id));
- if(ids.length!==b.memorialIds.length||ids.some(id=>typeof id!=='string'||!valid.has(id)))return respond({error:'Invalid memorial selection'},400);
- if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
- record.ids=ids;record.relationships=b.relationships;record.serviceMonths=b.serviceMonths||[];if(record.personId)await saveMeldathoMonthGroups(record.personId,record.serviceMonths);await subs.put(key,JSON.stringify(record));return respond({ok:true});
-}
+if(['/meldathos/confirm','/meldathos/manage'].includes(url.pathname))return respond({error:'Please authenticate on the Meldatho Notifications page with your registered email and congregant passcode'},410);
 
 // Public double-opt-in subscriptions; never add an address until its email link is confirmed.
 if((url.pathname==='/subscriptions/request'||url.pathname==='/subscriptions/confirm')&&request.method==='POST'){
@@ -553,13 +513,7 @@ if((url.pathname==='/subscriptions/request'||url.pathname==='/subscriptions/conf
 const role=await verify(request,env);
 if(url.pathname==='/meldathos/subscribers'&&request.method==='GET'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- if(!env.CTI_MELDATHO_SUBSCRIPTIONS)return respond({error:'Private subscription storage is not configured'},503);
- const entries=[];let cursor;
- do{
-  const page=await env.CTI_MELDATHO_SUBSCRIPTIONS.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
-  for(const item of page.keys){const record=await env.CTI_MELDATHO_SUBSCRIPTIONS.get(item.name,'json');if(record&&record.confirmedAt)entries.push({name:record.name,email:record.email,memorialIds:record.ids||[],serviceMonths:record.serviceMonths||[],confirmedAt:record.confirmedAt})}
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
+ const entries=await relationalMeldathoSubscribers(env);
  const month=url.searchParams.get('month'),memorial=url.searchParams.get('memorial');
  if(month&&!serviceMonths.has(month))return respond({error:'Invalid Hebrew month'},400);
  const filtered=entries.filter(r=>(!month||r.serviceMonths.includes(month))&&(!memorial||r.memorialIds.includes(memorial)));
@@ -569,20 +523,13 @@ if(url.pathname==='/meldathos/subscribers'&&request.method==='GET'){
 if(url.pathname==='/meldathos/reminder-dashboard'&&request.method==='GET'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  if(!subs)return respond({error:'Subscription storage unavailable'},503);
- const file=await gh(env,'content/meldados.json');
- const people=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,'')))).people||[];
- const approved=people.filter(p=>p.approved===true&&p.reviewStatus==='approved');
+ const approved=await relationalMemorials(env);
  const counts=new Map(),subscribers=[],history=[];
+ for(const s of await relationalMeldathoSubscribers(env)){
+ subscribers.push({...s,memorialCount:s.memorialIds.length});
+ for(const id of s.memorialIds)counts.set(id,(counts.get(id)||0)+1);
+ }
  let cursor;
- do{
-  const page=await subs.list({prefix:'subscriber:',limit:1000,...(cursor?{cursor}:{})});
-  for(const item of page.keys){
-   const s=await subs.get(item.name,'json');if(!s?.confirmedAt)continue;
-   subscribers.push({name:s.name,email:s.email,memorialCount:(s.ids||[]).length,serviceMonths:s.serviceMonths||[],confirmedAt:s.confirmedAt});
-   for(const id of new Set(s.ids||[]))counts.set(id,(counts.get(id)||0)+1);
-  }
-  cursor=page.list_complete?null:page.cursor;
- }while(cursor);
  const memorials=approved.filter(p=>counts.has(p.id)).map(p=>({id:p.id,name:p.englishName,hebrewDay:p.hebrewDay,hebrewMonth:p.hebrewMonth,subscriberCount:counts.get(p.id)})).sort((a,b)=>b.subscriberCount-a.subscriberCount||a.name.localeCompare(b.name));
  const upcoming=[];
  for(let offset=0;offset<=35;offset++){
