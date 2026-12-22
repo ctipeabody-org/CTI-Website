@@ -20,6 +20,36 @@ async function recordMemorialChange(db,{personId,actorId,role,before,after,sourc
  if(!saved||keys.some(k=>saved[k]!==after[k])||history?.before_json!==old||history?.after_json!==next||history?.changed_by_person_id!==actorId)throw Error('Change committed but readback could not be verified; inspect history before retrying');
  return {changeId:id,verified:true};
 }
+async function archivePortrait(env,personId,actorId,bytes){
+ const db=env.CTI_V2_DB;
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+ const row=await db.prepare('SELECT coalesce(max(version_number),0)+1 AS n FROM portrait_versions WHERE person_id=?').bind(personId).first();
+ const filename=personId+'-v'+String(row.n).padStart(3,'0')+'.jpg';
+ await db.prepare('INSERT INTO portrait_versions(person_id,version_number,filename,jpeg_bytes,sha256,archived_by_person_id) VALUES(?,?,?,?,?,?)').bind(personId,row.n,filename,Array.from(bytes),hash,actorId).run();
+ const saved=await db.prepare('SELECT jpeg_bytes,sha256 FROM portrait_versions WHERE filename=?').bind(filename).first();
+ const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(saved.jpeg_bytes))),x=>x.toString(16).padStart(2,'0')).join('');
+ if(actual!==hash||saved.sha256!==hash)throw Error('Portrait archive verification failed');
+ return {filename,hash};
+}
+async function replaceMemorialPortrait(env,personId,actorId,role,bytes,undoOf=null){
+ if(!/^P[0-9]+$/.test(personId))throw Error('Invalid Person ID');
+ const db=env.CTI_V2_DB,path='assets/portraits/'+personId+'.jpg';
+ const person=await db.prepare("SELECT public_portrait FROM persons WHERE person_id=? AND membership_status='Meldatho'").bind(personId).first();
+ if(!person)throw Error('Person not found');
+ let current=null;try{current=await gh(env,path)}catch(e){if(e.status!==404)throw e}
+ const prior=current?await archivePortrait(env,personId,actorId,un64(current.content.replace(/\s/g,''))):null;
+ const replacement=bytes?await archivePortrait(env,personId,actorId,bytes):null;
+ if(bytes){await gh(env,path,'PUT',{message:'Update canonical portrait',content:githubBase64(bytes),...(current?{sha:current.sha}:{}),branch:'main'});const saved=await gh(env,path);if(saved.content.replace(/\s/g,'')!==githubBase64(bytes))throw Error('Published portrait verification failed')}
+ else if(current){await gh(env,path,'DELETE',{message:'Restore absent portrait',sha:current.sha,branch:'main'});}
+ const id=crypto.randomUUID(),after=bytes?path:null;
+ await db.batch([
+ db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,operation,changed_by_person_id,changed_by_role,source,before_json,after_json,undo_of_change_id,summary) VALUES(?,'Person',?,?,?,?,?,?,?,?,?)").bind(id,personId,undoOf?'undo':'update',actorId,role,'Portrait',JSON.stringify({public_portrait:person.public_portrait}),JSON.stringify({public_portrait:after}),undoOf,'Portrait '+(undoOf?'restored':'updated')),
+ db.prepare('INSERT INTO change_asset_history(asset_change_id,change_id,asset_slot,canonical_path,previous_version_path,replacement_version_path,previous_sha256,replacement_sha256) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),id,'portrait',path,prior?.filename||null,replacement?.filename||null,prior?.hash||null,replacement?.hash||null),
+ db.prepare('UPDATE persons SET public_portrait=? WHERE person_id=?').bind(after,personId)]);
+ const saved=await db.prepare('SELECT public_portrait FROM persons WHERE person_id=?').bind(personId).first();
+ if(saved?.public_portrait!==after)throw Error('Portrait reference verification failed');
+ return {changeId:id,verified:true};
+}
 async function circularAncestry(db,after){
  if(!['parent','grandparent'].includes(after.relationship_type))return false;
  const edges=(await db.prepare("SELECT person_id_1,person_id_2,relationship_type FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user') AND relationship_id<>?").bind(after.relationship_id||'').all()).results;
@@ -405,7 +435,8 @@ if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
  if(!original||original.entity_type!=='Person'||!['update','undo'].includes(original.operation))return respond({error:'This change cannot be restored'},400);
  if(await db.prepare('SELECT change_id FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())return respond({error:'This change has already been undone'},409);
- if(await db.prepare('SELECT asset_change_id FROM change_asset_history WHERE change_id=?').bind(original.change_id).first())return respond({error:'Asset restoration is not available for this entry'},409);
+ const asset=await db.prepare('SELECT * FROM change_asset_history WHERE change_id=?').bind(original.change_id).first();
+ if(asset){try{const latest=await db.prepare("SELECT h.change_id FROM change_history h JOIN change_asset_history a ON a.change_id=h.change_id WHERE h.entity_id=? AND a.asset_slot='portrait' ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 1").bind(original.entity_id).first();if(latest?.change_id!==original.change_id)return respond({error:'A newer portrait change exists'},409);const prior=asset.previous_version_path?await db.prepare('SELECT jpeg_bytes FROM portrait_versions WHERE filename=?').bind(asset.previous_version_path).first():null;if(asset.previous_version_path&&!prior)throw Error('Archived portrait missing');return respond({ok:true,...await replaceMemorialPortrait(env,original.entity_id,actor.personId,role,prior?new Uint8Array(prior.jpeg_bytes):null,original.change_id)})}catch(e){return respond({error:e.message},409)}}
  try{return respond({ok:true,...await recordMemorialChange(db,{personId:original.entity_id,actorId:actor.personId,role,source:'Changes',before:JSON.parse(original.after_json),after:JSON.parse(original.before_json),undoOf:original.change_id})})}catch(e){return respond({error:e.message},409)}
 }
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
@@ -484,16 +515,17 @@ return {fromEnglish,fromHebrew,parse};
  const photo=b.photo||null;
  if(photo&&(typeof photo!=='string'||photo.length>9000000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)))return respond({error:'Invalid photo or photo too large'},400);
  // Photo replacement is deliberately blocked until reversible asset storage is available.
- if(photo)return respond({error:'Portrait replacement is temporarily unavailable while portrait history is being installed. No changes were saved.'},503);
+ if(photo&&(!photo.startsWith('data:image/jpeg;base64,')||photo.length>1200000))return respond({error:'Select a normalized JPEG portrait smaller than 900 KB'},400);
  const prior={hebrew_given_name:before.hebrewName,hebrew_death_day:before.day,hebrew_death_month:before.month,hebrew_death_year:before.year,death_date:before.dateOfDeath,public_biography:before.biography};
  const desired={hebrew_given_name:v.hebrewName,hebrew_death_day:v.day,hebrew_death_month:v.month,hebrew_death_year:v.year,death_date:v.dateOfDeath,public_biography:v.biography};
  const dates=['hebrew_death_day','hebrew_death_month','hebrew_death_year','death_date'];
  const keys=Object.keys(desired).filter(k=>desired[k]!==prior[k]&&!(desired[k]===''&&prior[k]===null));
  if(keys.some(k=>dates.includes(k)))for(const k of dates)if(!keys.includes(k))keys.push(k);
- if(!keys.length)return respond({ok:true,verified:true,unchanged:true});
+ if(!keys.length&&!photo)return respond({ok:true,verified:true,unchanged:true});
  try{
- const result=await recordMemorialChange(db,{personId:before.id,actorId:session.personId,role:'congregant',source:'Meldatho Update',before:Object.fromEntries(keys.map(k=>[k,prior[k]])),after:Object.fromEntries(keys.map(k=>[k,desired[k]]))});
- return respond({ok:true,...result,requestId:result.changeId});
+ const result=keys.length?await recordMemorialChange(db,{personId:before.id,actorId:session.personId,role:'congregant',source:'Meldatho Update',before:Object.fromEntries(keys.map(k=>[k,prior[k]])),after:Object.fromEntries(keys.map(k=>[k,desired[k]]))}):null;
+ const portrait=photo?await replaceMemorialPortrait(env,before.id,session.personId,'congregant',un64(photo.split(',')[1])):null;
+ return respond({ok:true,verified:true,changeId:result?.changeId||portrait?.changeId});
  }catch(e){return respond({error:e.message,verified:false},409);}
 
 }
