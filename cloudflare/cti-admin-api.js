@@ -256,13 +256,13 @@ async function databaseManagement(request,env,respond){
   const person=await read();return respond({ok:true,person,expected:JSON.stringify(person)});
  }
  if(action==='communications-recipients'&&request.method==='GET'){
-  if(!(await db.prepare('PRAGMA table_info(persons)').all()).results.some(c=>c.name==='life_status'))return respond({error:'Install core person model first'},409);
-  if(!(await state())?.complete)return respond({error:'Import not finalized'},409);
+  const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
   const category=new URL(request.url).searchParams.get('category');
-  if(!['newsletter','torah','service','event'].includes(category))return respond({error:'Unsupported preview category'},400);
+  const names={newsletter:'Newsletter',torah:'Dvar Torah',service:'Service Notifications',event:'Events'};
+  const group=await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? OR name=?').bind(category||'',names[category]||'').first();if(!group)return respond({error:'Unknown Group'},400);
   if(!env.CTI_MAILING_LISTS)return respond({error:'Mailing list storage unavailable'},503);
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_preferences'").first())return respond({error:'Install communications schema first'},409);
-  const {result,missing,linked,legacy}=await communicationRecipients(db,env,category);
+  const {result,missing,linked,legacy}=await v2GroupRecipients(db,env,group.group_id);
   return respond({ok:true,previewOnly:true,category,rows:result,missingEmail:[...missing.values()].filter(p=>!linked.has(p.personId)),counts:{legacy:legacy.size,eligible:result.filter(r=>r.eligible).length,additions:result.filter(r=>r.eligible&&!r.legacy).length,legacyReview:result.filter(r=>r.legacy&&!r.eligible).length},deliveryEnabled:false});
  }
  if(action==='integrity-diagnostics'&&request.method==='GET'){
@@ -1574,13 +1574,15 @@ if(url.pathname==='/meldados/delete'&&request.method==='POST'){
 if(url.pathname==='/meldados/portrait'&&request.method==='POST'){const b=await request.json();if(typeof b.recordId!=='string'||!b.recordId.match(/^[a-zA-Z0-9_-]{1,150}$/)||typeof b.image!=='string'||b.image.length>1400000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image))return respond({error:'Invalid portrait'},400);const file=await gh(env,'content/meldados.json');const doc=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));const person=doc.people.find(p=>p.id===b.recordId);if(!person||role==='congregant'&&!['approved','published','stub'].includes(person.reviewStatus))return respond({error:'Memorial not editable'},403);const path='assets/images/meldados/portraits/'+b.recordId+'.jpg';let sha;try{sha=(await gh(env,path)).sha}catch(e){if(e.status!==404)throw e}await gh(env,path,'PUT',{message:'Update memorial portrait: '+b.recordId,content:b.image.split(',')[1],sha,branch:'main'});const fresh=await gh(env,'content/meldados.json');const current=JSON.parse(new TextDecoder().decode(un64(fresh.content.replace(/\s/g,''))));const p=current.people.find(x=>x.id===b.recordId);p.photo=path;await save(env,'content/meldados.json',JSON.stringify(current,null,2)+'\n',fresh.sha,'Publish memorial portrait: '+b.recordId);return respond({ok:true})}
 if(url.pathname==='/announcements/email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(env.EMAIL_ENABLED!=='true')return respond({error:'Email delivery disabled'},503);
  const body=await request.json();
  if(typeof body.announcement!=='string'||!body.announcement.trim()||body.announcement.length>1000)return respond({error:'Enter an announcement before sending email'},400);
  if(!env.RESEND_API_KEY)return respond({error:'Email is not configured yet. The website announcement can still be published.'},503);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Private mailing-list storage is not configured'},503);
- const list=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
- const checked=await Promise.all(list.filter(s=>typeof s==='string').map(async s=>({email:s.trim(),blocked:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+s.trim().toLowerCase()))})));
- const recipients=checked.filter(s=>!s.blocked&&s.email).map(s=>s.email);
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+ const group=await db.prepare('SELECT group_id FROM person_groups WHERE name=?').bind('Service Notifications').first();
+ if(!group)return respond({error:'Group unavailable'},503);
+ const recipients=(await v2GroupRecipients(db,env,group.group_id)).result.filter(r=>r.eligible).map(r=>r.email);
  if(!recipients.length)return respond({error:'Test recipient list is not configured'},503);
  if(recipients.some(s=>!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))))return respond({error:'Invalid recipient email configuration'},503);
  const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
@@ -1714,8 +1716,9 @@ if(url.pathname==='/unsubscribe/request'&&request.method==='POST'){
  if(!env.CTI_MAILING_LISTS||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Unsubscribe service is not configured'},503);
  const body=await request.json();const email=String(body.email||'').trim().toLowerCase();
  if(email.length>254||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return respond({error:'Enter a valid email address'},400);
- const lists=await Promise.all(['congregation','torah'].map(async key=>JSON.parse(await env.CTI_MAILING_LISTS.get(key)||'[]')));
- if(lists.some(list=>Array.isArray(list)&&list.some(s=>typeof s==='string'&&s.trim().toLowerCase()===email))){
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+ const known=await db.prepare("SELECT 1 FROM contact_methods WHERE lower(method_type)='email' AND lower(trim(value))=? LIMIT 1").bind(email).first();
+ if(known){
   const token=crypto.randomUUID()+crypto.randomUUID();
   await env.CTI_MAILING_LISTS.put('unsubscribe-token:'+token,email,{expirationTtl:3600});
   const link=site+'/unsubscribe.html?token='+encodeURIComponent(token);
@@ -1951,6 +1954,7 @@ const category=individual?'rabbinical-person':selected.group_id;
 }
 if(url.pathname==='/newsletter/email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
+ if(env.EMAIL_ENABLED!=='true')return respond({error:'Email delivery disabled'},503);
  const b=await request.json();
  if(typeof b.issueUrl!=='string'||b.confirm!==true)return respond({error:'Confirm the selected newsletter before emailing the congregation'},400);
  if(!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Congregational email service is not configured'},503);
@@ -1959,9 +1963,10 @@ if(url.pathname==='/newsletter/email'&&request.method==='POST'){
  const issue=archive.issues.find(i=>i.url===b.issueUrl);
  if(!issue)return respond({error:'Newsletter is not in the published archive'},404);
  if(!/^assets\/newsletters\/[0-9]{4}\/[a-zA-Z0-9._-]+\.pdf$/.test(issue.url))return respond({error:'Invalid archived newsletter path'},400);
- const list=JSON.parse(await env.CTI_MAILING_LISTS.get('congregation')||'[]');
- const eligible=await Promise.all(list.filter(s=>typeof s==='string').map(async s=>({email:s.trim().toLowerCase(),blocked:!!(await env.CTI_MAILING_LISTS.get('unsubscribed:'+s.trim().toLowerCase()))})));
- const recipients=[...new Set(eligible.filter(s=>!s.blocked).map(s=>s.email).filter(s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)))];
+ const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+ const group=await db.prepare('SELECT group_id FROM person_groups WHERE name=?').bind('Newsletter').first();
+ if(!group)return respond({error:'Group unavailable'},503);
+ const recipients=(await v2GroupRecipients(db,env,group.group_id)).result.filter(r=>r.eligible).map(r=>r.email);
  if(!recipients.length)return respond({error:'Congregational newsletter mailing list is empty'},503);
  const key='newsletter-sent:'+issue.url;
  const prior=await env.CTI_MAILING_LISTS.get(key);
