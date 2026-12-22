@@ -1,0 +1,17 @@
+(()=>{'use strict';
+if(window.CTIErrorReport)return;
+const api='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
+let recipient='rabbi@ctipeabody.org';
+fetch(api+'/public/error-report-contact',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email))recipient=v.email}).catch(()=>{});
+const safeMessage=value=>String(value||'Unexpected application error').replace(/https?:\/\/[^\s]+/gi,'[URL omitted]').replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[email omitted]').replace(/\b(password|passcode|token|authorization|secret|session|cookie)\s*[:=]\s*[^\s,;]+/gi,'$1=[omitted]').replace(/\b[A-Za-z0-9_-]{32,}\b/g,'[identifier omitted]').slice(0,400);
+const report=(element,message)=>{if(!element||element.closest('[data-cti-error-report]'))return;let next=element.nextElementSibling;if(next?.hasAttribute('data-cti-error-report'))next.remove();const a=document.createElement('a');a.dataset.ctiErrorReport='';a.textContent='Click here to report this error';a.href='mailto:'+recipient;a.style.cssText='display:inline-block;margin:6px 0 12px;padding:8px 12px;border:1px solid currentColor;border-radius:4px;text-decoration:underline;font-weight:600';a.addEventListener('click',()=>{const page=location.origin+location.pathname;const body='Error: '+safeMessage(message)+'\nPage: '+page+'\nTime: '+new Date().toISOString()+'\n\nAdditional details (optional):';a.href='mailto:'+recipient+'?subject='+encodeURIComponent('CTI website error')+'&body='+encodeURIComponent(body)});element.after(a)};
+const isError=t=>/\b(error|failed|failure|unavailable|unable to|could not|cannot|not authorized|unauthorized|forbidden|access denied|requires review|invalid|not configured|not permitted|not verified)\b/i.test(t);
+const selector='[role="alert"],[role="status"],.error,.error-message,.alert-danger,#error,#status,#gate,[id$="-status"],[id$="-error"]';
+const scan=()=>{for(const e of document.querySelectorAll(selector)){if(e.closest('[hidden]')||e.children.length>4)continue;const t=e.textContent.trim();if(t&&isError(t)){if(!e.nextElementSibling?.hasAttribute('data-cti-error-report'))report(e,t)}else if(e.nextElementSibling?.hasAttribute('data-cti-error-report'))e.nextElementSibling.remove()}};
+const unexpected=message=>{if(!document.body)return;let e=document.getElementById('cti-unexpected-error');if(!e){e=document.createElement('p');e.id='cti-unexpected-error';e.setAttribute('role','alert');document.body.prepend(e)}e.textContent='Website error: '+safeMessage(message);report(e,message)};
+window.CTIErrorReport={report,unexpected};
+window.addEventListener('error',e=>{if(e instanceof ErrorEvent)unexpected(e.message)});
+window.addEventListener('unhandledrejection',e=>unexpected(e.reason?.message||'Unexpected asynchronous error'));
+const init=()=>{scan();new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','class']})};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
