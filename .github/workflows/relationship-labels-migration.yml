@@ -1,0 +1,56 @@
+name: CTI relationship label migration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/relationship-labels-migration.yml'
+permissions:
+  contents: read
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and apply additive relationship schema
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,sqlite3,sys
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(base,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success') or not all(x.get('success') for x in obj['result']): raise RuntimeError('D1 query failed')
+              return obj['result'][0].get('results',[])
+          try:
+              schema=q("SELECT sql FROM sqlite_schema WHERE type='table' AND name='relationships'")
+              if len(schema)!=1: raise RuntimeError('Relationship table missing')
+              cols={x['name'] for x in q('PRAGMA table_info(relationships)')}
+              if not {'relationship_id','person_id_1','person_id_2','relationship_type','status'}<=cols: raise RuntimeError('Unexpected schema')
+              local=sqlite3.connect(':memory:')
+              local.execute(schema[0]['sql'])
+              for col in ('relationship_label','reciprocal_label'):
+                  if col not in cols: local.execute('ALTER TABLE relationships ADD COLUMN '+col+' TEXT')
+              local.execute('PRAGMA foreign_keys=OFF')
+              try:
+                  local.execute("INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES('synthetic','a','b','parent','confirmed_by_user','Mother-in-law','Child-in-law')")
+                  print('Synthetic confirmed_by_user relationship accepted')
+              except sqlite3.Error:
+                  print('Synthetic relationship insert rejected; inspect schema before Worker deployment')
+                  sys.exit(1)
+              before=q('SELECT COUNT(*) AS n FROM relationships')[0]['n']
+              for col in ('relationship_label','reciprocal_label'):
+                  if col not in cols: q('ALTER TABLE relationships ADD COLUMN '+col+' TEXT')
+              after=q('SELECT COUNT(*) AS n FROM relationships')[0]['n']
+              if before!=after: raise RuntimeError('Relationship count changed')
+              if not {'relationship_label','reciprocal_label'}<={x['name'] for x in q('PRAGMA table_info(relationships)')}: raise RuntimeError('Missing columns')
+              print('Relationship label columns verified; row count preserved:',after)
+          except Exception as e:
+              print('Migration stopped:',type(e).__name__)
+              sys.exit(1)
+          PY
