@@ -1,0 +1,26 @@
+name: Normalize Person membership
+on:
+  push:
+    paths: ['.github/workflows/person-membership-normalize.yml']
+permissions:
+  contents: read
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              return json.load(urllib.request.urlopen(req))['result'][0]['results']
+          n=q('SELECT count(*) AS n FROM persons')[0]['n']
+          q("UPDATE persons SET membership_status=CASE WHEN life_status='deceased' THEN 'Meldatho' ELSE 'Associate' END WHERE life_status='deceased' OR membership_status IS NULL OR trim(membership_status)='' OR lower(trim(membership_status)) IN ('unknown','undefined','unclassified')")
+          assert q("SELECT count(*) AS n FROM persons WHERE (life_status='deceased' AND membership_status IS NOT 'Meldatho') OR membership_status IS NULL OR trim(membership_status)=''")[0]['n']==0
+          assert q('SELECT count(*) AS n FROM persons')[0]['n']==n
+          print(q('SELECT membership_status,count(*) AS n FROM persons GROUP BY membership_status ORDER BY membership_status'))
+          PY
