@@ -1,0 +1,48 @@
+name: Stage communications retirement audit
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/v2-communications-retirement-audit.yml']
+permissions:
+  contents: write
+concurrency:
+  group: cti-v2-provision
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('cloudflare/cti-admin-api.js')
+          s=p.read_text()
+          anchor="if(url.pathname.startsWith('/database/'))"
+          assert s.count(anchor)==1
+          route="""if(url.pathname==='/v2-communications-retirement-audit'&&request.method==='GET'){
+            if(await verify(request,env)!=='rabbi')return respond({error:'Rabbi access required'},403);
+            if(!env.CTI_CONTACTS_DB||!env.CTI_V2_DB)return respond({error:'Both databases required'},503);
+            const tables=['comm_preferences','comm_delivery_history','comm_provider_outcomes','comm_email_campaigns','comm_email_attachment_chunks','email_verification','comm_audit','person_groups','person_group_memberships','person_associates'];
+            const inspect=async(db,table)=>{
+              if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(table).first())return {exists:false};
+              const columns=(await db.prepare('PRAGMA table_info('+table+')').all()).results.map(c=>({name:c.name,type:c.type,required:c.notnull,pk:c.pk}));
+              const count=(await db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n;
+              return {exists:true,columns,count};
+            };
+            const inventory=[];
+            for(const table of tables){
+              const v1=await inspect(env.CTI_CONTACTS_DB,table),v2=await inspect(env.CTI_V2_DB,table);
+              inventory.push({table,v1,v2});
+            }
+            return respond({ok:true,readOnly:true,inventory,deliveryEnabled:false});
+          }
+          """
+          p.write_text(s.replace(anchor,route+anchor))
+          PY
+          node --input-type=module --check < cloudflare/cti-admin-api.js
+          git add cloudflare/cti-admin-api.js
+          git -c user.name=cti-migration -c user.email=actions@users.noreply.github.com commit -m "Stage authenticated communications schema and count parity audit"
+          git push origin HEAD:main
