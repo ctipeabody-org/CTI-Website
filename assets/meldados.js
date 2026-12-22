@@ -30,6 +30,7 @@ function observance(r){
  const previous=services.filter(s=>s.date&&s.date<iso(anniversary)).sort((a,b)=>b.date.localeCompare(a.date))[0];
  return {anniversary,evening,service:previous||null};
 }
+function publicRemembrance(r){const section=txt('section','','memorial-remembered');const entries=Array.isArray(r.publicRememberedBy)?r.publicRememberedBy:[];const list=txt('ul','');for(const entry of entries){if(typeof entry==='string'&&entry.trim()){list.append(txt('li',entry));continue}if(!entry||typeof entry.name!=='string'||!entry.name.trim())continue;const label=String(entry.relationshipLabel||entry.canonicalLabel||'').trim();list.append(txt('li',entry.name+(label?' — '+label:'')))}if(!list.childElementCount)return null;section.append(txt('h4','Remembered By'),list);return section;}
 function memorialPresentation(r,standalone=false){
  const layout=txt('div','', 'detail-layout');
  const top=txt('div','', 'detail-top-row'),brass=plaque(r,'cti-plaque-large');
@@ -49,7 +50,7 @@ function memorialPresentation(r,standalone=false){
  if(dates.service){const d=new Date(dates.service.date+'T12:00:00');right.append(txt('p','The congregation will remember your loved one and recite Kaddish at our scheduled service on '+englishDate(d)+'.'))}
  else right.append(txt('p','Please contact Congregation Tifereth Israel for information about the memorial Kaddish service.'))}
  else right.append(txt('p','Please contact the congregation for the upcoming memorial anniversary date.'));
- const actions=txt('div','', 'memorial-action-row');const edit=document.createElement('a');edit.href='admin/meldados-editor.html?id='+encodeURIComponent(r.id);edit.textContent='Update the Meldatho';edit.className='memorial-update-button';edit.setAttribute('aria-label','Update information for '+r.englishName+' (subject to administrator approval)');actions.append(edit);const tribute=document.createElement('a');tribute.href='meldatho.html?id='+encodeURIComponent(r.id)+'&print=1';tribute.textContent='Print / Save Memorial PDF';tribute.className='memorial-update-button';if(standalone){tribute.href='#';tribute.onclick=e=>{e.preventDefault();printMemorial()}}actions.append(tribute);right.append(actions);top.append(right);const remembered=txt('section','','memorial-remembered');remembered.append(txt('h4','Remembered By'));const names=Array.isArray(r.publicRememberedBy)?r.publicRememberedBy.filter(n=>typeof n==='string'&&n.trim()):[];if(names.length){const list=txt('ul','');for(const name of names)list.append(txt('li',name));remembered.append(list)}else{remembered.hidden=true}identity.append(remembered);layout.append(top,bio);return layout;
+ const actions=txt('div','', 'memorial-action-row');const edit=document.createElement('a');edit.href='admin/meldados-editor.html?id='+encodeURIComponent(r.id);edit.textContent='Update the Meldatho';edit.className='memorial-update-button';edit.setAttribute('aria-label','Update information for '+r.englishName+' (subject to administrator approval)');actions.append(edit);const tribute=document.createElement('a');tribute.href='meldatho.html?id='+encodeURIComponent(r.id)+'&print=1';tribute.textContent='Print / Save Memorial PDF';tribute.className='memorial-update-button';if(standalone){tribute.href='#';tribute.onclick=e=>{e.preventDefault();printMemorial()}}actions.append(tribute);right.append(actions);top.append(right);const remembered=publicRemembrance(r);if(remembered)identity.append(remembered);layout.append(top,bio);return layout;
 }
 function selectRecord(r){
  active=r.id;
@@ -83,7 +84,7 @@ function renderCurrentMemorials(){const today=parts(new Date());$('today-note').
 function memorialPrint(r){
  const page=txt('article','','memorial-print-sheet'),head=txt('div','','memorial-print-letterhead'),logo=document.createElement('img');logo.src='assets/site/branding/CTI-WEB-001-logo-primary.png';logo.alt='Congregation Tifereth Israel';head.append(logo,txt('div','Congregation Tifereth Israel · Peabody, Massachusetts'));page.append(head,txt('h1','In Loving Memory'),txt('h2',r.englishName));
  if(r.hebrewName)page.append(txt('p',r.hebrewName,'memorial-print-hebrew'));
- const visual=txt('div','','memorial-print-visual');visual.append(plaque(r,'cti-plaque-large'));if(r.photo){const image=document.createElement('img');image.src=r.photo;image.alt='Portrait of '+r.englishName;visual.append(image)}page.append(visual);
+ const visual=txt('div','','memorial-print-visual');visual.append(plaque(r,'cti-plaque-large'));if(r.photo){const image=document.createElement('img');image.src=r.photo;image.alt='Portrait of '+r.englishName;visual.append(image)}page.append(visual);const remembered=publicRemembrance(r);if(remembered)page.append(remembered);
  if(r.hebrewDay&&r.hebrewMonth)page.append(txt('p','Hebrew memorial date: '+r.hebrewDay+' '+r.hebrewMonth));
  if(r.dateOfDeath)page.append(txt('p','Date of death: '+r.dateOfDeath));
  for(const paragraph of String(r.biography||'').split(/\n\s*\n/).filter(Boolean))page.append(txt('p',paragraph));
