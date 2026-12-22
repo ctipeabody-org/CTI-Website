@@ -1,0 +1,35 @@
+name: Audit person content retirement dependencies
+on:
+  push:
+    branches: [operational-v2-assets]
+    paths: ['.github/workflows/person-content-retirement-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,re,hashlib
+          files=[Path(x) for x in subprocess.check_output(['git','ls-files'],text=True).splitlines()]
+          targets=['content/leaders.json','content/leadership-bios.json','content/meldados.json','assets/leadership-cards.js','assets/persons/portraits/','assets/biographies/','assets/images/meldados/']
+          for target in targets:
+              print('TARGET',target)
+              for p in files:
+                  if p.suffix.lower() not in ['.js','.html','.css','.json','.py','.yml']: continue
+                  if str(p)==target: continue
+                  s=p.read_text(errors='replace')
+                  if target in s or (not target.endswith('/') and target.split('/')[-1] in s):
+                      print('REFERENCE',p)
+          for p in Path('assets/persons/portraits').glob('*.jpg'):
+              q=Path('assets/portraits')/p.name
+              print('PORTRAIT',p.name,'identical' if q.exists() and p.read_bytes()==q.read_bytes() else 'different or missing')
+          PY
