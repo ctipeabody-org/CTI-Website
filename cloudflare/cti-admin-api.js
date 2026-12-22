@@ -330,13 +330,24 @@ const sendMail=async(to,subject,body)=>{
 };
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
+// Person-bound congregant sessions, separate from staff authorization.
+if(url.pathname==='/person-session'&&request.method==='POST'){
+ if(!subs||!env.MELDADOS_PASSWORD)return respond({error:'Congregant access unavailable'},503);
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase(),name=String(b.name||'').trim().replace(/\s+/g,' ').toLowerCase();
+ if(!name||name.length>160||email.length>254||typeof b.passcode!=='string'||b.passcode.length>256)return respond({error:'Check your name, email and CTI passcode'},400);
+ if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'Check your name, email and CTI passcode'},401);
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(email).all()).results.filter(p=>String(p.display_name||'').trim().replace(/\s+/g,' ').toLowerCase()===name);
+ if(matches.length!==1)return respond({error:'Your name and email could not be uniquely matched. Check your details or contact CTI.'},409);
+ const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,expiresIn:3600});
+}
+const personSession=async(value)=>typeof value==='string'&&/^[a-f0-9-]{72}$/.test(value)&&subs?await subs.get('person-session:'+value,'json'):null;
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);
 const validMonths=value=>Array.isArray(value)&&value.length<=12&&value.every(m=>typeof m==='string'&&serviceMonths.has(m))&&new Set(value).size===value.length;
 const relationshipChoices=new Set(['Remembered By — No Family Relationship','Mother','Father','Mother-in-law','Father-in-law','Grandmother','Grandfather','Son','Daughter','Son-in-law','Daughter-in-law','Grandson','Granddaughter','Brother','Sister','Brother-in-law','Sister-in-law','Spouse','Friend','Other']);
 const validMemorialRelationships=(ids,values)=>values&&typeof values==='object'&&!Array.isArray(values)&&Object.keys(values).length===ids.length&&ids.every(id=>{const v=values[id];return v&&relationshipChoices.has(v.choice)&&typeof v.other==='string'&&v.other.length<=120&&(v.choice!=='Other'||v.other.trim().length>0)});
-const saveMemorialRelationships=async(record)=>{
+const saveMemorialRelationships=async(record,authenticatedPerson=null)=>{
  const db=env.CTI_V2_DB;
- const matches=(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
+ const matches=authenticatedPerson?[{person_id:authenticatedPerson} ]:(await db.prepare("SELECT DISTINCT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.life_status='living'").bind(record.email).all()).results;
  for(const id of record.ids){const v=record.relationships?.[id];if(!v||v.choice==='Remembered By — No Family Relationship'||v.choice==='Friend')continue;
  const raw=v.choice==='Other'?v.other:v.choice;
  const word=raw.toLowerCase().trim().replace(/[^a-z]/g,'').replace(/inlaw$/,'');
@@ -348,7 +359,7 @@ const saveMemorialRelationships=async(record)=>{
  const matching=existing.find(x=>x.person_id_1===a&&x.person_id_2===b&&x.relationship_type===canonical&&['confirmed','confirmed_by_user','proposed'].includes(x.status));
  if(matching&&matching.relationship_label===label&&matching.reciprocal_label===reciprocal)continue;
  if(existing.length)reason='existing relationship requires review';
- else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(rid,a,b,canonical,'proposed',label,reciprocal),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
+ else{const rid='R-'+crypto.randomUUID();await db.batch([db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(rid,a,b,canonical,authenticatedPerson?'confirmed_by_user':'proposed',label,reciprocal),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(person,'memorial-relationship-submission','null',JSON.stringify({relationship_id:rid,person_id_1:a,person_id_2:b,relationship_type:canonical,relationship_label:label,reciprocal_label:reciprocal,original:raw}),'verified-subscriber')]);continue}}
  const reviewKey='relationship-review:'+await subKey(record.email)+':'+id;await env.CTI_PRIVATE_SETTINGS.put(reviewKey,JSON.stringify({email:record.email,name:record.name,memorialId:id,original:raw,reason,submittedAt:new Date().toISOString()}));
  }
 };
@@ -362,6 +373,14 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
+ const session=await personSession(b.personSession);
+ if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
+ if(session){
+ const key=await subKey(email),previous=await subs.get(key,'json');
+ await saveMemorialRelationships({email,name:session.name,ids,relationships:b.relationships},session.personId);
+ await subs.put(key,JSON.stringify({email,name:session.name,personId:session.personId,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],manageToken:previous?.manageToken||token(),confirmedAt:new Date().toISOString()}));
+ return respond({ok:true,authenticated:true,emailDeliveryDisabled:env.EMAIL_ENABLED!=='true'});
+ }
  const confirmation=token(),key=await subKey(email);
  const intake={email,name,ids,relationships:b.relationships,serviceMonths:b.serviceMonths||[],key,submittedAt:new Date().toISOString()};
  if(env.EMAIL_ENABLED!=='true'){
