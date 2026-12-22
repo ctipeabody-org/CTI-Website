@@ -237,6 +237,10 @@ const result=await db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join('
 if(result.meta.changes!==1)return respond({error:'Person changed; reload before saving'},409);
 return respond({person:await read()});
 }
+if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
+ const email=await env.CTI_MAILING_LISTS?.get('email-config:error-report-recipient')||'rabbi@ctipeabody.org';
+ return respond({email});
+}
 if(url.pathname==='/public/leadership'&&request.method==='GET'){
 const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.life_status AS lifeStatus,CASE WHEN p.life_status='living' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.life_status='living' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();
 return respond({leaders:results});}
@@ -1001,6 +1005,16 @@ if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='PO
  return respond({ok:true,emails});
 }
 // Unified email workflow. Sending is deliberately gated until domain verification and live testing.
+if(url.pathname==='/congregational-email/error-report-contact'&&request.method==='POST'){
+ if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!env.CTI_MAILING_LISTS)return respond({error:'Configuration storage unavailable'},503);
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
+ if(email.length>254||!/^([^\s@]+)@([^\s@]+)\.([^\s@]+)$/.test(email))return respond({error:'Invalid error report email address'},400);
+ await env.CTI_MAILING_LISTS.put('email-config:error-report-recipient',email);
+ const saved=await env.CTI_MAILING_LISTS.get('email-config:error-report-recipient');
+ if(saved!==email)return respond({error:'Error report recipient could not be verified'},409);
+ return respond({ok:true,email:saved});
+}
 if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
  if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Configuration storage unavailable'},503);
