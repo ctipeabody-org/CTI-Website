@@ -320,6 +320,17 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
  const email=await env.CTI_MAILING_LISTS?.get('email-config:error-report-recipient')||'rabbi@ctipeabody.org';
  return respond({email});
 }
+if(url.pathname==='/v2/history/archives'&&['GET','POST'].includes(request.method)){
+ const role=await verify(request,env);
+ if(!['rabbi','secretary'].includes(role))return respond({error:'Access not permitted'},403);
+ const db=env.CTI_V2_DB;
+ if(request.method==='GET')return respond({archives:(await db.prepare("SELECT collection_id AS archive_id,title,date_label,appear_on_timeline FROM item_collections WHERE collection_type IN ('archive','album') ORDER BY title").all()).results});
+ const b=await request.json();
+ if(typeof b.archive_id!=='string'||typeof b.date_label!=='string'||b.date_label.length>120||typeof b.appear_on_timeline!=='boolean'||(b.appear_on_timeline&&!b.date_label.trim()))return respond({error:'Valid archive and timeline date required'},400);
+ const result=await db.prepare("UPDATE item_collections SET date_label=?,appear_on_timeline=? WHERE collection_id=? AND collection_type IN ('archive','album')").bind(b.date_label.trim(),Number(b.appear_on_timeline),b.archive_id).run();
+ if(result.meta.changes!==1)return respond({error:'Archive not found'},404);
+ return respond({ok:true});
+}
 if(url.pathname==='/public/history'&&request.method==='GET'){
  return respond(await readHistory(env.CTI_V2_DB));
 }
