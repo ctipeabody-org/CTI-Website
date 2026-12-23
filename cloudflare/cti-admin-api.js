@@ -1,3 +1,4 @@
+import {listArchives,archiveDetail,saveArchive,addCoCreator} from './history-archive-editor.js';
 import {readHistory} from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
@@ -320,17 +321,6 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
  const email=await env.CTI_MAILING_LISTS?.get('email-config:error-report-recipient')||'rabbi@ctipeabody.org';
  return respond({email});
 }
-if(url.pathname==='/v2/history/archives'&&['GET','POST'].includes(request.method)){
- const role=await verify(request,env);
- if(!['rabbi','secretary'].includes(role))return respond({error:'Access not permitted'},403);
- const db=env.CTI_V2_DB;
- if(request.method==='GET')return respond({archives:(await db.prepare("SELECT collection_id AS archive_id,title,date_label,appear_on_timeline FROM item_collections WHERE collection_type IN ('archive','album') ORDER BY title").all()).results});
- const b=await request.json();
- if(typeof b.archive_id!=='string'||typeof b.date_label!=='string'||b.date_label.length>120||typeof b.appear_on_timeline!=='boolean'||(b.appear_on_timeline&&!b.date_label.trim()))return respond({error:'Valid archive and timeline date required'},400);
- const result=await db.prepare("UPDATE item_collections SET date_label=?,appear_on_timeline=? WHERE collection_id=? AND collection_type IN ('archive','album')").bind(b.date_label.trim(),Number(b.appear_on_timeline),b.archive_id).run();
- if(result.meta.changes!==1)return respond({error:'Archive not found'},404);
- return respond({ok:true});
-}
 if(url.pathname==='/public/history'&&request.method==='GET'){
  return respond(await readHistory(env.CTI_V2_DB));
 }
@@ -475,6 +465,30 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 
 
+if(url.pathname.startsWith('/v2/history/')&&['GET','POST'].includes(request.method)){
+ const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
+ const session=await personSession(token);
+ const role=await verify(request,env);
+ const admin=['rabbi','secretary'].includes(role);
+ if(!session&&!admin)return respond({error:'Authentication required'},401);
+ const actor={role:admin?role:'congregant',personId:session?.personId||null};
+ const db=env.CTI_V2_DB,action=url.pathname.slice('/v2/history/'.length);
+ try{
+  if(request.method==='GET'){
+   if(action==='archives')return respond({archives:await listArchives(db,actor),name:session?.name||role});
+   if(action==='archive'){const a=await archiveDetail(db,actor,url.searchParams.get('id'));return a?respond(a):respond({error:'Archive unavailable'},404);}
+   if(action==='items'){
+    const q=db.prepare("SELECT item_id,title,item_type,publication_status FROM items"+(admin?"":" WHERE publication_status='published' OR creator_person_id=?")+" ORDER BY title");
+    return respond({items:(await (admin?q:q.bind(actor.personId)).all()).results});
+   }
+  }else{
+   const b=await request.json();
+   if(action==='archive')return respond(await saveArchive(db,actor,b));
+   if(action==='co-creator')return respond(await addCoCreator(db,actor,b.archive_id,b.person_id));
+  }
+  return respond({error:'Unknown history operation'},404);
+ }catch(e){return respond({error:'History operation could not be completed'},400);}
+}
 if(url.pathname==='/directory-session'&&request.method==='POST'){
  if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Directory authentication unavailable'},503);
  const ip=request.headers.get('CF-Connecting-IP')||'unknown',key='directory-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
