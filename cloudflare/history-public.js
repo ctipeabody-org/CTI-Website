@@ -1,0 +1,17 @@
+// Public history read model. Only explicit public fields leave D1.
+export async function readHistory(db) {
+  const all = async sql => (await db.prepare(sql).all()).results;
+  const archives = await all(`SELECT collection_id AS archive_id,title,description,cover_item_id,date_label,appear_on_timeline
+    FROM item_collections WHERE collection_type IN ('archive','album') AND publication_status='published'`);
+  const items = await all(`SELECT item_id,title,item_type,caption,description,date_label FROM items WHERE publication_status='published'`);
+  const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
+    FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id
+    JOIN items i ON i.item_id=m.item_id WHERE a.collection_type IN ('archive','album')
+    AND a.publication_status='published' AND i.publication_status='published' ORDER BY m.display_order,m.item_id`);
+  const files = await all(`SELECT f.item_id,f.role,f.github_path,f.sequence,f.revision FROM item_files f JOIN items i ON i.item_id=f.item_id
+    WHERE i.publication_status='published' AND f.verification_status='verified' AND f.github_path IS NOT NULL
+    AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY f.sequence,f.revision DESC`);
+  const assigned = await all(`SELECT DISTINCT m.item_id FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE a.collection_type IN ('archive','album')`);
+  const hidden = new Set(assigned.map(x=>x.item_id));
+  return {archives,items:items.map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id)})),memberships};
+}
