@@ -506,6 +506,33 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
     else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL").bind(g.group_id,id));}
     continue;
    }
+   if(op.kind==='relationships'){
+ const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
+ const before=await read(),b=op;
+ if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
+ const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
+ if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
+ const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ const deceased=p.membership_status==='Meldatho',relationshipStatements=[];let after=null;
+ if(b.operation==='add'){
+ if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
+ const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
+ const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
+ const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
+ after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
+ if(['parent','grandparent'].includes(canonical)&&await circularAncestry(db,after))return respond({error:'Circular ancestry'},409);
+ relationshipStatements.push(relationshipInsert(db,after));
+ }else if(b.operation==='remove'){relationshipStatements.push(db.prepare('DELETE FROM relationships WHERE relationship_id=? AND (person_id_1=? OR person_id_2=?)').bind(old.relationship_id,id,id))}
+ else {if(!deceased)return respond({error:'Not a Meldatho'},400);after=old}
+ if(deceased&&b.operation!=='remove'){
+ if(typeof b.notify!=='boolean')return respond({error:'Notification preference required'},400);
+ if(b.notify)relationshipStatements.push(db.prepare("INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) SELECT ?,?,'','' WHERE NOT EXISTS (SELECT 1 FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?)").bind(id,other,id,other));
+ else relationshipStatements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?').bind(id,other));
+ }
+
+ statements.push(...relationshipStatements);
+ continue;
+   }
    if(op.kind!=='contact')return respond({error:'Unsupported draft operation'},400);
    const old=next.get(op.contactId),type=old?.method_type||op.type,value=String(op.value||'').trim();
    if(!['add','edit','remove'].includes(op.operation)||op.operation!=='add'&&(!old||seen.has(op.contactId)))return respond({error:'Invalid contact operation'},400);
