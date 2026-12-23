@@ -1,0 +1,52 @@
+name: Directory transaction verification
+on:
+  push:
+    paths:
+      - cloudflare/cti-admin-api.js
+      - admin/contacts.html
+      - .github/workflows/directory-transaction-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          cp cloudflare/cti-admin-api.js /tmp/cti-admin-api.mjs
+          node --check /tmp/cti-admin-api.mjs
+          python - <<'PY'
+          import re, pathlib
+          html=pathlib.Path('admin/contacts.html').read_text()
+          for i, script in enumerate(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',html,re.S)):
+              if script.strip():
+                  pathlib.Path(f'/tmp/cti-inline-{i}.js').write_text(script)
+          PY
+          for f in /tmp/cti-inline-*.js; do node --check "$f"; done
+      - name: D1 batch rollback
+        run: |
+          mkdir -p /tmp/cti-d1-test
+          cd /tmp/cti-d1-test
+          npm init -y
+          npm install --no-audit --no-fund miniflare@4
+          cat > test.mjs <<'JS'
+          import { Miniflare } from 'miniflare';
+          import assert from 'node:assert/strict';
+          const mf = new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
+          try {
+            const db = await mf.getD1Database('DB');
+            await db.prepare('CREATE TABLE records(id INTEGER PRIMARY KEY, value TEXT)').run();
+            await db.prepare("INSERT INTO records VALUES(1,'original')").run();
+            await assert.rejects(db.batch([db.prepare("UPDATE records SET value='changed'"),db.prepare('SELECT CASE WHEN 0 THEN 1 ELSE abs(-9223372036854775808) END')]));
+            assert.equal((await db.prepare('SELECT value FROM records').first()).value,'original');
+            await db.batch([db.prepare('SELECT CASE WHEN 1 THEN 1 ELSE abs(-9223372036854775808) END'),db.prepare("UPDATE records SET value='saved'")]);
+            assert.equal((await db.prepare('SELECT value FROM records').first()).value,'saved');
+            console.log('D1 rollback and successful batch assertions passed');
+          } finally { await mf.dispose(); }
+          JS
+          node test.mjs
