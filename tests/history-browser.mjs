@@ -1,0 +1,30 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdirSync,readFileSync,existsSync} from 'node:fs';
+import {createServer} from 'node:http';
+const server=createServer((req,res)=>{
+ const p='.'+new URL(req.url,'http://localhost').pathname;
+ if(!existsSync(p)){res.writeHead(404).end();return}
+ res.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'text/html');
+ res.end(readFileSync(p));
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch();
+mkdirSync('history-screenshots',{recursive:true});
+const data={archives:[{archive_id:'COL1',title:'Founding records',collection_type:'archive',appear_on_timeline:1,date_label:'1922',cover_item_id:'ID000001',key_item_id:'ID000001'},{archive_id:'COL2',title:'Community album',collection_type:'album',appear_on_timeline:0}],items:[{item_id:'ID000001',title:'Founding document',item_type:'document',standalone:false,files:[]},{item_id:'ID000002',title:'Independent photograph',item_type:'photo',standalone:true,files:[]}],memberships:[{archive_id:'COL1',item_id:'ID000001',display_order:1}]};
+try{
+ for(const width of [1280,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.route('**/public/history',r=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}));
+  for(const [name,query,expected] of [['collections','','Independent photograph'],['timeline','','Founding records'],['archive','?id=COL1','Founding document'],['item','?id=ID000001','Founding document']]){
+   await page.goto(base+'/history-'+name+'.html'+query);
+   await page.locator('#history-content').getByText(expected,{exact:true}).first().waitFor();
+   assert.equal(await page.locator('.history-home-tabs a').count(),4);
+   if(name==='timeline'){assert.equal(await page.locator('.history-row').count(),1);assert.equal(await page.locator('.history-thumb').getAttribute('href'),'history-archive.html?id=COL1')}
+   if(name==='collections')assert.equal(await page.locator('.history-card').count(),3);
+   await page.screenshot({path:'history-screenshots/'+name+'-'+width+'.png',fullPage:true});
+  }
+  await page.close();
+ }
+}finally{await browser.close();server.close()}
