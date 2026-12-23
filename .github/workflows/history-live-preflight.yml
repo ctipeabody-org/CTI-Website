@@ -9,6 +9,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Inspect existing historical database without writes
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -33,4 +34,11 @@ jobs:
           print('Public archive identities',q("SELECT collection_id,title,key_item_id,cover_item_id,presentation_type FROM item_collections WHERE publication_status='published'"))
           print('Transcript counts',q("SELECT COUNT(*) AS total FROM items WHERE transcript IS NOT NULL AND trim(transcript)<>''"))
           print('File status counts',q("SELECT role,verification_status,COUNT(*) AS total FROM item_files GROUP BY role,verification_status"))
+          paths=q("SELECT DISTINCT f.github_path FROM item_files f JOIN items i ON i.item_id=f.item_id WHERE i.publication_status='published' AND f.verification_status='verified'")
+          from pathlib import Path
+          missing=[x['github_path'] for x in paths if not x['github_path'] or not Path(x['github_path']).is_file()]
+          print('Published asset path count',len(paths),'missing',len(missing))
+          print('Missing published paths',missing)
+          print('Person schema columns',[x['name'] for x in q('PRAGMA table_info(persons)')])
+          print('Identification statuses',q('SELECT identification_status,COUNT(*) AS total FROM item_persons GROUP BY identification_status'))
           PY
