@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const source=fs.readFileSync('cloudflare/cti-admin-api.js','utf8');
-const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
+const worker=(await import('../cloudflare/cti-admin-api.js')).default;
 const config=JSON.parse(fs.readFileSync('cloudflare/wrangler.jsonc','utf8'));
 const env={...config.vars};
 let reads=0;
