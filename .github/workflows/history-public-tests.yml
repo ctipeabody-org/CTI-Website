@@ -1,7 +1,8 @@
 name: History public read tests
 on:
   push:
-    branches: [feature/history-collections]
+    branches: [main]
+    paths: ['assets/history-public.js', 'assets/biography-history.js', 'tests/history-browser.mjs', 'cloudflare/history-public.js', '.github/workflows/history-public-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
