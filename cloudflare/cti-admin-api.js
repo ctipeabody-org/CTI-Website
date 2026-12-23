@@ -546,6 +546,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  if(b.operation!=='remove'&&(!['email','phone','telephone'].includes(type)||value.length>254||!(type==='email'?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value):/^\+?[0-9().\s-]{7,40}$/.test(value))))return respond({error:'Invalid contact'},400);
  const normalized=type==='email'?value.toLowerCase():value.replace(/[^0-9+]/g,'');
  if(b.operation!=='remove'&&type==='email'&&await db.prepare("SELECT contact_id FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND contact_id<>?").bind(normalized,old?.contact_id||'').first())return respond({error:'Email already registered'},409);
+ if(b.operation!=='remove'&&type!=='email'&&before.contacts.some(c=>c.contact_id!==old?.contact_id&&['phone','telephone'].includes(c.method_type)&&c.value.replace(/[^0-9+]/g,'')===normalized))return respond({error:'Telephone already registered for this person'},409);
  const contactId=old?.contact_id||'C-'+crypto.randomUUID();
  const stmt=b.operation==='remove'?db.prepare('DELETE FROM contact_methods WHERE person_id=? AND contact_id=?').bind(id,contactId):old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,contactId):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(contactId,id,type,value,normalized,'confirmed_by_user');
  await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-contact-'+b.operation,JSON.stringify(old||null),JSON.stringify(b.operation==='remove'?null:{contactId,type,value}),id)]);
@@ -556,6 +557,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
  const v=b.values;if(!v||Object.keys(v).some(k=>!fields.includes(k)))return respond({error:'Invalid fields'},400);
  for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
+ if((v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null)return respond({error:'Enter both birthday month and day'},400);
+ if(v.birth_month!==null){const year=v.birth_year??2000,days=new Date(Date.UTC(year,v.birth_month,0)).getUTCDate();if(v.birth_day>days)return respond({error:'Invalid birthday date'},400)}
  if(!v.display_name.trim()||typeof b.optedIn!=='boolean')return respond({error:'Invalid name or consent'},400);
  if(!installed&&b.optedIn)return respond({error:'Directory consent schema not installed'},409);
  const statements=[db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+" WHERE person_id=? AND membership_status='Current'").bind(...fields.map(k=>v[k]),id)];
