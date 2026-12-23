@@ -23,7 +23,9 @@ data.items[1].identifications=[{person_id:person.id,display_name:person.name}];
 try{
  for(const width of [1280,390]){
   const page=await browser.newPage({viewport:{width,height:900}});
-  await page.route('**/public/history',r=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}));
+  let revision='1',downloads=0;
+  await page.route('**/public/history?revision=1',r=>r.fulfill({json:{revision},headers:{'access-control-allow-origin':'*'}}));
+  await page.route('**/public/history',r=>{downloads++;return r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}})});
   await page.route('**/public/leadership',r=>r.fulfill({json:{leaders:[]},headers:{'access-control-allow-origin':'*'}}));
   await page.route('**/public/history-person?id=P00061',r=>r.fulfill({json:{person,items:data.items},headers:{'access-control-allow-origin':'*'}}));
   for(const [name,query,expected] of [['collections','','Independent photograph'],['timeline','','Founding records'],['archive','?id=COL1','Founding document'],['item','?id=ID000001','Founding document']]){
@@ -45,6 +47,11 @@ try{
    }
    await page.screenshot({path:'history-screenshots/'+name+'-'+width+'.png',fullPage:true});
   }
+  assert.equal(downloads,1,'All four history pages reuse one browser snapshot');
+  revision='2';
+  await page.reload();
+  await page.locator('.history-file').first().waitFor();
+  assert.equal(downloads,2,'Changed revision downloads a fresh snapshot');
   await page.locator('.history-file').first().click();
   const viewer=page.locator('.history-photo-viewer');
   await viewer.waitFor({state:'visible'});
