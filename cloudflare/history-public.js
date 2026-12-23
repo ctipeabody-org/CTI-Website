@@ -1,7 +1,7 @@
 // Public history read model. Only explicit public fields leave D1.
 export async function readHistory(db) {
   const all = async sql => (await db.prepare(sql).all()).results;
-  const archives = await all(`SELECT collection_id AS archive_id,title,description,cover_item_id,date_label,appear_on_timeline
+  const archives = await all(`SELECT collection_id AS archive_id,title,description,collection_type,cover_item_id,key_item_id,date_label,appear_on_timeline
     FROM item_collections WHERE collection_type IN ('archive','album') AND publication_status='published'`);
   const items = await all(`SELECT item_id,title,item_type,caption,description,date_label FROM items WHERE publication_status='published'`);
   const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
@@ -13,5 +13,6 @@ export async function readHistory(db) {
     AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY f.sequence,f.revision DESC`);
   const assigned = await all(`SELECT DISTINCT m.item_id FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE a.collection_type IN ('archive','album')`);
   const hidden = new Set(assigned.map(x=>x.item_id));
-  return {archives,items:items.map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id)})),memberships};
+  const visible = new Set(memberships.map(m=>m.item_id));
+  return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id)})),memberships};
 }
