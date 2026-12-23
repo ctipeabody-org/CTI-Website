@@ -525,8 +525,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  if(b.operation==='add'){
  if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
  if(!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
- const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
- const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
+ const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
+ const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','friend','other'].includes(canonical)&&a>c)[a,c]=[c,a];
  const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
  after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
  if(['parent','grandparent'].includes(canonical))ancestryAdds.push(after);
@@ -611,8 +611,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const deceased=p.membership_status==='Meldatho',statements=[];let after=null;
  if(b.operation==='add'){
  if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
- const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
- const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
+ const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
+ const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','friend','other'].includes(canonical)&&a>c)[a,c]=[c,a];
  const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
  after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
  if(['parent','grandparent'].includes(canonical)&&await circularAncestry(db,after))return respond({error:'Circular ancestry'},409);
@@ -1790,10 +1790,10 @@ async function v2PersonWrite(request,env,respond,action){
   if(b){const before=await read();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
    let stmt,old=null,after;const extra=[];let anniversaryAudit=null;
    if(b.operation==='add'){
-    const other=b.otherId,type=b.type;if(typeof other!=='string'||!/^P[0-9]+$/.test(other)||other===id||!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type))return respond({error:'Invalid relationship'},400);
+    const other=b.otherId,type=b.type;if(typeof other!=='string'||!/^P[0-9]+$/.test(other)||other===id||!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type))return respond({error:'Invalid relationship'},400);
     if(!await db.prepare('SELECT person_id FROM persons WHERE person_id=?').bind(other).first())return respond({error:'Related person not found'},404);
     const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;
-    const symmetric=['spouse','former_spouse','sibling','other'].includes(canonical);if(symmetric&&a>c)[a,c]=[c,a];
+    const symmetric=['spouse','former_spouse','sibling','friend','other'].includes(canonical);if(symmetric&&a>c)[a,c]=[c,a];
     if(before.some(r=>r.relationship_type===canonical&&((r.person_id_1===a&&r.person_id_2===c)||(symmetric&&r.person_id_1===c&&r.person_id_2===a))))return respond({error:'Relationship already exists; review existing record'},409);
     const validLabel=v=>v==null||(typeof v==='string'&&v.trim().length>0&&v.length<=120);if(!validLabel(b.relationshipLabel)||!validLabel(b.reciprocalLabel))return respond({error:'Invalid relationship label'},400);const forward=b.relationshipLabel?.trim()||null,reverse=b.reciprocalLabel?.trim()||null;after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?forward:reverse,reciprocal_label:a===id?reverse:forward};
     stmt=relationshipInsert(db,after);
