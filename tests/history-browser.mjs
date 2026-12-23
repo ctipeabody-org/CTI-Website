@@ -36,6 +36,16 @@ try{
   await page.getByRole('link',{name:'Independent photograph'}).click();
   await page.locator('#history-content').getByRole('link',{name:person.name}).waitFor();
   assert.match(page.url(),/history-item\.html\?id=ID000002$/);
+  const memorial={...person,lifeStatus:'deceased'};
+  await page.route('**/public/history-person?id=P00061',r=>r.fulfill({json:{person:memorial,items:data.items},headers:{'access-control-allow-origin':'*'}}));
+  await page.route('**/public/meldathos',r=>r.fulfill({json:{people:[{id:person.id,englishName:person.name,hebrewMonth:'Tevet',hebrewDay:5,approved:true,biography:person.biography}]},headers:{'access-control-allow-origin':'*'}}));
+  await page.locator('#history-content').getByRole('link',{name:person.name}).click();
+  await page.waitForURL('**/meldados.html?**');
+  await page.locator('#memorial-detail').getByRole('heading',{name:'Historical Items'}).waitFor();
+  await page.locator('#memorial-detail').getByRole('link',{name:'Independent photograph'}).click();
+  await page.locator('#history-content').getByRole('link',{name:person.name}).waitFor();
+  await page.goto(base+'/meldatho.html?id='+person.id);
+  await page.locator('#profile-content').getByRole('heading',{name:'Historical Items'}).waitFor();
   await page.close();
  }
 }finally{await browser.close();server.close()}
