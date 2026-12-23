@@ -8,9 +8,9 @@ export async function readHistory(db) {
     FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id
     JOIN items i ON i.item_id=m.item_id WHERE a.collection_type IN ('archive','album')
     AND a.publication_status='published' AND i.publication_status='published' ORDER BY m.display_order,m.item_id`);
-  const files = await all(`SELECT f.item_id,f.role,f.github_path,f.sequence,f.revision FROM item_files f JOIN items i ON i.item_id=f.item_id
+  const files = await all(`SELECT f.item_id,f.role,f.github_path,f.sequence,f.revision,f.width,f.height FROM item_files f JOIN items i ON i.item_id=f.item_id
     WHERE i.publication_status='published' AND f.verification_status='verified' AND f.github_path IS NOT NULL
-    AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY f.sequence,f.revision DESC`);
+    AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY CASE WHEN f.role='thumbnail' AND f.width=800 AND f.height=600 THEN 0 ELSE 1 END,f.sequence,f.revision DESC`);
   const assigned = await all(`SELECT DISTINCT m.item_id FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE a.collection_type IN ('archive','album')`);
   const hidden = new Set(assigned.map(x=>x.item_id));
   const visible = new Set(memberships.map(m=>m.item_id));
