@@ -1,0 +1,25 @@
+# CTI History — canonical implementation checkpoint and handoff
+2026-12-23
+
+## Authority
+Read admin/HISTORICAL-DATABASE-SCHEMA-REQUIREMENTS.md, controlling December 23 section first. User has authorized implementation, stopped the other implementation chat, and explicitly prohibited historical content consolidation or migration. Build new Persons-style editors, not the old JSON editor. Existing V2 D1 is canonical.
+
+## Checkpoint
+Branch feature/history-collections, repository ctipeabody-org/CTI-Website.
+- f9f780a public D1 read model cloudflare/history-public.js.
+- 009f462 public renderer assets/history-public.js.
+- 8e125b1, 46f4c01, 1e3f64b, 121eddb public pages; 0b34a31 CSS; a704bd8 static Contribute (superseded by authenticated workspace requirement).
+- 82cf0a6 Our Story navigation; 46683ce public worker route; 5911354 schema preparation; b76c166 initial admin metadata endpoint.
+- faf28c1 expanded schema proposal; 85bd0ee archive editor read/validation foundation.
+- 4fcca70 controlling requirements saved.
+All above are committed, not runtime-tested. No live schema application, deployment, historical data modifications or obsolete-file deletion performed. Do not claim complete implementation.
+
+## Resume implementation, not design
+1. Inspect latest main and operational-v2-assets branch and reconcile shared API/auth changes before integration. Read actual Persons editor and use its style. Inspect actual D1 schema read-only; do not assume SQL file reflects live columns. Capture counts and IDs for preservation checks.
+2. Test schema additions in isolated SQLite/D1. Review unknown-position representation: current proposal separate unknown table lacks unified row/order constraints and identification attribution; refine without losing existing item_persons records. Ensure date/key/creator metadata nullable for existing records; do not backfill. Add audit metadata as needed.
+3. Implement authenticated server-side identity, creator/co-creator authorization, Item intake and file handling (private pending assets, immutable original, automatic 800x600 thumbnail), metadata and ordered Person identifications. New Item editor from Persons styling.
+4. Implement transactional Archive create/update, explicit ordered Item selection, independent cover/key, transcript validation, direct co-creator addition, no uploads. New Archive editor from Persons styling. Do not reuse old archive-editor.js or JSON logic.
+5. Replace static Contribute with authenticated My Archives/My Items workspace and shared editors. Revise public renderer/read model for archive/album distinction, key transcript, correct navigation and visibility. Audit existing generated HTML: prior string replacement was not verified, may retain wrong headings/scripts/navigation. Verify Our Story links use canonical IDs; no data changes.
+6. Test permissions (including direct requests), publication, private assets, shared Items, ordering, unknown slots, thumbnails, existing record preservation, public pages. Only then coordinate merge/schema application and retire obsolete interfaces. No production deployment until verified.
+## Unresolved
+Published-edit review mechanics, creator removal, exact private asset storage, existing incomplete metadata handling. Do not silently finalize. Existing public API currently assumes unapplied columns; do not deploy prematurely. No current live record counts independently verified.
