@@ -132,13 +132,7 @@ assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing
 assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
 console.log('PASS archive creation and numbering, email preflight, deduplication, suppression and delivery lock');
 
-const leaders='content/leaders.json', memorials='content/meldados.json', events='content/events.json';
-files.set(leaders,{sha:'leaders-fixture',text:JSON.stringify({leaders:[{id:'fixture-leader',name:'Fixture',introduction:'Old',biography:'Old'}]})});
-const bio={id:'fixture-leader',bio:'New introduction',fullBio:'New biography'};
-assert.equal((await request('/leadership/update',bio,sessions.congregant)).status,403);
-assert.equal((await request('/leadership/update',bio,sessions.board)).status,200);
-assert.equal(JSON.parse(files.get(leaders).text).leaders[0].biography,bio.fullBio);
-assert.equal((await request('/leadership/update',{...bio,id:'missing'},sessions.rabbi)).status,404);
+const events='content/events.json';
 const memorialFields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_biography','public_link_url','public_link_label'];
 let memorialPerson={person_id:'P99999',display_name:'Fixture',life_status:'deceased',hebrew_given_name:'',hebrew_death_day:null,hebrew_death_month:null,hebrew_death_year:null,biography:'Old',memorial_active:1,public_biography:'Preserved',public_link_url:'',public_link_label:''};
 env.CTI_V2_DB={prepare(sql){return {bind(...args){return {async first(){assert.match(sql,/^SELECT .* FROM persons WHERE person_id=\?$/);return args[0]===memorialPerson.person_id?{...memorialPerson}:null},async run(){assert.match(sql,/^UPDATE persons SET /);assert.equal(args[9],memorialPerson.person_id);assert.deepEqual(args.slice(10),[...memorialFields.map(k=>memorialPerson[k]),memorialPerson.life_status]);for(let i=0;i<memorialFields.length;i++)memorialPerson[memorialFields[i]]=args[i];return {meta:{changes:1}}}}}}}};
@@ -165,7 +159,7 @@ const editEvent={...event,id:created.id,originalDate:event.date,originalTitle:ev
 assert.equal((await request('/events/edit',editEvent,sessions.secretary)).status,200);
 assert.equal((await request('/events/edit',editEvent,sessions.rabbi)).status,409);
 assert.equal(JSON.parse(files.get(events).text).events[0].title,editEvent.title);
-console.log('PASS leadership biography, memorial biography and field preservation, event creation and editing, role and conflict checks');
+console.log('PASS memorial biography and field preservation, event creation and editing, role and conflict checks');
 
 /* Rabbi publication workflow: isolated fixtures, no live GitHub or email. */
 const newRecord={book:1,portion:12,year:2027,name:'Fixture',title:'Fixture sermon'};
@@ -243,14 +237,15 @@ const fixtureRows=[
  {person_id:'p4',display_name:'Fixture suppressed',membership_status:'Current',life_status:'living',email:'suppressed@example.invalid'},
  {person_id:'p5',display_name:'Fixture opt-in',membership_status:'Former',life_status:'living',preference:'subscribed',email:'optin@example.invalid'}
 ];
-env.CTI_CONTACTS_DB={prepare(sql){return {bind(){return this},async first(){if(sql.includes('_cti_import'))return {complete:1};if(sql.includes('email_verification'))return null;if(sql.includes('sqlite_master')&&(sql.includes('comm_provider_outcomes')||sql.includes('comm_email_campaigns')))return null;throw Error('Unexpected query '+sql)},async all(){if(sql.includes('FROM persons p'))return {results:fixtureRows};if(sql.includes('FROM comm_delivery_history'))return {results:[]};throw Error('Unexpected query '+sql)}}},async batch(){throw Error('Locked delivery must not reserve records')}};
+const groups={'Events':'fixture-events','Dvar Torah':'fixture-torah','Newsletter':'fixture-newsletter'};
+env.CTI_V2_DB={prepare(sql){let args=[];return {bind(...values){args=values;return this},async first(){if(sql.includes('FROM person_groups')){const name=Object.keys(groups).find(n=>groups[n]===args[0]||n===args[1]);return name?{group_id:groups[name],name}:null}if(sql.includes('sqlite_master'))return null;throw Error('Unexpected query '+sql)},async all(){if(sql.includes('FROM persons p'))return {results:fixtureRows.map(row=>({...row,membership_status:row.life_status==='deceased'?'Meldatho':row.membership_status,in_group:1,associate:row.person_id==='p5'?1:0}))};if(sql.includes('FROM comm_delivery_history'))return {results:[]};throw Error('Unexpected query '+sql)}}},async batch(){throw Error('Locked delivery must not reserve records')}};
 const mail={type:'event',eventId:created.id,subject:'Fixture event',html:'<table><tr><td><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></td></tr></table>',text:'Fixture',action:'preflight'};
 const pre=await request('/congregational-email',mail,sessions.secretary);assert.equal(pre.status,200,await pre.clone().text());const summary=await pre.json();assert.equal(summary.eligible,2);assert.equal(summary.attachmentCount,1);assert.equal(summary.enabled,false);assert.equal(summary.recipientSource,'persons');
 assert.equal((await request('/congregational-email',{...mail,eventId:'missing'},sessions.secretary)).status,404);
 assert.equal((await request('/congregational-email',{...mail,action:'send',confirm:true},sessions.secretary)).status,503);
 assert.equal((await request('/congregational-email',{...mail,type:'rabbinical'},sessions.secretary)).status,403);
 assert.equal((await request('/congregational-email',{...mail,type:'rabbinical'},sessions.rabbi)).status,400);
-const rabbiPre=await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'torah'},sessions.rabbi);assert.equal(rabbiPre.status,200,await rabbiPre.clone().text());const rabbiReport=await rabbiPre.json();assert.equal(rabbiReport.replyTo,'rabbi@ctipeabody.org');assert.equal(rabbiReport.recipients.length,2);const audiencePre=await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'newsletter'},sessions.rabbi);assert.equal(audiencePre.status,200);assert.equal((await audiencePre.json()).category,'newsletter');assert.equal((await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'invalid'},sessions.rabbi)).status,400);assert.equal((await request('/congregational-email',{...mail,audience:'torah'},sessions.secretary)).status,400);
+const rabbiPre=await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'torah'},sessions.rabbi);assert.equal(rabbiPre.status,200,await rabbiPre.clone().text());const rabbiReport=await rabbiPre.json();assert.equal(rabbiReport.replyTo,'rabbi@ctipeabody.org');assert.equal(rabbiReport.recipients.length,2);const audiencePre=await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'newsletter'},sessions.rabbi);assert.equal(audiencePre.status,200);assert.equal((await audiencePre.json()).category,groups.Newsletter);assert.equal((await request('/congregational-email',{...mail,type:'rabbinical',recipientMode:'list',audience:'invalid'},sessions.rabbi)).status,400);assert.equal((await request('/congregational-email',{...mail,audience:'torah'},sessions.secretary)).status,400);
 assert.equal((await request('/congregational-email/history',undefined,sessions.board)).status,403);
 const history=await request('/congregational-email/history',undefined,sessions.rabbi);assert.equal(history.status,200,await history.clone().text());const historyReport=await history.json();assert.equal(historyReport.queueInstalled,false);assert.deepEqual(historyReport.campaigns,[]);
 console.log('PASS locked email preflight, Persons eligibility, deduplication, event attachment, Rabbi reply routing and history permissions');

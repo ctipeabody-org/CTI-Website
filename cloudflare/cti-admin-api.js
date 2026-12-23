@@ -1,4 +1,3 @@
-import {listArchives,archiveDetail,saveArchive,addCoCreator} from './history-archive-editor.js';
 import {readHistory} from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
@@ -474,30 +473,6 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 
 
-if(url.pathname.startsWith('/v2/history/')&&['GET','POST'].includes(request.method)){
- const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
- const session=await personSession(token);
- const role=await verify(request,env);
- const admin=['rabbi','secretary'].includes(role);
- if(!session&&!admin)return respond({error:'Authentication required'},401);
- const actor={role:admin?role:'congregant',personId:session?.personId||null};
- const db=env.CTI_V2_DB,action=url.pathname.slice('/v2/history/'.length);
- try{
-  if(request.method==='GET'){
-   if(action==='archives')return respond({archives:await listArchives(db,actor),name:session?.name||role});
-   if(action==='archive'){const a=await archiveDetail(db,actor,url.searchParams.get('id'));return a?respond(a):respond({error:'Archive unavailable'},404);}
-   if(action==='items'){
-    const q=db.prepare("SELECT item_id,title,item_type,publication_status FROM items"+(admin?"":" WHERE publication_status='published' OR creator_person_id=?")+" ORDER BY title");
-    return respond({items:(await (admin?q:q.bind(actor.personId)).all()).results});
-   }
-  }else{
-   const b=await request.json();
-   if(action==='archive')return respond(await saveArchive(db,actor,b));
-   if(action==='co-creator')return respond(await addCoCreator(db,actor,b.archive_id,b.person_id));
-  }
-  return respond({error:'Unknown history operation'},404);
- }catch(e){return respond({error:'History operation could not be completed'},400);}
-}
 if(url.pathname==='/directory-session'&&request.method==='POST'){
  if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Directory authentication unavailable'},503);
  const ip=request.headers.get('CF-Connecting-IP')||'unknown',key='directory-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
@@ -550,25 +525,25 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
     continue;
    }
    if(op.kind==='relationships'){
- const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
+ const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
  const before=await read(),b=op;
-    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label,'other_id',other_id,'other_name',other_name,'membership_status',membership_status,'notify',notify)) FROM (SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id)) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,id,id,JSON.stringify(before)));
+    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label,'other_id',other_id,'other_name',other_name,'membership_status',membership_status,'life_status',life_status,'notify',notify)) FROM (SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id)) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,id,id,JSON.stringify(before)));
  if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
  const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
- if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
+ if(!other||other===id||!['add','edit','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
  if(relationshipTargets.has(other))return respond({error:'Multiple changes to the same relationship; revise draft'},409);relationshipTargets.add(other);
- const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
- transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status));
- const deceased=p.membership_status==='Meldatho',relationshipStatements=[];let after=null;
- if(b.operation==='add'){
- if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
- if(!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
- const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
+ const p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ? AND life_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status,p.life_status));
+ const deceased=p.life_status==='deceased',relationshipStatements=[];let after=null;
+ if(b.operation==='add'||b.operation==='edit'){
+ if(b.operation==='add'&&!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
+ if(b.operation==='add'&&!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
+ const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other&&r.relationship_id!==old?.relationship_id))return respond({error:'Invalid or duplicate relationship'},409);
  const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','friend','other'].includes(canonical)&&a>c)[a,c]=[c,a];
- const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
- after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
+ const label=String(b.label||'').trim(),reciprocal=String(b.reciprocalLabel||'').trim();if(label.length>120||reciprocal.length>120)return respond({error:'Invalid relationship label'},400);
+ after={relationship_id:old?.relationship_id||'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:(a===id?label:reciprocal)||null,reciprocal_label:(a===id?reciprocal:label)||null};
  if(['parent','grandparent'].includes(canonical))ancestryAdds.push(after);
- relationshipStatements.push(relationshipInsert(db,after));
+ if(b.operation==='edit'){relationshipStatements.push(db.prepare('UPDATE relationships SET person_id_1=?,person_id_2=?,relationship_type=?,relationship_label=?,reciprocal_label=?,status=? WHERE relationship_id=?').bind(a,c,canonical,after.relationship_label,after.reciprocal_label,after.status,old.relationship_id))}else relationshipStatements.push(relationshipInsert(db,after));
  }else if(b.operation==='remove'){relationshipStatements.push(db.prepare('DELETE FROM relationships WHERE relationship_id=? AND (person_id_1=? OR person_id_2=?)').bind(old.relationship_id,id,id))}
  else {if(!deceased)return respond({error:'Not a Meldatho'},400);after=old}
  if(deceased&&b.operation!=='remove'){
@@ -638,15 +613,15 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const saved=await read();if(saved.some(g=>!!g.enrolled!==wanted.has(g.group_id)))return respond({error:'Group readback differs; reload'},409);return respond({groups:saved,expected:JSON.stringify(saved),verified:true});
  }
  if(url.searchParams.get('action')==='relationships'){
- const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
+ const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
  const before=await read();
- if(request.method==='GET'){const people=(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE person_id<>? AND (membership_status='Meldatho' OR (life_status='living' AND membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1))) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;return respond({relationships:before,people,expected:JSON.stringify(before)})}
+ if(request.method==='GET'){const people=(await db.prepare("SELECT person_id,display_name,membership_status,life_status FROM persons WHERE person_id<>? AND (life_status='deceased' OR (life_status='living' AND membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1))) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;return respond({relationships:before,people,expected:JSON.stringify(before)})}
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
  const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
  if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
- const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
- const deceased=p.membership_status==='Meldatho',statements=[];let after=null;
+ const p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ const deceased=p.life_status==='deceased',statements=[];let after=null;
  if(b.operation==='add'){
  if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
  const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
@@ -1190,71 +1165,6 @@ if(url.pathname==='/newsletter/import-events'&&request.method==='POST'){
 }
 const validEventDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number(d.slice(0,4))>=2000&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 const validEventTime=t=>!t||/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:AM|PM)$/i.test(t);
-if(url.pathname==='/leadership/list'&&request.method==='GET'){
- if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
- return respond({leaders:(d.leaders||[]).map(p=>({id:p.id,name:p.name,types:p.types||[],role:p.role||'',serviceYears:p.serviceYears||'',bio:p.introduction||'',fullBio:p.biography||'',photo:p.photo||'',ctiId:p.ctiId||'',photoOriginals:p.photoOriginals||[]}))});
-}
-if(url.pathname==='/leadership/update'&&request.method==='POST'){
- if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- const b=await request.json();
- if(typeof b.id!=='string'||!/^[a-z0-9-]+$/.test(b.id)||typeof b.bio!=='string'||typeof b.fullBio!=='string'||b.bio.length>500||b.fullBio.length>12000)return respond({error:'Check biography text and length'},400);
- const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
- const person=d.leaders?.find(x=>x.id===b.id);if(!person)return respond({error:'Leader not found'},404);
- person.introduction=b.bio.trim();person.biography=b.fullBio.trim();
- await save(env,'content/leaders.json',JSON.stringify(d,null,2)+'\n',f.sha,'Update leadership biography: '+person.name);
- return respond({ok:true});
-}
-if(url.pathname==='/leadership/photo'&&request.method==='POST'){
- if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
- const b=await request.json();
- const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
- if(typeof b.id!=='string'||!/^[a-z0-9-]+$/.test(b.id)||typeof b.thumbnail!=='string'||typeof b.original!=='string'||!formats[b.originalType]||b.thumbnail.length>3000000||b.original.length>11000000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(b.thumbnail))return respond({error:'Invalid photograph or file too large'},400);
- const magic={'image/jpeg':/^\/9j\//,'image/png':/^iVBORw0KGgo/,'image/webp':/^UklGR/};
- if(!magic[b.originalType].test(b.original)||!/^[A-Za-z0-9+/=]+$/.test(b.original))return respond({error:'Original image format does not match upload'},400);
- const f=await gh(env,'content/leaders.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
- const person=d.leaders?.find(x=>x.id===b.id);if(!person||!/^CTI-BIO-\d{3,}$/.test(person.ctiId||''))return respond({error:'CTI-BIO record not found'},404);
- const prefix='assets/biographies/'+person.ctiId+'/'+person.ctiId;
- const thumbPath=prefix+'-THM.jpg';
- const originals=Array.isArray(person.photoOriginals)?person.photoOriginals.slice():[];
- const existingNumbers=new Set(originals.map(x=>Number(x.number)).filter(Number.isInteger));
- // Also inspect filenames in the actual repository, so missing database entries never cause an overwrite.
- let next=1;
- async function fileAt(path){try{return await gh(env,path)}catch(e){if(e.status===404)return null;throw e}}
- let currentThumb=await fileAt(thumbPath);
- if(!originals.length&&currentThumb){
-  const first=prefix+'-ORG-1.jpg';
-  const found=await fileAt(first);
-  if(!found){
-   await gh(env,first,'PUT',{message:'Preserve existing CTI-BIO thumbnail before replacement: '+person.ctiId,content:currentThumb.content.replace(/\s/g,''),branch:'main'});
-  }
-  originals.push({number:1,path:first});existingNumbers.add(1);
- }
- let originalPath;
- for(;;){
-  while(existingNumbers.has(next))next++;
-  originalPath=prefix+'-ORG-'+next+'.'+formats[b.originalType];
-  const collisions=await Promise.all(['jpg','jpeg','png','webp'].map(ext=>fileAt(prefix+'-ORG-'+next+'.'+ext)));
-  if(!collisions.some(Boolean))break;
-  existingNumbers.add(next);next++;
- }
- await gh(env,originalPath,'PUT',{message:'Preserve CTI-BIO original: '+person.ctiId+' #'+next,content:b.original,branch:'main'});
- originals.push({number:next,path:originalPath});
- // Re-read the thumbnail SHA immediately before overwriting it.
- currentThumb=await fileAt(thumbPath);
- await gh(env,thumbPath,'PUT',{message:'Update CTI-BIO thumbnail: '+person.ctiId,content:b.thumbnail,...(currentThumb?{sha:currentThumb.sha}:{}),branch:'main'});
- const fresh=await gh(env,'content/leaders.json'),latest=JSON.parse(new TextDecoder().decode(un64(fresh.content.replace(/\s/g,''))));
- const target=latest.leaders?.find(x=>x.id===b.id);if(!target)return respond({error:'Photographs saved; database update requires attention'},409);
- const merged=new Map((target.photoOriginals||[]).map(x=>[x.path,x]));
- for(const item of originals)merged.set(item.path,item);
- target.photoOriginals=[...merged.values()].sort((x,y)=>x.number-y.number);
- target.originalPhoto=target.photoOriginals[0]?.path||'';
- target.photo=thumbPath;
- target.thumbnailStatus='published';
- target.thumbnailSpecification={width:600,height:800,aspectRatio:'3:4',format:'jpeg',padding:true,backgroundExtensionAllowed:true};
- await save(env,'content/leaders.json',JSON.stringify(latest,null,2)+'\n',fresh.sha,'Update CTI-BIO photograph inventory: '+person.ctiId);
- return respond({ok:true,photo:thumbPath,originalPath,photoOriginals:target.photoOriginals});
-}
 if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const events=d.events||[];if(['rabbi','secretary'].includes(role)&&env.CTI_PRIVATE_SETTINGS){for(const e of events)e.zoomUrl=(await env.CTI_PRIVATE_SETTINGS.get('event:zoom:'+e.id,'json'))?.url||''}return respond({events})}
 if(url.pathname==='/events/add'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);

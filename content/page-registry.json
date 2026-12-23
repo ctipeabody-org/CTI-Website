@@ -102,16 +102,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-013",
-      "path": "admin/leadership.html",
-      "title": "leadership",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-014",
       "path": "admin/login.html",
       "title": "login",
@@ -125,36 +115,6 @@
       "id": "CTI-PAGE-015",
       "path": "admin/mailing-list.html",
       "title": "mailing list",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-016",
-      "path": "admin/meldados-add.html",
-      "title": "meldados add",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-017",
-      "path": "admin/meldados-editor.html",
-      "title": "meldados editor",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-018",
-      "path": "admin/meldados.html",
-      "title": "meldados",
       "visibility": "admin",
       "purpose": null,
       "navigation_section": null,
@@ -372,16 +332,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-045",
-      "path": "leader-profile.html",
-      "title": "leader profile",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-046",
       "path": "leadership-suggestion.html",
       "title": "leadership suggestion",
@@ -395,26 +345,6 @@
       "id": "CTI-PAGE-047",
       "path": "leadership.html",
       "title": "leadership",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-048",
-      "path": "meldado-person.html",
-      "title": "meldado person",
-      "visibility": "public",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-049",
-      "path": "meldados-search.html",
-      "title": "meldados search",
       "visibility": "public",
       "purpose": null,
       "navigation_section": null,
