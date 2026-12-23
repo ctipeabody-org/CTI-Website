@@ -30,3 +30,7 @@ jobs:
           assert sum(bool(a['appear_on_timeline']) for a in d['archives'])>=17
           print('Live History and Timeline verified')
           PY
+          for n in 1 2 3; do
+            curl -fsS -w 'History request %{time_total}s, %{size_download} bytes\n' https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history -o /tmp/history-repeat.json
+            cmp /tmp/history.json /tmp/history-repeat.json
+          done
