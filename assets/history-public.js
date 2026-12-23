@@ -4,7 +4,24 @@ const mode=root.dataset.view;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const href=(kind,id)=>'history-'+kind+'.html?id='+encodeURIComponent(id);
 const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+p.split('/').map(encodeURIComponent).join('/'):null;
-const file=(i,role)=>asset(i?.files?.find(f=>f.role===role)?.github_path);
+const versionedAsset=f=>{const url=asset(f?.github_path);return url&&f.revision!=null?url+'?v='+encodeURIComponent(f.revision):url};
+const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
+const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
+async function browserHistory(){
+ const base=CTI_REPO.apiBase,key='cti-public-history:v1:'+base;
+ const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
+ let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
+ for(let attempt=0;attempt<3;attempt++){
+  let version;try{version=(await get('/public/history-revision')).revision}catch{return get('/public/history')}
+  if(typeof version!=='string')return get('/public/history');
+  if(cached?.revision===version&&Array.isArray(cached.data?.items)&&Array.isArray(cached.data?.archives)&&Array.isArray(cached.data?.memberships))return cached.data;
+  const data=await get('/public/history');
+  if((await get('/public/history-revision')).revision!==version)continue;
+  try{localStorage.setItem(key,JSON.stringify({revision:version,data}))}catch{}
+  return data;
+ }
+ return get('/public/history');
+}
 function timelineRow(x,cover){
  const row=el('div',null,'history-row');
  const a=el('a',null,'history-thumb');a.href=href('archive',x.archive_id);
@@ -61,8 +78,7 @@ async function transcripts(item,parent){
  }
 }
 async function render(){
- const response=await fetch(CTI_REPO.apiBase+'/public/history',{cache:'no-store'});if(!response.ok)throw Error('History unavailable');
- const {archives,items,memberships}=await response.json();
+ const {archives,items,memberships}=await browserHistory();
  const byId=new Map(items.map(i=>[i.item_id,i]));
  const date=x=>(String(x.date_label||'').match(/(?:18|19|20)\d{2}/)||[])[0]||'';
  const sort=(a,b)=>date(b).localeCompare(date(a))||a.title.localeCompare(b.title);
@@ -97,7 +113,7 @@ async function render(){
     const item=members[index];left.replaceChildren(el('h3',item.title));right.replaceChildren();
     const link=el('a',null,'history-main-image');link.href=href('item',item.item_id);
     const src=file(item,'enhanced')||file(item,'original');
-    if(src&&/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=item.caption||item.title;link.append(img)}else link.textContent='Open Item';
+    if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.caption||item.title;link.append(img)}else link.textContent='Open Item';
     left.append(link);
     const controls=el('div',null,'history-item-nav');
     const prev=el('button','◀'),next=el('button','▶');prev.setAttribute('aria-label','Previous Item');next.setAttribute('aria-label','Next Item');
@@ -117,9 +133,9 @@ async function render(){
   if(x.caption)root.append(el('p',x.caption));
   const seen=new Set(),images=[];
   const layout=el('div',null,'history-reading-layout');const visual=el('div'),reading=el('div');layout.append(visual,reading);root.append(layout);
-  for(const f of [...(x.files||[])].sort((a,b)=>(a.role==='enhanced'?0:1)-(b.role==='enhanced'?0:1))){const src=asset(f.github_path);if(!src||seen.has(src)||['thumbnail','transcription'].includes(f.role))continue;seen.add(src);
+  for(const f of [...(x.files||[])].sort((a,b)=>(a.role==='enhanced'?0:1)-(b.role==='enhanced'?0:1))){const src=versionedAsset(f);if(!src||seen.has(src)||['thumbnail','transcription'].includes(f.role))continue;seen.add(src);
    const a=el('a',null,'history-file');a.href=src;
-   if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const alt=x.caption||x.title;if(!images.length){const img=el('img');img.src=src;img.alt=alt;a.append(img)}else a.textContent='View '+f.role+' image';images.push({src,alt,role:f.role,link:a})}else a.textContent='View '+f.role+' file';
+   if(isImage(src)){const alt=x.caption||x.title;if(!images.length){const img=el('img');img.src=src;img.alt=alt;a.append(img)}else a.textContent='View '+f.role+' image';images.push({src,alt,role:f.role,link:a})}else a.textContent='View '+f.role+' file';
    visual.append(a);
   }
   photoViewer(images,visual);await transcripts(x,reading);people(x,reading);credits(x,reading);if(!reading.childElementCount)layout.classList.add('history-no-transcript');
