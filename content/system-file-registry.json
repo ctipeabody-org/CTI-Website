@@ -178,14 +178,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-SYS-023",
-      "path": "assets/leadership-cards.js",
-      "kind": "script",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-SYS-024",
       "path": "assets/meldados.css",
       "kind": "stylesheet",
@@ -556,30 +548,6 @@
     {
       "id": "CTI-SYS-070",
       "path": "content/heritage-image-manifest.json",
-      "kind": "data",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-071",
-      "path": "content/leaders.json",
-      "kind": "data",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-072",
-      "path": "content/leadership-bios.json",
-      "kind": "data",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-073",
-      "path": "content/meldados.json",
       "kind": "data",
       "purpose": null,
       "dependencies": null,
