@@ -24,3 +24,22 @@ export async function readHistory(db) {
   const visible = new Set(memberships.map(m=>m.item_id));
   return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id),sources:sources.filter(s=>s.item_id===i.item_id),identifications:identifications.filter(p=>p.item_id===i.item_id)})),memberships};
 }
+
+// A database revision is checked before serving any cached snapshot. Old KV
+// entries cannot be selected after a committed change, even across edge regions.
+export async function cachedHistory(env) {
+ const db=env.CTI_V2_DB,kv=env.CTI_PRIVATE_SETTINGS;
+ if(!kv) return readHistory(db);
+ const revision=async()=>Number((await db.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first()).revision);
+ for(let attempt=0;attempt<3;attempt++){
+  const version=await revision(),key='public-history:v1:'+version;
+  let cached;
+  try{cached=await kv.get(key,'json')}catch(e){console.warn('History cache read failed',String(e))}
+  if(cached&&cached.revision===version&&cached.data&&await revision()===version)return cached.data;
+  const data=await readHistory(db);
+  if(await revision()!==version)continue;
+  try{await kv.put(key,JSON.stringify({revision:version,data}),{expirationTtl:86400})}catch(e){console.warn('History cache write failed',String(e))}
+  if(await revision()===version)return data;
+ }
+ throw new Error('History changed during snapshot generation; retry');
+}
