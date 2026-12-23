@@ -1,0 +1,29 @@
+name: Audit Archive cover and key metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-cover-key-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read existing assignments and associated Items
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          archives=q("SELECT collection_id,title,collection_type,presentation_type,cover_item_id,key_item_id FROM item_collections ORDER BY collection_id")
+          items=q("SELECT m.collection_id,m.display_order,i.item_id,i.title,i.item_type,i.publication_status,length(coalesce(i.transcript,'')) AS transcript_length,substr(i.caption,1,180) AS caption, EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail') AS has_thumbnail FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id ORDER BY m.collection_id,m.display_order")
+          for a in archives:
+              print(json.dumps({'archive':a,'members':[i for i in items if i['collection_id']==a['collection_id']]},ensure_ascii=False))
+          PY
