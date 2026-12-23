@@ -19,6 +19,10 @@ function card(x,kind,cover){
  const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
+function credits(item,parent){
+ const values=[...new Set((item.sources||[]).flatMap(s=>[s.citation,s.acknowledgment]).filter(Boolean))];
+ if(values.length){const section=el('section',null,'history-transcript');section.append(el('h3','Sources and acknowledgments'));for(const value of values)section.append(el('p',value));parent.append(section)}
+}
 async function transcripts(item,parent){
  if(item.transcript){const section=el('section',null,'history-transcript');section.append(el('h3','Transcript'),el('div',item.transcript,'history-transcript-text'));parent.append(section);return}
 
@@ -58,7 +62,7 @@ async function render(){
    const src=file(key,'enhanced')||file(key,'original');
    if(src&&/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=key.caption||key.title;feature.append(img)}
    feature.append(link);
-   await transcripts(key,feature);
+   await transcripts(key,feature);credits(key,feature);
    root.append(feature);
   }
   root.append(el('h3',x.collection_type==='album'?'Album Items':'Archive Items'));
@@ -73,7 +77,7 @@ async function render(){
    if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=x.caption||x.title;a.append(img)}else a.textContent='View '+f.role;
    root.append(a);
   }
-  await transcripts(x,root);
+  await transcripts(x,root);credits(x,root);
   for(const m of memberships.filter(m=>m.item_id===id)){const a=archives.find(a=>a.archive_id===m.archive_id);if(a){const link=el('a','Back to '+a.title);link.href=href('archive',a.archive_id);root.append(el('p'));root.lastChild.append(link)}}
  }
 }
