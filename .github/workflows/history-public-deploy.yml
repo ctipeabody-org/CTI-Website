@@ -3,7 +3,10 @@ name: Deploy public History API
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/history-public-deploy.yml']
+    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-public.js', 'tests/history-public.test.mjs']
+concurrency:
+  group: history-public-deploy
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
