@@ -1,0 +1,40 @@
+name: Correct Archive cover metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-cover-correction.yml']
+permissions:
+  contents: read
+jobs:
+  correct:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and update existing cover assignments
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          changes=[('CTI-041','ITM041007','ITM041005'),('CTI-044','ITM044001','ITM044002')]
+          before=q('SELECT * FROM item_collections ORDER BY collection_id')
+          for cid,old,new in changes:
+              a=next(a for a in before if a['collection_id']==cid)
+              assert a['cover_item_id']==old
+              assert q("SELECT i.item_id FROM items i JOIN item_collection_memberships m ON m.item_id=i.item_id WHERE m.collection_id=? AND i.item_id=? AND i.item_type='photograph' AND i.publication_status='published' AND EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail')",[cid,new])
+          q("UPDATE item_collections SET cover_item_id=CASE collection_id WHEN 'CTI-041' THEN 'ITM041005' WHEN 'CTI-044' THEN 'ITM044002' END, cover_person_id=NULL WHERE (collection_id='CTI-041' AND cover_item_id='ITM041007') OR (collection_id='CTI-044' AND cover_item_id='ITM044001')")
+          for a in before:
+              for cid,old,new in changes:
+                  if a['collection_id']==cid:
+                      a['cover_item_id']=new
+                      a['cover_person_id']=None
+          assert before==q('SELECT * FROM item_collections ORDER BY collection_id')
+          print('Verified cover metadata changes:',changes)
+          print('All other Archive metadata unchanged')
+          PY
