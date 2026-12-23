@@ -45,7 +45,8 @@ try{
   await page.locator('#memorial-detail').getByRole('link',{name:'Independent photograph'}).click();
   await page.locator('#history-content').getByRole('link',{name:person.name}).waitFor();
   await page.goto(base+'/meldatho.html?id='+person.id);
-  await page.locator('#profile-content').getByRole('heading',{name:'Historical Items'}).waitFor();
+  await page.waitForURL('**/meldados.html?**');
+  await page.locator('#memorial-detail').getByRole('heading',{name:'Historical Items'}).waitFor();
   await page.close();
  }
 }finally{await browser.close();server.close()}
