@@ -4,6 +4,8 @@ on:
     paths:
       - cloudflare/cti-admin-api.js
       - admin/contacts.html
+      - directory.html
+      - assets/directory-workspace.js
       - tests/worker-simulation.mjs
       - .github/workflows/directory-transaction-check.yml
   workflow_dispatch:
@@ -21,6 +23,7 @@ jobs:
         run: |
           cp cloudflare/cti-admin-api.js /tmp/cti-admin-api.mjs
           node --check /tmp/cti-admin-api.mjs
+          node --check assets/directory-workspace.js
           python - <<'PY'
           import re, pathlib
           html=pathlib.Path('admin/contacts.html').read_text()
