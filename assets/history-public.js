@@ -12,11 +12,11 @@ async function browserHistory(){
  const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
  let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
  for(let attempt=0;attempt<3;attempt++){
-  let version;try{version=(await get('/public/history-revision')).revision}catch{return get('/public/history')}
+  let version;try{version=(await get('/public/history?revision=1')).revision}catch{return get('/public/history')}
   if(typeof version!=='string')return get('/public/history');
   if(cached?.revision===version&&Array.isArray(cached.data?.items)&&Array.isArray(cached.data?.archives)&&Array.isArray(cached.data?.memberships))return cached.data;
   const data=await get('/public/history');
-  if((await get('/public/history-revision')).revision!==version)continue;
+  if((await get('/public/history?revision=1')).revision!==version)continue;
   try{localStorage.setItem(key,JSON.stringify({revision:version,data}))}catch{}
   return data;
  }
