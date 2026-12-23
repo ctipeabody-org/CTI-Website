@@ -1,9 +1,14 @@
 // Public history read model. Only explicit public fields leave D1.
 export async function readHistory(db) {
   const all = async sql => (await db.prepare(sql).all()).results;
-  const archives = await all(`SELECT collection_id AS archive_id,title,description,collection_type,cover_item_id,key_item_id,date_label,appear_on_timeline
+  const columns = new Set((await all('PRAGMA table_info(item_collections)')).map(c=>c.name));
+  const itemColumns = new Set((await all('PRAGMA table_info(items)')).map(c=>c.name));
+  const dateField=columns.has('date_label')?'date_label':'NULL AS date_label';
+  const timelineField=columns.has('appear_on_timeline')?'appear_on_timeline':'0 AS appear_on_timeline';
+  const transcriptField=itemColumns.has('transcript')?',transcript':'';
+  const archives = await all(`SELECT collection_id AS archive_id,title,description,collection_type,cover_item_id,key_item_id,${dateField},${timelineField}
     FROM item_collections WHERE collection_type IN ('archive','album') AND publication_status='published'`);
-  const items = await all(`SELECT item_id,title,item_type,caption,description,date_label FROM items WHERE publication_status='published'`);
+  const items = await all(`SELECT item_id,title,item_type,caption,description,date_label${transcriptField} FROM items WHERE publication_status='published'`);
   const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
     FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id
     JOIN items i ON i.item_id=m.item_id WHERE a.collection_type IN ('archive','album')
