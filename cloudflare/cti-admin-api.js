@@ -493,7 +493,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
   if(!v.display_name.trim()||(v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null||v.birth_month!==null&&v.birth_day>new Date(Date.UTC(v.birth_year??2000,v.birth_month,0)).getUTCDate())return respond({error:'Invalid name or birthday'},400);
   if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
-  const transactionGuards=[];
+  const transactionGuards=[],ancestryAdds=[];
   const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false;
   for(const op of draft.operations){
    if(!op||typeof op!=='object'||Array.isArray(op))return respond({error:'Invalid draft operation'},400);
@@ -528,7 +528,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
  const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
  after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
- if(['parent','grandparent'].includes(canonical)&&await circularAncestry(db,after))return respond({error:'Circular ancestry'},409);
+ if(['parent','grandparent'].includes(canonical))ancestryAdds.push(after);
  relationshipStatements.push(relationshipInsert(db,after));
  }else if(b.operation==='remove'){relationshipStatements.push(db.prepare('DELETE FROM relationships WHERE relationship_id=? AND (person_id_1=? OR person_id_2=?)').bind(old.relationship_id,id,id))}
  else {if(!deceased)return respond({error:'Not a Meldatho'},400);after=old}
@@ -555,6 +555,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
    statements.push(old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,cid):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(cid,id,type,value,normalized,'confirmed_by_user'));
   }
   const keys=new Set();for(const c of next.values()){const key=c.method_type==='email'?'email:'+c.value.toLowerCase():['phone','telephone'].includes(c.method_type)?'phone:'+c.value.replace(/[^0-9+]/g,''):null;if(key&&keys.has(key))return respond({error:'Duplicate contact'},409);if(key)keys.add(key)}
+  // Validate the final graph after all staged relationship writes, within the same batch.
+  for(const edge of ancestryAdds)statements.push(db.prepare("WITH RECURSIVE edges(a,b) AS (SELECT CASE WHEN relationship_type IN ('child','grandchild') THEN person_id_2 ELSE person_id_1 END,CASE WHEN relationship_type IN ('child','grandchild') THEN person_id_1 ELSE person_id_2 END FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user')), reachable(node) AS (SELECT ? UNION SELECT edges.b FROM edges JOIN reachable ON edges.a=reachable.node) SELECT CASE WHEN EXISTS(SELECT 1 FROM reachable WHERE node=?) THEN abs(-9223372036854775808) ELSE 1 END").bind(edge.person_id_2,edge.person_id_1));
   statements.push(db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...fields.map(k=>v[k]),id));
   if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn?1:0,draft.optedIn?new Date().toISOString():null));
   statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-draft',JSON.stringify(before),JSON.stringify({values:v,contacts:[...next.values()],optedIn:draft.optedIn,operations:draft.operations}),id));
