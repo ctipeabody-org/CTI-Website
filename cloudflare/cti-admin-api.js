@@ -519,9 +519,11 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
  if(relationshipTargets.has(other))return respond({error:'Multiple changes to the same relationship; revise draft'},409);relationshipTargets.add(other);
  const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status));
  const deceased=p.membership_status==='Meldatho',relationshipStatements=[];let after=null;
  if(b.operation==='add'){
  if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
+ if(!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
  const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
  const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
  const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
@@ -548,6 +550,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
    const cid=old?.contact_id||'C-'+crypto.randomUUID();seen.add(cid);
    if(op.operation==='remove'){next.delete(cid);statements.push(db.prepare('DELETE FROM contact_methods WHERE person_id=? AND contact_id=?').bind(id,cid));continue}
    if(type==='email'&&await db.prepare("SELECT contact_id FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND person_id<>?").bind(normalized,id).first())return respond({error:'Email already registered'},409);
+   if(type==='email')transactionGuards.push(db.prepare("SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND person_id<>?) THEN 1 ELSE abs(-9223372036854775808) END").bind(normalized,id));
    next.set(cid,{contact_id:cid,method_type:type,value});
    statements.push(old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,cid):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(cid,id,type,value,normalized,'confirmed_by_user'));
   }
