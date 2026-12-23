@@ -3,7 +3,7 @@ name: Deploy public History API
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-public.js', 'tests/history-public.test.mjs']
+    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-public.js', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs']
 concurrency:
   group: history-public-deploy
   cancel-in-progress: false
@@ -38,5 +38,5 @@ jobs:
             curl -fsS -w 'History request %{time_total}s, %{size_download} bytes\n' https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history -o /tmp/history-repeat.json
             cmp /tmp/history.json /tmp/history-repeat.json
           done
-          curl -fsS https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history-revision -o /tmp/history-revision.json
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 3 'https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history?revision=1' -o /tmp/history-revision.json
           python -c "import json; r=json.load(open('/tmp/history-revision.json')); assert r['revision'].isdigit(); print('Browser revision endpoint verified')"
