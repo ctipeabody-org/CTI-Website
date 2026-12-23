@@ -14,6 +14,9 @@ const browser=await chromium.launch();
 mkdirSync('history-screenshots',{recursive:true});
 const data={archives:[{archive_id:'COL1',title:'Founding records',collection_type:'archive',appear_on_timeline:1,date_label:'1922',cover_item_id:'ID000001',key_item_id:'ID000001'},{archive_id:'COL2',title:'Community album',collection_type:'album',appear_on_timeline:0}],items:[{item_id:'ID000001',title:'Founding document',item_type:'document',standalone:false,files:[]},{item_id:'ID000002',title:'Independent photograph',item_type:'photo',standalone:true,files:[]}],memberships:[{archive_id:'COL1',item_id:'ID000001',display_order:1}]};
 data.items[0].files=[{role:'original',github_path:'assets/originals/ITM042001-ORG-1.jpg'},{role:'enhanced',github_path:'assets/enhanced/ITM042001-ENH-1.png'},{role:'thumbnail',github_path:'assets/thumbnails/ITM042001-THM-1.png'}];
+data.items[0].transcript='Founding transcript';
+data.items.push({item_id:'ID000003',title:'Second archive document',item_type:'document',standalone:false,transcript:'Second transcript',files:[]});
+data.memberships.push({archive_id:'COL1',item_id:'ID000003',display_order:2});
 const person={id:'P00061',name:'Example Person',biography:'Public biography fixture'};
 data.items[0].identifications=[{person_id:person.id,display_name:person.name}];
 data.items[1].identifications=[{person_id:person.id,display_name:person.name}];
@@ -29,15 +32,26 @@ try{
    assert.equal(await page.locator('.history-home-tabs a').count(),4);
    if(name==='timeline'){assert.equal(await page.locator('.history-row').count(),1);assert.equal(await page.locator('.history-thumb').getAttribute('href'),'history-archive.html?id=COL1')}
    if(name==='collections')assert.equal(await page.locator('.history-card').count(),3);
+   if(name==='archive'){
+    assert.match(await page.locator('.history-main-image img').getAttribute('src'),/ENH-1\.png$/);
+    await page.getByText('Founding transcript',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Next Item'}).click();
+    await page.getByText('Second transcript',{exact:true}).waitFor();
+    assert.equal(await page.locator('.history-main-image').getAttribute('href'),'history-item.html?id=ID000003');
+    assert.equal(await page.locator('.history-grid .history-card').count(),2);
+    await page.getByRole('button',{name:'Previous Item'}).click();
+    await page.getByText('Founding transcript',{exact:true}).waitFor();
+   }
    await page.screenshot({path:'history-screenshots/'+name+'-'+width+'.png',fullPage:true});
   }
   await page.locator('.history-file').first().click();
   const viewer=page.locator('.history-photo-viewer');
   await viewer.waitFor({state:'visible'});
   await viewer.locator('img').evaluate(img=>img.decode());
+  assert.match(await viewer.locator('img').getAttribute('src'),/ENH-1\.png$/);
   await viewer.getByRole('button',{name:'Next'}).click();
   await viewer.locator('img').evaluate(img=>img.decode());
-  assert.match(await viewer.locator('img').getAttribute('src'),/ENH-1\.png$/);
+  assert.match(await viewer.locator('img').getAttribute('src'),/ORG-1\.jpg$/);
   await page.keyboard.press('Escape');
   await viewer.waitFor({state:'hidden'});
   await page.locator('#history-content').getByRole('link',{name:person.name}).click();
