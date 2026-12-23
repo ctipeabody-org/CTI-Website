@@ -17,8 +17,10 @@ export async function readHistory(db) {
     WHERE i.publication_status='published' AND f.verification_status='verified' AND f.github_path IS NOT NULL
     AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY CASE WHEN f.role='thumbnail' AND f.width=800 AND f.height=600 THEN 0 ELSE 1 END,f.sequence,f.revision DESC`);
   const sources = await all(`SELECT s.item_id,s.citation,s.acknowledgment FROM item_sources s JOIN items i ON i.item_id=s.item_id WHERE i.publication_status='published'`);
+  const personColumns=new Set((await all('PRAGMA table_info(persons)')).map(c=>c.name));
+  const identifications=personColumns.has('public_biography')?await all(`SELECT ip.item_id,p.person_id,p.display_name,ip.display_order FROM item_persons ip JOIN persons p ON p.person_id=ip.person_id JOIN items i ON i.item_id=ip.item_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed') AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' ORDER BY ip.display_order,p.display_name`):[];
   const assigned = await all(`SELECT DISTINCT m.item_id FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE a.collection_type IN ('archive','album')`);
   const hidden = new Set(assigned.map(x=>x.item_id));
   const visible = new Set(memberships.map(m=>m.item_id));
-  return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id),sources:sources.filter(s=>s.item_id===i.item_id)})),memberships};
+  return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id),sources:sources.filter(s=>s.item_id===i.item_id),identifications:identifications.filter(p=>p.item_id===i.item_id)})),memberships};
 }
