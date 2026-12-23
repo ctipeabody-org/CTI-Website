@@ -482,6 +482,34 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   if(request.method!=='GET')return respond({error:'Method not allowed'},405);
   return respond({people:installed?(await db.prepare("SELECT p.display_name,p.public_portrait FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND d.opted_in=1 ORDER BY p.display_name COLLATE NOCASE").all()).results:[]});
  }
+
+ if(url.searchParams.get('action')==='relationships'){
+ const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
+ const before=await read();
+ if(request.method==='GET'){const people=(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE person_id<>? AND (membership_status='Meldatho' OR person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1)) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;return respond({relationships:before,people,expected:JSON.stringify(before)})}
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
+ const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
+ if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
+ const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ const deceased=p.membership_status==='Meldatho',statements=[];let after=null;
+ if(b.operation==='add'){
+ const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
+ const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','other'].includes(canonical)&&a>c)[a,c]=[c,a];
+ const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
+ after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
+ if(['parent','grandparent'].includes(canonical)&&await circularAncestry(db,after))return respond({error:'Circular ancestry'},409);
+ statements.push(relationshipInsert(db,after));
+ }else if(b.operation==='remove'){statements.push(db.prepare('DELETE FROM relationships WHERE relationship_id=? AND (person_id_1=? OR person_id_2=?)').bind(old.relationship_id,id,id))}
+ else {if(!deceased)return respond({error:'Not a Meldatho'},400);after=old}
+ if(deceased&&b.operation!=='remove'){
+ if(typeof b.notify!=='boolean')return respond({error:'Notification preference required'},400);
+ if(b.notify)statements.push(db.prepare("INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) SELECT ?,?,'','' WHERE NOT EXISTS (SELECT 1 FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?)").bind(id,other,id,other));
+ else statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?').bind(id,other));
+ }
+ statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-relationship-'+b.operation,JSON.stringify(old||null),JSON.stringify({relationship:after,notify:b.notify}),id));
+ await db.batch(statements);const saved=await read();return respond({relationships:saved,expected:JSON.stringify(saved)});
+ }
  const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
  const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null});
  const before=await read();
