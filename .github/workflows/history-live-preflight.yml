@@ -45,4 +45,5 @@ jobs:
           print('Missing published paths',missing)
           print('Person schema columns',[x['name'] for x in q('PRAGMA table_info(persons)')])
           print('Identification statuses',q('SELECT identification_status,COUNT(*) AS total FROM item_persons GROUP BY identification_status'))
+          print('Public historical identification examples',q("SELECT i.item_id,i.title,p.person_id,p.display_name,ip.identification_status FROM item_persons ip JOIN items i ON i.item_id=ip.item_id JOIN persons p ON p.person_id=ip.person_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported') AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' LIMIT 5"))
           PY
