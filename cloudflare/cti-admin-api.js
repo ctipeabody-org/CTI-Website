@@ -460,6 +460,45 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 
 
+if(url.pathname==='/directory-session'&&request.method==='POST'){
+ if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Directory authentication unavailable'},503);
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown',key='directory-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
+ const attempts=Number(await subs.get(key)||0);if(attempts>=10)return respond({error:'Try again in 15 minutes'},429);
+ await subs.put(key,String(attempts+1),{expirationTtl:1800});
+ const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
+ if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof b.password!=='string'||b.password.length>256||!await passwordCheck(b.password,env.CONGREGATION_PASSWORD))return respond({error:'Invalid email or congregation password'},401);
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(email).all()).results;
+ if(matches.length!==1)return respond({error:'Email could not be uniquely matched; contact the office'},409);
+ const session=token();await subs.put('directory-session:'+session,JSON.stringify({personId:matches[0].person_id,email}),{expirationTtl:3600});return respond({token:session});
+}
+if(['/directory/people','/directory/me'].includes(url.pathname)){
+ const t=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');
+ const session=/^[a-f0-9-]{72}$/.test(t)&&subs?await subs.get('directory-session:'+t,'json'):null;
+ if(!session)return respond({error:'Authenticate to continue'},401);
+ const db=env.CTI_V2_DB,id=session.personId;
+ if(!await db.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(id,session.email).first())return respond({error:'Session expired'},401);
+ const installed=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first();
+ if(url.pathname==='/directory/people'){
+  if(request.method!=='GET')return respond({error:'Method not allowed'},405);
+  return respond({people:installed?(await db.prepare("SELECT p.display_name,p.public_portrait FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND d.opted_in=1 ORDER BY p.display_name COLLATE NOCASE").all()).results:[]});
+ }
+ const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
+ const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null});
+ const before=await read();
+ if(request.method==='GET')return respond({...before,expected:JSON.stringify(before),directoryInstalled:!!installed});
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
+ const v=b.values;if(!v||Object.keys(v).some(k=>!fields.includes(k)))return respond({error:'Invalid fields'},400);
+ for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
+ if(!v.display_name.trim()||typeof b.optedIn!=='boolean')return respond({error:'Invalid name or consent'},400);
+ if(!installed&&b.optedIn)return respond({error:'Directory consent schema not installed'},409);
+ const statements=[db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+" WHERE person_id=? AND membership_status='Current'").bind(...fields.map(k=>v[k]),id)];
+ if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,b.optedIn?1:0,b.optedIn?new Date().toISOString():null));
+ statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-edit',JSON.stringify(before),JSON.stringify({values:v,optedIn:b.optedIn}),id));
+ await db.batch(statements);const saved=await read();return respond({...saved,expected:JSON.stringify(saved),directoryInstalled:!!installed});
+}
+
+
 if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
  const role=await verify(request,env);if(!['rabbi','president','secretary','board'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;
