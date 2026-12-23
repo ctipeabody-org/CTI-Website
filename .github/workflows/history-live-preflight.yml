@@ -29,4 +29,8 @@ jobs:
           print('Collection status counts',q('SELECT collection_type,publication_status,COUNT(*) AS total FROM item_collections GROUP BY collection_type,publication_status'))
           print('Item status counts',q('SELECT publication_status,COUNT(*) AS total FROM items GROUP BY publication_status'))
           print('Story links',q("SELECT item_id,publication_status FROM items WHERE item_id IN ('ID001011','ID001042','ID001043')"))
+          print('Public item identities',q("SELECT item_id,title,date_label FROM items WHERE publication_status='published'"))
+          print('Public archive identities',q("SELECT collection_id,title,key_item_id,cover_item_id,presentation_type FROM item_collections WHERE publication_status='published'"))
+          print('Transcript counts',q("SELECT COUNT(*) AS total FROM items WHERE transcript IS NOT NULL AND trim(transcript)<>''"))
+          print('File status counts',q("SELECT role,verification_status,COUNT(*) AS total FROM item_files GROUP BY role,verification_status"))
           PY
