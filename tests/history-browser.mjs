@@ -38,7 +38,8 @@ try{
     await page.getByRole('button',{name:'Next Item'}).click();
     await page.getByText('Second transcript',{exact:true}).waitFor();
     assert.equal(await page.locator('.history-main-image').getAttribute('href'),'history-item.html?id=ID000003');
-    assert.equal(await page.locator('.history-grid .history-card').count(),2);
+    assert.equal(await page.locator('.history-grid .history-card').count(),1);
+    assert.equal(await page.locator('.history-grid .history-card').getAttribute('href'),'history-item.html?id=ID000003');
     await page.getByRole('button',{name:'Previous Item'}).click();
     await page.getByText('Founding transcript',{exact:true}).waitFor();
    }
