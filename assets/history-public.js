@@ -8,7 +8,7 @@ const file=(i,role)=>asset(i?.files?.find(f=>f.role===role)?.github_path);
 function timelineRow(x,cover){
  const row=el('div',null,'history-row');
  const a=el('a',null,'history-thumb');a.href=href('archive',x.archive_id);
- const src=file(cover,'thumbnail');
+ const src=file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original');
  if(src){const img=el('img');img.src=src;img.alt=x.title;img.loading='lazy';a.append(img)}else a.textContent='View Archive';
  const copy=el('div',null,'history-copy'),title=el('h3'),link=el('a',x.title);link.href=a.href;title.append(link);
  copy.append(el('div',x.date_label,'year'),title);
@@ -16,7 +16,7 @@ function timelineRow(x,cover){
 }
 function card(x,kind,cover){
  const a=el('a',null,'history-card');a.href=href(kind,kind==='archive'?x.archive_id:x.item_id);
- const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
+ const src=file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
 function photoViewer(images,parent){
@@ -111,8 +111,8 @@ async function render(){
   }
   root.append(el('h3',x.collection_type==='album'?'Album Items':'Archive Items'));
   const grid=el('div',null,'history-grid');
-  for(const m of memberships.filter(m=>m.archive_id===id).sort((a,b)=>a.display_order-b.display_order)){const i=byId.get(m.item_id);if(i)grid.append(card(i,'item',i))}
-  root.append(grid);
+  for(const m of memberships.filter(m=>m.archive_id===id).sort((a,b)=>a.display_order-b.display_order)){const i=byId.get(m.item_id);if(i&&i.item_id!==x.key_item_id)grid.append(card(i,'item',i))}
+  if(grid.childElementCount)root.append(grid);else root.lastChild.remove();
  }else{
   if(x.caption)root.append(el('p',x.caption));
   const seen=new Set(),images=[];
