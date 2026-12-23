@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {readHistory} from '../cloudflare/history-public.js';
+import {readHistory,cachedHistory} from '../cloudflare/history-public.js';
 test('public history visibility, order and asset selection without changing source records',async()=>{
  const sql=new DatabaseSync(':memory:');
  sql.exec('CREATE TABLE persons(person_id TEXT PRIMARY KEY)');
@@ -33,5 +33,19 @@ test('public history visibility, order and asset selection without changing sour
  assert.equal(data.memberships.length,2);
  assert.equal(data.archives.find(a=>a.archive_id==='COL1').key_item_id,'ID000001');
  assert.deepEqual(sql.prepare('SELECT * FROM items ORDER BY item_id').all(),before);
+ sql.exec(readFileSync(new URL('../cloudflare/history-cache-revision.sql',import.meta.url),'utf8'));
+ let reads=0;
+ const cache=new Map();
+ const env={CTI_V2_DB:{prepare(query){return {async all(){reads++;return {results:sql.prepare(query).all()}},async first(){return sql.prepare(query).get()}}}},CTI_PRIVATE_SETTINGS:{async get(key){return cache.has(key)?JSON.parse(cache.get(key)):null},async put(key,value){cache.set(key,value)}}};
+ const cold=await cachedHistory(env);
+ assert.deepEqual(JSON.parse(JSON.stringify(cold)),JSON.parse(JSON.stringify(data)));
+ const coldReads=reads;
+ assert.deepEqual(JSON.parse(JSON.stringify(await cachedHistory(env))),JSON.parse(JSON.stringify(cold)));
+ assert.equal(reads,coldReads,'warm cache avoids full history queries');
+ sql.exec("UPDATE items SET publication_status='draft' WHERE item_id='ID000001'");
+ const changed=await cachedHistory(env);
+ assert.ok(!changed.items.some(i=>i.item_id==='ID000001'));
+ assert.ok(reads>coldReads);
+ assert.equal(cache.size,2);
  sql.close();
 });
