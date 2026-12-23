@@ -519,9 +519,9 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
  if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
  if(relationshipTargets.has(other))return respond({error:'Multiple changes to the same relationship; revise draft'},409);relationshipTargets.add(other);
- const p=await db.prepare('SELECT person_id,membership_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
- transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status));
- const deceased=p.membership_status==='Meldatho',relationshipStatements=[];let after=null;
+ const p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+ transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ? AND life_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status,p.life_status));
+ const deceased=p.life_status==='deceased',relationshipStatements=[];let after=null;
  if(b.operation==='add'){
  if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
  if(!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
