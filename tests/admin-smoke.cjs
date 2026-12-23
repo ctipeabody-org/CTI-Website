@@ -32,7 +32,7 @@ test('service calendar engine loads',()=>{
  assert.ok(!cancelled.some(s=>s.id===monthly.id));
 });
 test('admin calendar editor uses shared engine',()=>{const s=read('admin/schedule.html');assert.match(s,/CTIServiceCalendar\.build/);assert.match(s,/overrides/);assert.match(s,/saveRow\(s,false,save\)/);assert.match(s,/saveRow\(s,true,del\)/);assert.match(s,/CTIAuth\.api\('\/publish'/);assert.match(s,/expectedSha/)});
-test('Meldados editor uses authenticated API',()=>{const s=read('admin/meldados-editor.js');assert.match(s,/CTIAuth\.api/);assert.match(s,/expectedSha/)});
+test('Canonical Person memorial editor uses authenticated API and expected record',()=>{const s=read('admin/person-memorial.js'), page=read('admin/contacts.html');assert.match(s,/CTIAuth\.api\('\/v2\/person-memorial/);assert.match(s,/expected:p,values/);assert.match(page,/CTIAuth\.requireRole\(true\)/);assert.match(page,/person-memorial\.js/)});
 test('Friday email preview generates portable absolute links',()=>{
  const src=read('admin/torah-publisher.js');
  const start=src.indexOf('const emailBody=CTITorahMarkdown.render(clean)'),end=src.indexOf('const serviceDate=',start);
