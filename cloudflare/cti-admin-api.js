@@ -323,7 +323,7 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
 }
 if(url.pathname==='/public/history-person'&&request.method==='GET'){
  const id=url.searchParams.get('id');
- const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' AND EXISTS(SELECT 1 FROM item_persons ip JOIN items i ON i.item_id=ip.item_id WHERE ip.person_id=p.person_id AND i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed'))").bind(id).first();
+ const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' AND EXISTS(SELECT 1 FROM item_persons ip JOIN items i ON i.item_id=ip.item_id WHERE ip.person_id=p.person_id AND i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed'))").bind(id).first();
  if(!person)return respond({error:'Biography unavailable'},404);
  const history=await readHistory(env.CTI_V2_DB);
  const items=history.items.filter(i=>i.identifications.some(p=>p.person_id===id));
