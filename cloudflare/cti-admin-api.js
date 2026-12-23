@@ -31,10 +31,10 @@ async function archivePortrait(env,personId,actorId,bytes){
  if(actual!==hash||saved.sha256!==hash)throw Error('Portrait archive verification failed');
  return {filename,hash};
 }
-async function replaceMemorialPortrait(env,personId,actorId,role,bytes,undoOf=null){
+async function replaceMemorialPortrait(env,personId,actorId,role,bytes,undoOf=null,living=false){
  if(!/^P[0-9]+$/.test(personId))throw Error('Invalid Person ID');
  const db=env.CTI_V2_DB,path='assets/portraits/'+personId+'.jpg';
- const person=await db.prepare("SELECT public_portrait FROM persons WHERE person_id=? AND membership_status='Meldatho'").bind(personId).first();
+ const person=await db.prepare("SELECT public_portrait FROM persons WHERE person_id=? AND membership_status=?").bind(personId,living?'Current':'Meldatho').first();
  if(!person)throw Error('Person not found');
  let current=null;try{current=await gh(env,path)}catch(e){if(e.status!==404)throw e}
  const prior=current?await archivePortrait(env,personId,actorId,un64(current.content.replace(/\s/g,''))):null;
@@ -484,6 +484,15 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  }
 
 
+ if(url.searchParams.get('action')==='logout'&&request.method==='POST'){await subs.delete('directory-session:'+t);return respond({ok:true})}
+ if(url.searchParams.get('action')==='portrait'&&request.method==='POST'){
+ const b=await request.json(),photo=b.photo;
+ if(typeof photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)||photo.length>900000)return respond({error:'Upload a normalized JPEG portrait'},400);
+ const bytes=un64(photo.split(',')[1]);if(bytes[0]!==255||bytes[1]!==216)return respond({error:'Invalid JPEG'},400);
+ const current=await db.prepare('SELECT public_portrait FROM persons WHERE person_id=?').bind(id).first();
+ if(current.public_portrait!==b.expected)return respond({error:'Portrait changed; reload'},409);
+ try{return respond({ok:true,...await replaceMemorialPortrait(env,id,id,'congregant',bytes,null,true)})}catch(e){return respond({error:e.message},409)}
+ }
  if(url.searchParams.get('action')==='groups'){
  const read=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
  const before=await read();if(request.method==='GET')return respond({groups:before,expected:JSON.stringify(before)});
