@@ -478,6 +478,42 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const db=env.CTI_V2_DB,id=session.personId;
  if(!await db.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(id,session.email).first())return respond({error:'Session expired'},401);
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first();
+ const action=url.searchParams.get('action');
+ if(action==='save'&&request.method==='POST'){
+  const draft=await request.json();
+  if(!draft||!Array.isArray(draft.operations)||draft.operations.length>100)return respond({error:'Invalid draft'},400);
+  const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
+  const person=await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first();
+  const contacts=(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results;
+  const consent=installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null;
+  const before={person,contacts,consent};
+  if(draft.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
+  const v=draft.values;
+  if(!v||Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k))||typeof draft.optedIn!=='boolean')return respond({error:'Invalid personal fields'},400);
+  for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
+  if(!v.display_name.trim()||(v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null||v.birth_month!==null&&v.birth_day>new Date(Date.UTC(v.birth_year??2000,v.birth_month,0)).getUTCDate())return respond({error:'Invalid name or birthday'},400);
+  if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
+  const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set();
+  for(const op of draft.operations){
+   if(op.kind!=='contact')return respond({error:'Unsupported draft operation'},400);
+   const old=next.get(op.contactId),type=old?.method_type||op.type,value=String(op.value||'').trim();
+   if(!['add','edit','remove'].includes(op.operation)||op.operation!=='add'&&(!old||seen.has(op.contactId)))return respond({error:'Invalid contact operation'},400);
+   if(old?.method_type==='email'&&old.value.toLowerCase()===session.email)return respond({error:'Authentication email must be changed through the office'},403);
+   if(op.operation!=='remove'&&(!['email','phone','telephone'].includes(type)||value.length>254||!(type==='email'?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value):/^\+?[0-9().\s-]{7,40}$/.test(value))))return respond({error:'Invalid contact'},400);
+   const normalized=type==='email'?value.toLowerCase():value.replace(/[^0-9+]/g,'');
+   const cid=old?.contact_id||'C-'+crypto.randomUUID();seen.add(cid);
+   if(op.operation==='remove'){next.delete(cid);statements.push(db.prepare('DELETE FROM contact_methods WHERE person_id=? AND contact_id=?').bind(id,cid));continue}
+   if(type==='email'&&await db.prepare("SELECT contact_id FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND person_id<>?").bind(normalized,id).first())return respond({error:'Email already registered'},409);
+   next.set(cid,{contact_id:cid,method_type:type,value});
+   statements.push(old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,cid):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(cid,id,type,value,normalized,'confirmed_by_user'));
+  }
+  const keys=new Set();for(const c of next.values()){const key=c.method_type==='email'?'email:'+c.value.toLowerCase():['phone','telephone'].includes(c.method_type)?'phone:'+c.value.replace(/[^0-9+]/g,''):null;if(key&&keys.has(key))return respond({error:'Duplicate contact'},409);if(key)keys.add(key)}
+  statements.push(db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...fields.map(k=>v[k]),id));
+  if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn?1:0,draft.optedIn?new Date().toISOString():null));
+  statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-draft',JSON.stringify(before),JSON.stringify({values:v,contacts:[...next.values()],optedIn:draft.optedIn}),id));
+  await db.batch(statements);return respond({ok:true});
+ }
+
  if(url.pathname==='/directory/people'){
   if(request.method!=='GET')return respond({error:'Method not allowed'},405);
   return respond({people:installed?(await db.prepare("SELECT p.display_name,p.public_portrait FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND d.opted_in=1 ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id").all()).results:[]});
