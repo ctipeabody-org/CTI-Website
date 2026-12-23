@@ -495,6 +495,17 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
   const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set();
   for(const op of draft.operations){
+   if(op.kind==='groups'){
+    const readGroups=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
+    const groups=await readGroups();
+    if(op.expected!==JSON.stringify(groups))return respond({error:'Group memberships changed; reload'},409);
+    if(!Array.isArray(op.selected)||new Set(op.selected).size!==op.selected.length||op.selected.some(g=>!groups.some(x=>x.group_id===g)))return respond({error:'Invalid group selection'},400);
+    const wanted=new Set(op.selected);
+    for(const g of groups){if(!!g.enrolled===wanted.has(g.group_id))continue;if(g.protected)return respond({error:'Membership managed by staff'},403);
+    if(wanted.has(g.group_id))statements.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=?)").bind(crypto.randomUUID(),g.group_id,id,g.group_id,id));
+    else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL").bind(g.group_id,id));}
+    continue;
+   }
    if(op.kind!=='contact')return respond({error:'Unsupported draft operation'},400);
    const old=next.get(op.contactId),type=old?.method_type||op.type,value=String(op.value||'').trim();
    if(!['add','edit','remove'].includes(op.operation)||op.operation!=='add'&&(!old||seen.has(op.contactId)))return respond({error:'Invalid contact operation'},400);
@@ -510,7 +521,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   const keys=new Set();for(const c of next.values()){const key=c.method_type==='email'?'email:'+c.value.toLowerCase():['phone','telephone'].includes(c.method_type)?'phone:'+c.value.replace(/[^0-9+]/g,''):null;if(key&&keys.has(key))return respond({error:'Duplicate contact'},409);if(key)keys.add(key)}
   statements.push(db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...fields.map(k=>v[k]),id));
   if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn?1:0,draft.optedIn?new Date().toISOString():null));
-  statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-draft',JSON.stringify(before),JSON.stringify({values:v,contacts:[...next.values()],optedIn:draft.optedIn}),id));
+  statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-draft',JSON.stringify(before),JSON.stringify({values:v,contacts:[...next.values()],optedIn:draft.optedIn,operations:draft.operations}),id));
   await db.batch(statements);return respond({ok:true});
  }
 
