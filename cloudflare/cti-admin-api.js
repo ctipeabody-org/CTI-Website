@@ -321,6 +321,15 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
  const email=await env.CTI_MAILING_LISTS?.get('email-config:error-report-recipient')||'rabbi@ctipeabody.org';
  return respond({email});
 }
+if(url.pathname==='/public/history-person'&&request.method==='GET'){
+ const id=url.searchParams.get('id');
+ const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' AND EXISTS(SELECT 1 FROM item_persons ip JOIN items i ON i.item_id=ip.item_id WHERE ip.person_id=p.person_id AND i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed'))").bind(id).first();
+ if(!person)return respond({error:'Biography unavailable'},404);
+ const history=await readHistory(env.CTI_V2_DB);
+ const items=history.items.filter(i=>i.identifications.some(p=>p.person_id===id));
+ if(!items.length)return respond({error:'Biography unavailable'},404);
+ return respond({person,items});
+}
 if(url.pathname==='/public/history'&&request.method==='GET'){
  return respond(await readHistory(env.CTI_V2_DB));
 }
