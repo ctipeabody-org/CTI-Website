@@ -50,38 +50,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-SYS-007",
-      "path": "admin/meldados-add.js",
-      "kind": "script",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-008",
-      "path": "admin/meldados-admin.js",
-      "kind": "script",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-009",
-      "path": "admin/meldados-editor.js",
-      "kind": "script",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-SYS-010",
-      "path": "admin/meldados-name-request.js",
-      "kind": "script",
-      "purpose": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-SYS-011",
       "path": "admin/newsletter-parser.js",
       "kind": "script",
