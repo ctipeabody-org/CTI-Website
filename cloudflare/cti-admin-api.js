@@ -493,8 +493,10 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
   if(!v.display_name.trim()||(v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null||v.birth_month!==null&&v.birth_day>new Date(Date.UTC(v.birth_year??2000,v.birth_month,0)).getUTCDate())return respond({error:'Invalid name or birthday'},400);
   if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
+  const transactionGuards=[];
   const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false;
   for(const op of draft.operations){
+   if(!op||typeof op!=='object'||Array.isArray(op))return respond({error:'Invalid draft operation'},400);
    if(op.kind==='groups'){
     if(groupSeen)return respond({error:'Duplicate group draft'},400);groupSeen=true;
     const readGroups=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
@@ -554,7 +556,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   // A failing guard aborts the entire D1 batch, including audit writes.
   const guard=db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND life_status='living' AND membership_status='Current' AND "+fields.map(k=>k+' IS ?').join(' AND ')+" AND public_portrait IS ?) AND (SELECT count(*) FROM contact_methods WHERE person_id=?)=? AND EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND method_type='email' AND lower(normalized_value)=?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,...fields.map(k=>person[k]),person.public_portrait,id,contacts.length,id,session.email);
   const contactGuards=contacts.map(c=>db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND contact_id=? AND method_type IS ? AND value IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,c.contact_id,c.method_type,c.value));
-  try{await db.batch([guard,...contactGuards,...statements])}catch(e){return respond({error:'Draft transaction rejected; no relational changes committed'},409)}return respond({ok:true});
+  if(installed)transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT opted_in FROM person_directory_preferences WHERE person_id=?) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,consent?.opted_in??null));
+  try{await db.batch([guard,...contactGuards,...transactionGuards,...statements])}catch(e){return respond({error:'Draft transaction rejected; no relational changes committed'},409)}return respond({ok:true});
  }
 
  if(url.pathname==='/directory/people'){
