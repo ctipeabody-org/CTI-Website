@@ -12,7 +12,8 @@ PAGES = {
     "admin/mailing-list.html": None,
     "admin/leadership.html": None,
     "admin/torah-studio.html": "admin/torah-publisher.js",
-    "admin/meldados-add.html": "admin/meldados-add.js",
+    "admin/contacts.html": "admin/person-memorial.js",
+    "admin/groups.html": None,
     "admin/meldatho-notifications.html": None,
 }
 failures = []
