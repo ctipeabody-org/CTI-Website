@@ -13,6 +13,7 @@ const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch();
 mkdirSync('history-screenshots',{recursive:true});
 const data={archives:[{archive_id:'COL1',title:'Founding records',collection_type:'archive',appear_on_timeline:1,date_label:'1922',cover_item_id:'ID000001',key_item_id:'ID000001'},{archive_id:'COL2',title:'Community album',collection_type:'album',appear_on_timeline:0}],items:[{item_id:'ID000001',title:'Founding document',item_type:'document',standalone:false,files:[]},{item_id:'ID000002',title:'Independent photograph',item_type:'photo',standalone:true,files:[]}],memberships:[{archive_id:'COL1',item_id:'ID000001',display_order:1}]};
+data.items[0].files=[{role:'original',github_path:'assets/originals/ITM042001-ORG-1.jpg'},{role:'enhanced',github_path:'assets/enhanced/ITM042001-ENH-1.png'},{role:'thumbnail',github_path:'assets/thumbnails/ITM042001-THM-1.png'}];
 const person={id:'P00061',name:'Example Person',biography:'Public biography fixture'};
 data.items[0].identifications=[{person_id:person.id,display_name:person.name}];
 data.items[1].identifications=[{person_id:person.id,display_name:person.name}];
@@ -30,6 +31,15 @@ try{
    if(name==='collections')assert.equal(await page.locator('.history-card').count(),3);
    await page.screenshot({path:'history-screenshots/'+name+'-'+width+'.png',fullPage:true});
   }
+  await page.locator('.history-file').first().click();
+  const viewer=page.locator('.history-photo-viewer');
+  await viewer.waitFor({state:'visible'});
+  await viewer.locator('img').evaluate(img=>img.decode());
+  await viewer.getByRole('button',{name:'Next'}).click();
+  await viewer.locator('img').evaluate(img=>img.decode());
+  assert.match(await viewer.locator('img').getAttribute('src'),/ENH-1\.png$/);
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({state:'hidden'});
   await page.locator('#history-content').getByRole('link',{name:person.name}).click();
   await page.getByText('Public biography fixture',{exact:true}).waitFor();
   await page.getByRole('heading',{name:'Historical Items'}).waitFor();
