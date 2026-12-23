@@ -19,6 +19,19 @@ function card(x,kind,cover){
  const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
+function people(item,parent){
+ const persons=item.identifications||[];
+ if(!persons.length)return;
+ const section=el('section',null,'history-transcript');
+ section.append(el('h3','People identified in this Item'));
+ const list=el('ul');
+ for(const person of persons){
+  const li=el('li'),link=el('a',person.display_name);
+  link.href='person.html?id='+encodeURIComponent(person.person_id);
+  li.append(link);list.append(li);
+ }
+ section.append(list);parent.append(section);
+}
 function credits(item,parent){
  const values=[...new Set((item.sources||[]).flatMap(s=>[s.citation,s.acknowledgment]).filter(Boolean))];
  if(values.length){const section=el('section',null,'history-transcript');section.append(el('h3','Sources and acknowledgments'));for(const value of values)section.append(el('p',value));parent.append(section)}
@@ -77,7 +90,7 @@ async function render(){
    if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=x.caption||x.title;a.append(img)}else a.textContent='View '+f.role;
    root.append(a);
   }
-  await transcripts(x,root);credits(x,root);
+  people(x,root);await transcripts(x,root);credits(x,root);
   for(const m of memberships.filter(m=>m.item_id===id)){const a=archives.find(a=>a.archive_id===m.archive_id);if(a){const link=el('a','Back to '+a.title);link.href=href('archive',a.archive_id);root.append(el('p'));root.lastChild.append(link)}}
  }
 }
