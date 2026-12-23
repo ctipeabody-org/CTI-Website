@@ -19,6 +19,19 @@ function card(x,kind,cover){
  const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
+function photoViewer(images,parent){
+ if(!images.length)return;
+ const dialog=el('dialog',null,'history-photo-viewer');
+ const image=el('img'),caption=el('p'),controls=el('div');
+ const close=el('button','Close'),prev=el('button','Previous'),next=el('button','Next'),original=el('a','Open original file');
+ let index=0,trigger;
+ const show=n=>{index=(n+images.length)%images.length;const current=images[index];image.src=current.src;image.alt=current.alt;caption.textContent=current.role+' — '+(index+1)+' of '+images.length;original.href=images.find(x=>x.role==='original')?.src||current.src;prev.disabled=next.disabled=images.length<2};
+ close.onclick=()=>dialog.close();prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1);
+ dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();show(index-1)}if(e.key==='ArrowRight'){e.preventDefault();show(index+1)}});
+ dialog.addEventListener('close',()=>trigger?.focus());
+ controls.append(close,prev,next,original);dialog.append(controls,image,caption);parent.append(dialog);
+ images.forEach((x,i)=>x.link.addEventListener('click',e=>{e.preventDefault();trigger=x.link;show(i);dialog.showModal();close.focus()}));
+}
 function people(item,parent){
  const persons=item.identifications||[];
  if(!persons.length)return;
@@ -84,13 +97,13 @@ async function render(){
   root.append(grid);
  }else{
   if(x.caption)root.append(el('p',x.caption));
-  const seen=new Set();
+  const seen=new Set(),images=[];
   for(const f of x.files||[]){const src=asset(f.github_path);if(!src||seen.has(src)||['thumbnail','transcription'].includes(f.role))continue;seen.add(src);
    const a=el('a',null,'history-file');a.href=src;
-   if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=x.caption||x.title;a.append(img)}else a.textContent='View '+f.role;
+   if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=x.caption||x.title;a.append(img);images.push({src,alt:img.alt,role:f.role,link:a})}else a.textContent='View '+f.role;
    root.append(a);
   }
-  people(x,root);await transcripts(x,root);credits(x,root);
+  photoViewer(images,root);people(x,root);await transcripts(x,root);credits(x,root);
   for(const m of memberships.filter(m=>m.item_id===id)){const a=archives.find(a=>a.archive_id===m.archive_id);if(a){const link=el('a','Back to '+a.title);link.href=href('archive',a.archive_id);root.append(el('p'));root.lastChild.append(link)}}
  }
 }
