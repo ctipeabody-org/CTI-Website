@@ -1,0 +1,55 @@
+name: Configure canonical History Timeline
+on:
+  push:
+    branches: [feature/history-collections]
+    paths: ['.github/workflows/history-timeline-configure.yml']
+permissions:
+  contents: read
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply only approved Timeline fields and verify preservation
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re,hashlib
+          from pathlib import Path
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj.get('success') and all(x.get('success') for x in obj['result'])
+              return obj['result'][0]['results']
+          tables=['items','item_files','item_collection_memberships','item_persons','item_sources','item_collections']
+          def snapshot():
+              result={}
+              for t in tables:
+                  rows=q('SELECT * FROM '+t)
+                  if t=='item_collections':
+                      for row in rows:
+                          row.pop('date_label',None)
+                          row.pop('appear_on_timeline',None)
+                  result[t]=(len(rows),hashlib.sha256(json.dumps(sorted(json.dumps(x,sort_keys=True) for x in rows)).encode()).hexdigest())
+              return result
+          before=snapshot()
+          sql=Path('cloudflare/history-timeline-configuration.sql').read_text()
+          statements=[s for s in sql.splitlines() if s.startswith('UPDATE ')]
+          ids=[re.search("collection_id='(CTI-[0-9]+)'",s).group(1) for s in statements]
+          assert len(ids)==len(set(ids))==17
+          existing=q("SELECT collection_id FROM item_collections WHERE publication_status='published'")
+          assert set(ids)<=set(x['collection_id'] for x in existing)
+          cols={x['name'] for x in q('PRAGMA table_info(item_collections)')}
+          if 'date_label' not in cols: q('ALTER TABLE item_collections ADD COLUMN date_label TEXT')
+          if 'appear_on_timeline' not in cols: q('ALTER TABLE item_collections ADD COLUMN appear_on_timeline INTEGER NOT NULL DEFAULT 0 CHECK(appear_on_timeline IN (0,1))')
+          for s in statements: q(s)
+          after=snapshot()
+          assert before==after, 'Unexpected change outside Timeline fields'
+          selected=q("SELECT collection_id,date_label FROM item_collections WHERE appear_on_timeline=1 AND publication_status='published'")
+          assert set(ids)<=set(x['collection_id'] for x in selected if x['date_label'])
+          print('Preserved all existing non-Timeline data:',{t:v[0] for t,v in after.items()})
+          print('Verified Timeline selections:',selected)
+          PY

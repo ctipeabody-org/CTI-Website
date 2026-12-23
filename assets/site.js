@@ -72,11 +72,8 @@ document.querySelectorAll('nav.links').forEach(nav=>{
 document.querySelectorAll('.footer-grid').forEach(footer=>{
   const cols=footer.querySelectorAll(':scope > div');
   const target=cols[1]||cols[0];
-  if(target&&!target.querySelector('a[href="history-photo-gallery.html"]')){
-    const a=document.createElement('a');a.href='history-photo-gallery.html';a.textContent='Gallery';target.appendChild(a);
-  }
-  if(target&&!target.querySelector('a[href="history-archive.html"]')){
-    const a=document.createElement('a');a.href='history-archive.html';a.textContent='Press & Archives';target.appendChild(a);
+  if(target&&!target.querySelector('a[href="history-collections.html"]')){
+    const a=document.createElement('a');a.href='history-collections.html';a.textContent='Collections';target.appendChild(a);
   }
   const connect=cols[2]||target;
   if(connect&&!connect.querySelector('a[href="html/rabbi/rabbi-bio.html#zoom-torah-class"]')){

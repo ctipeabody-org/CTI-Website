@@ -1,0 +1,26 @@
+name: History obsolete reference audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/history-collections]
+    paths: ['.github/workflows/history-obsolete-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find references to superseded public History files
+        run: |
+          for target in history-photo-gallery.html archive-reader.js collection-timeline.js content/archives/index.json collection-records.json; do
+            echo "=== $target ==="
+            git grep -n -F "$target" -- '*.html' '*.js' '*.mjs' '*.py' '*.yml' '*.json' ':!content/archives/index.json' ':!content/collection-records.json' ':!.github/workflows/history-obsolete-audit.yml' | cut -c1-350 || true
+          done
+      - name: Compare main public references
+        run: |
+          git fetch origin main --depth=1
+          for target in history-photo-gallery.html archive-reader.js collection-timeline.js content/archives/index.json collection-records.json; do
+            echo "=== main: $target ==="
+            git grep -n -F "$target" FETCH_HEAD -- '*.html' '*.js' '*.mjs' '*.py' '*.yml' | cut -c1-350 || true
+          done

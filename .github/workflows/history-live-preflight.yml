@@ -1,0 +1,49 @@
+name: History live read-only preflight
+on:
+  push:
+    branches: [feature/history-collections]
+    paths: ['.github/workflows/history-live-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+          path: existing-assets
+      - name: Inspect existing historical database without writes
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              assert sql.startswith(('SELECT ','PRAGMA table_info('))
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success'): raise RuntimeError('Read-only query failed')
+              return obj['result'][0]['results']
+          for table in ['items','item_files','item_collections','item_collection_memberships','item_persons','item_sources']:
+              print(table, q('SELECT COUNT(*) AS total FROM '+table))
+              print('columns', [x['name'] for x in q('PRAGMA table_info('+table+')')])
+          print('Collection status counts',q('SELECT collection_type,publication_status,COUNT(*) AS total FROM item_collections GROUP BY collection_type,publication_status'))
+          print('Item status counts',q('SELECT publication_status,COUNT(*) AS total FROM items GROUP BY publication_status'))
+          print('Story links',q("SELECT item_id,publication_status FROM items WHERE item_id IN ('ID001011','ID001042','ID001043')"))
+          print('Public item identities',q("SELECT item_id,title,date_label FROM items WHERE publication_status='published'"))
+          print('Public archive identities',q("SELECT collection_id,title,key_item_id,cover_item_id,presentation_type FROM item_collections WHERE publication_status='published'"))
+          print('Transcript counts',q("SELECT COUNT(*) AS total FROM items WHERE transcript IS NOT NULL AND trim(transcript)<>''"))
+          print('File status counts',q("SELECT role,verification_status,COUNT(*) AS total FROM item_files GROUP BY role,verification_status"))
+          paths=q("SELECT DISTINCT f.github_path FROM item_files f JOIN items i ON i.item_id=f.item_id WHERE i.publication_status='published' AND f.verification_status='verified'")
+          from pathlib import Path
+          missing=[x['github_path'] for x in paths if not x['github_path'] or not (Path('existing-assets') / x['github_path']).is_file()]
+          print('Published asset path count',len(paths),'missing',len(missing))
+          print('Missing published paths',missing)
+          print('Person schema columns',[x['name'] for x in q('PRAGMA table_info(persons)')])
+          print('Identification statuses',q('SELECT identification_status,COUNT(*) AS total FROM item_persons GROUP BY identification_status'))
+          print('Public historical identification examples',q("SELECT i.item_id,i.title,p.person_id,p.display_name,ip.identification_status FROM item_persons ip JOIN items i ON i.item_id=ip.item_id JOIN persons p ON p.person_id=ip.person_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported') AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' LIMIT 5"))
+          PY

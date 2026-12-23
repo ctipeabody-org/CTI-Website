@@ -1,0 +1,63 @@
+// Archive editing uses canonical V2 records, never JSON indexes.
+export async function listArchives(db,actor){
+ const admin=['rabbi','secretary'].includes(actor.role);
+ if(!admin&&!actor.personId)throw Error('Authentication required');
+ const sql="SELECT a.collection_id AS archive_id,a.collection_type,a.title,a.description,a.date_label,a.cover_item_id,a.key_item_id,a.publication_status,a.appear_on_timeline FROM item_collections a WHERE a.collection_type IN ('archive','album')";
+ const q=db.prepare(sql+(admin?"":" AND EXISTS(SELECT 1 FROM archive_creators c WHERE c.collection_id=a.collection_id AND c.person_id=?)")+" ORDER BY a.title");
+ return (await (admin?q:q.bind(actor.personId)).all()).results;
+}
+export async function archiveDetail(db,actor,id){
+ const a=(await listArchives(db,actor)).find(x=>x.archive_id===id);
+ if(!a)return null;
+ const members=(await db.prepare("SELECT m.item_id,m.display_order,i.title,i.item_type,i.publication_status FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order,m.item_id").bind(id).all()).results;
+ const creators=(await db.prepare("SELECT c.person_id,p.display_name FROM archive_creators c JOIN persons p ON p.person_id=c.person_id WHERE c.collection_id=? ORDER BY c.created_at,c.person_id").bind(id).all()).results;
+ return {...a,members,creators};
+}
+export function validateArchive(a){
+ if(!['archive','album'].includes(a.collection_type)||typeof a.title!=='string'||!a.title.trim())throw Error('Archive type and title required');
+ if(!Array.isArray(a.item_ids)||a.item_ids.some(id=>typeof id!=='string')||new Set(a.item_ids).size!==a.item_ids.length)throw Error('Provide unique Items in explicit display order');
+ for(const id of [a.cover_item_id,a.key_item_id])if(id&&!a.item_ids.includes(id))throw Error('Cover and Key Items must belong to the Archive');
+ if(a.collection_type==='album'&&a.key_item_id)throw Error('Albums cannot have a Key Item');
+ if(a.publication_status==='published'&&(!a.cover_item_id||!a.description?.trim()||(a.collection_type==='archive'&&!a.key_item_id)))throw Error('Complete Archive metadata before publication');
+}
+
+export async function saveArchive(db,actor,input){
+ const admin=['rabbi','secretary'].includes(actor.role);
+ if(!actor.personId)throw Error('Authenticated Person required');
+ const existing=input.archive_id?await archiveDetail(db,actor,input.archive_id):null;
+ if(input.archive_id&&!existing)throw Error('Archive not found or access denied');
+ // Published congregant edits remain blocked until review workflow is implemented.
+ if(!admin&&existing?.publication_status==='published')throw Error('Published changes require administrative review');
+ const a={...input,publication_status:admin?(input.publication_status||existing?.publication_status||'draft'):'draft',appear_on_timeline:admin?Number(input.appear_on_timeline===true):Number(existing?.appear_on_timeline||0)};
+ if(!['draft','published','pending-review'].includes(a.publication_status))throw Error('Invalid publication status');
+ validateArchive(a);
+ if(a.appear_on_timeline&&!String(a.date_label||'').trim())throw Error('Timeline date required');
+ for(const id of a.item_ids){
+  const item=await db.prepare("SELECT publication_status,creator_person_id FROM items WHERE item_id=?").bind(id).first();
+  if(!item||(!admin&&item.publication_status!=='published'&&item.creator_person_id!==actor.personId&&!existing?.members.some(m=>m.item_id===id)))throw Error('Item unavailable');
+  if(a.publication_status==='published'&&id===a.cover_item_id&&item.publication_status!=='published')throw Error('Cover must be published');
+  if(a.publication_status==='published'&&id===a.key_item_id&&item.publication_status!=='published')throw Error('Key Item must be published');
+ }
+ if(a.publication_status==='published'&&a.collection_type==='archive'){
+  const t=await db.prepare("SELECT 1 FROM item_files WHERE item_id=? AND role='transcription' AND verification_status='verified' AND github_path IS NOT NULL").bind(a.key_item_id).first();
+  if(!t)throw Error('Verified Key Item transcript required');
+ }
+ const id=existing?.archive_id||'COL'+crypto.randomUUID();
+ const statements=[];
+ if(existing)statements.push(db.prepare("UPDATE item_collections SET collection_type=?,title=?,description=?,date_label=?,cover_item_id=?,key_item_id=?,publication_status=?,appear_on_timeline=? WHERE collection_id=?").bind(a.collection_type,a.title.trim(),a.description||null,a.date_label||null,a.cover_item_id||null,a.key_item_id||null,a.publication_status,a.appear_on_timeline,id));
+ else{
+  statements.push(db.prepare("INSERT INTO item_collections(collection_id,collection_type,title,description,date_label,cover_item_id,key_item_id,publication_status,appear_on_timeline,original_creator_person_id) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,a.collection_type,a.title.trim(),a.description||null,a.date_label||null,a.cover_item_id||null,a.key_item_id||null,a.publication_status,a.appear_on_timeline,actor.personId));
+  statements.push(db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES(?,?,?)").bind(id,actor.personId,actor.personId));
+ }
+ for(const m of existing?.members||[])if(!a.item_ids.includes(m.item_id))statements.push(db.prepare("DELETE FROM item_collection_memberships WHERE collection_id=? AND item_id=?").bind(id,m.item_id));
+ for(const [i,itemId] of a.item_ids.entries())statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order) VALUES(?,?,?) ON CONFLICT(collection_id,item_id) DO UPDATE SET display_order=excluded.display_order").bind(id,itemId,i+1));
+ await db.batch(statements);
+ return archiveDetail(db,actor,id);
+}
+export async function addCoCreator(db,actor,id,personId){
+ if(!actor.personId||!await archiveDetail(db,actor,id))throw Error('Access denied');
+ const p=await db.prepare("SELECT person_id FROM persons WHERE person_id=?").bind(personId).first();
+ if(!p)throw Error('Person not found');
+ await db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES(?,?,?) ON CONFLICT(collection_id,person_id) DO NOTHING").bind(id,personId,actor.personId).run();
+ return archiveDetail(db,actor,id);
+}

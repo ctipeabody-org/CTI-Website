@@ -1,3 +1,4 @@
+import {readHistory} from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
 // Passwords and GitHub token are NEVER exposed to the browser.
@@ -318,6 +319,18 @@ return respond({person:await read()});
 if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
  const email=await env.CTI_MAILING_LISTS?.get('email-config:error-report-recipient')||'rabbi@ctipeabody.org';
  return respond({email});
+}
+if(url.pathname==='/public/history-person'&&request.method==='GET'){
+ const id=url.searchParams.get('id');
+ const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' AND EXISTS(SELECT 1 FROM item_persons ip JOIN items i ON i.item_id=ip.item_id WHERE ip.person_id=p.person_id AND i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed'))").bind(id).first();
+ if(!person)return respond({error:'Biography unavailable'},404);
+ const history=await readHistory(env.CTI_V2_DB);
+ const items=history.items.filter(i=>i.identifications.some(p=>p.person_id===id));
+ if(!items.length)return respond({error:'Biography unavailable'},404);
+ return respond({person,items});
+}
+if(url.pathname==='/public/history'&&request.method==='GET'){
+ return respond(await readHistory(env.CTI_V2_DB));
 }
 if(url.pathname==='/public/leadership'&&request.method==='GET'){
 const {results}=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' THEN 'deceased' ELSE 'living' END AS lifeStatus,CASE WHEN p.membership_status<>'Meldatho' THEN p.public_biography ELSE NULL END AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel,g.name AS category,m.position AS role,m.start_date AS startDate,m.end_date AS endDate,m.display_order AS displayOrder FROM persons p JOIN person_group_memberships m ON p.person_id=m.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE g.name IN ('Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership') AND (g.name!='Board' OR (p.membership_status<>'Meldatho' AND (m.end_date IS NULL OR m.end_date>=date('now')))) ORDER BY m.display_order,p.person_id").all();

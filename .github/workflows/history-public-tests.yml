@@ -1,0 +1,33 @@
+name: History public read tests
+on:
+  push:
+    branches: [feature/history-collections]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/history-public.js
+      - run: node --check assets/biography-history.js
+      - run: node --check assets/leader-reader.js
+      - run: node --check assets/meldados.js
+      - name: Verify anonymous historical image delivery
+        run: |
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/assets/thumbnails/ITM042001-THM-1.png' -o /tmp/cti-history-thumbnail.png
+          file /tmp/cti-history-thumbnail.png | grep 'PNG image data'
+      - run: node --check cloudflare/history-public.js
+      - run: node --experimental-sqlite --test tests/history-public.test.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/history-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-browser-screenshots
+          path: history-screenshots/
