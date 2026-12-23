@@ -1,0 +1,32 @@
+name: History live read-only preflight
+on:
+  push:
+    branches: [feature/history-collections]
+    paths: ['.github/workflows/history-live-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect existing historical database without writes
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              assert sql.startswith(('SELECT ','PRAGMA table_info('))
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              if not obj.get('success'): raise RuntimeError('Read-only query failed')
+              return obj['result'][0]['results']
+          for table in ['items','item_files','item_collections','item_collection_memberships','item_persons','item_sources']:
+              print(table, q('SELECT COUNT(*) AS total FROM '+table))
+              print('columns', [x['name'] for x in q('PRAGMA table_info('+table+')')])
+          print('Collection status counts',q('SELECT collection_type,publication_status,COUNT(*) AS total FROM item_collections GROUP BY collection_type,publication_status'))
+          print('Item status counts',q('SELECT publication_status,COUNT(*) AS total FROM items GROUP BY publication_status'))
+          print('Story links',q("SELECT item_id,publication_status FROM items WHERE item_id IN ('ID001011','ID001042','ID001043')"))
+          PY
