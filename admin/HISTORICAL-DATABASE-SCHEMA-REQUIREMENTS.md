@@ -1,3 +1,6 @@
+## Implementation priority override — December 23
+User directs: complete and verify public-facing History first (Our Story, Timeline, Collections, Archive View, Item View); then congregant contribution and shared editing; then administrative access, approval and review. This supersedes earlier implementation sequencing. Necessary public read schema work only in first stage. No historical data migration or consolidation. Existing archive write/API commits 0563df3 and 3094b67 are unfinished and untested; defer their integration until editing stage.
+
 # Controlling implementation requirements — 2026-12-23
 Implementation reopened by user. This section supersedes conflicting earlier requirements; older sections retained as decision history.
 
