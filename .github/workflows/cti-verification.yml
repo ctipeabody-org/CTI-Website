@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'directory.html'
       - 'admin/**'
       - 'assets/**'
       - 'content/**'
@@ -45,6 +46,12 @@ jobs:
       - name: Rabbi WebKit browser regression
         if: always()
         run: CTI_BROWSER=webkit node tests/rabbi-browser.cjs
+      - name: Directory Chromium browser regression
+        if: always()
+        run: node tests/directory-browser.cjs
+      - name: Directory WebKit browser regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/directory-browser.cjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py
