@@ -8,7 +8,16 @@ const file=(i,role)=>asset(i?.files?.find(f=>f.role===role)?.github_path);
 function card(x,kind,cover){
  const a=el('a',null,'history-card');a.href=href(kind,kind==='archive'?x.archive_id:x.item_id);
  const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
- a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?'Archive':x.item_type));return a;
+ a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
+}
+async function transcripts(item,parent){
+ const paths=[...new Set((item.files||[]).filter(f=>f.role==='transcription').map(f=>asset(f.github_path)).filter(Boolean))];
+ for(const path of paths){
+  const section=el('section',null,'history-transcript');section.append(el('h3','Transcript'));
+  const link=el('a','Open transcript');link.href=path;section.append(link);
+  if(/\.(txt|md)$/i.test(path)){try{const r=await fetch(path);if(r.ok){const pre=el('div',await r.text(),'history-transcript-text');section.append(pre)}}catch{}}
+  parent.append(section);
+ }
 }
 async function render(){
  const response=await fetch(CTI_REPO.apiBase+'/public/history',{cache:'no-store'});if(!response.ok)throw Error('History unavailable');
@@ -30,17 +39,30 @@ async function render(){
  if(!x){root.append(el('p','Record unavailable.'));return}
  document.title=x.title+' | CTI History';root.append(el('h2',x.title),el('p',x.date_label),el('p',x.description));
  if(mode==='archive'){
+  const key=x.collection_type==='archive'?byId.get(x.key_item_id):null;
+  if(key){
+   const feature=el('section',null,'history-key-item');
+   feature.append(el('h3',key.title));
+   const link=el('a','View original Item');link.href=href('item',key.item_id);
+   const src=file(key,'enhanced')||file(key,'original');
+   if(src&&/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=key.caption||key.title;feature.append(img)}
+   feature.append(link);
+   await transcripts(key,feature);
+   root.append(feature);
+  }
+  root.append(el('h3',x.collection_type==='album'?'Album Items':'Archive Items'));
   const grid=el('div',null,'history-grid');
   for(const m of memberships.filter(m=>m.archive_id===id)){const i=byId.get(m.item_id);if(i)grid.append(card(i,'item',i))}
   root.append(grid);
  }else{
   if(x.caption)root.append(el('p',x.caption));
   const seen=new Set();
-  for(const f of x.files||[]){const src=asset(f.github_path);if(!src||seen.has(src)||f.role==='thumbnail')continue;seen.add(src);
+  for(const f of x.files||[]){const src=asset(f.github_path);if(!src||seen.has(src)||['thumbnail','transcription'].includes(f.role))continue;seen.add(src);
    const a=el('a',null,'history-file');a.href=src;
    if(/\.(jpg|jpeg|png|webp|gif)$/i.test(src)){const img=el('img');img.src=src;img.alt=x.caption||x.title;a.append(img)}else a.textContent='View '+f.role;
    root.append(a);
   }
+  await transcripts(x,root);
   for(const m of memberships.filter(m=>m.item_id===id)){const a=archives.find(a=>a.archive_id===m.archive_id);if(a){const link=el('a','Back to '+a.title);link.href=href('archive',a.archive_id);root.append(el('p'));root.lastChild.append(link)}}
  }
 }
