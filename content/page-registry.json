@@ -102,16 +102,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-013",
-      "path": "admin/leadership.html",
-      "title": "leadership",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-014",
       "path": "admin/login.html",
       "title": "login",
