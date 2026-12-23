@@ -3,7 +3,7 @@ const root=document.getElementById('history-content');
 const mode=root.dataset.view;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const href=(kind,id)=>'history-'+kind+'.html?id='+encodeURIComponent(id);
-const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?p:null;
+const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+p.split('/').map(encodeURIComponent).join('/'):null;
 const file=(i,role)=>asset(i?.files?.find(f=>f.role===role)?.github_path);
 function timelineRow(x,cover){
  const row=el('div',null,'history-row');
