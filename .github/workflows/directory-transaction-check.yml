@@ -4,6 +4,7 @@ on:
     paths:
       - cloudflare/cti-admin-api.js
       - admin/contacts.html
+      - tests/worker-simulation.mjs
       - .github/workflows/directory-transaction-check.yml
   workflow_dispatch:
 permissions:
@@ -23,11 +24,13 @@ jobs:
           python - <<'PY'
           import re, pathlib
           html=pathlib.Path('admin/contacts.html').read_text()
-          for i, script in enumerate(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',html,re.S)):
+          for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
               if script.strip():
                   pathlib.Path(f'/tmp/cti-inline-{i}.js').write_text(script)
           PY
           for f in /tmp/cti-inline-*.js; do node --check "$f"; done
+      - name: Existing worker regression suite
+        run: node tests/worker-simulation.mjs
       - name: D1 batch rollback
         run: |
           mkdir -p /tmp/cti-d1-test
