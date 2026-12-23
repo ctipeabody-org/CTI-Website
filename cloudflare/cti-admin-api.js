@@ -485,6 +485,19 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
  const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null});
  const before=await read();
+ if(request.method==='POST'&&url.searchParams.get('action')==='contact'){
+ const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
+ const old=before.contacts.find(x=>x.contact_id===b.contactId),type=old?.method_type||b.type,value=String(b.value||'').trim();
+ if(!['add','edit','remove'].includes(b.operation)||b.operation!=='add'&&!old)return respond({error:'Invalid contact operation'},400);
+ if(old?.method_type==='email'&&old.value.toLowerCase()===session.email)return respond({error:'The email used to authenticate must be changed through the office during interim authentication'},403);
+ if(b.operation!=='remove'&&(!['email','phone','telephone'].includes(type)||value.length>254||!(type==='email'?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value):/^\+?[0-9().\s-]{7,40}$/.test(value))))return respond({error:'Invalid contact'},400);
+ const normalized=type==='email'?value.toLowerCase():value.replace(/[^0-9+]/g,'');
+ if(b.operation!=='remove'&&type==='email'&&await db.prepare("SELECT contact_id FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND contact_id<>?").bind(normalized,old?.contact_id||'').first())return respond({error:'Email already registered'},409);
+ const contactId=old?.contact_id||'C-'+crypto.randomUUID();
+ const stmt=b.operation==='remove'?db.prepare('DELETE FROM contact_methods WHERE person_id=? AND contact_id=?').bind(id,contactId):old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,contactId):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(contactId,id,type,value,normalized,'confirmed_by_user');
+ await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-contact-'+b.operation,JSON.stringify(old||null),JSON.stringify(b.operation==='remove'?null:{contactId,type,value}),id)]);
+ const saved=await read();return respond({...saved,expected:JSON.stringify(saved),directoryInstalled:!!installed});
+ }
  if(request.method==='GET')return respond({...before,expected:JSON.stringify(before),directoryInstalled:!!installed});
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
