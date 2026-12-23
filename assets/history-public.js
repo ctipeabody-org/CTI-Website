@@ -20,6 +20,8 @@ function card(x,kind,cover){
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
 async function transcripts(item,parent){
+ if(item.transcript){const section=el('section',null,'history-transcript');section.append(el('h3','Transcript'),el('div',item.transcript,'history-transcript-text'));parent.append(section);return}
+
  const paths=[...new Set((item.files||[]).filter(f=>f.role==='transcription').map(f=>asset(f.github_path)).filter(Boolean))];
  for(const path of paths){
   const section=el('section',null,'history-transcript');section.append(el('h3','Transcript'));
