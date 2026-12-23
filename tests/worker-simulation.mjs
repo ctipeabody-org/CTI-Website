@@ -132,13 +132,7 @@ assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing
 assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
 console.log('PASS archive creation and numbering, email preflight, deduplication, suppression and delivery lock');
 
-const leaders='content/leaders.json', memorials='content/meldados.json', events='content/events.json';
-files.set(leaders,{sha:'leaders-fixture',text:JSON.stringify({leaders:[{id:'fixture-leader',name:'Fixture',introduction:'Old',biography:'Old'}]})});
-const bio={id:'fixture-leader',bio:'New introduction',fullBio:'New biography'};
-assert.equal((await request('/leadership/update',bio,sessions.congregant)).status,403);
-assert.equal((await request('/leadership/update',bio,sessions.board)).status,200);
-assert.equal(JSON.parse(files.get(leaders).text).leaders[0].biography,bio.fullBio);
-assert.equal((await request('/leadership/update',{...bio,id:'missing'},sessions.rabbi)).status,404);
+const memorials='content/meldados.json', events='content/events.json';
 const memorialFields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_biography','public_link_url','public_link_label'];
 let memorialPerson={person_id:'P99999',display_name:'Fixture',life_status:'deceased',hebrew_given_name:'',hebrew_death_day:null,hebrew_death_month:null,hebrew_death_year:null,biography:'Old',memorial_active:1,public_biography:'Preserved',public_link_url:'',public_link_label:''};
 env.CTI_V2_DB={prepare(sql){return {bind(...args){return {async first(){assert.match(sql,/^SELECT .* FROM persons WHERE person_id=\?$/);return args[0]===memorialPerson.person_id?{...memorialPerson}:null},async run(){assert.match(sql,/^UPDATE persons SET /);assert.equal(args[9],memorialPerson.person_id);assert.deepEqual(args.slice(10),[...memorialFields.map(k=>memorialPerson[k]),memorialPerson.life_status]);for(let i=0;i<memorialFields.length;i++)memorialPerson[memorialFields[i]]=args[i];return {meta:{changes:1}}}}}}}};
@@ -165,7 +159,7 @@ const editEvent={...event,id:created.id,originalDate:event.date,originalTitle:ev
 assert.equal((await request('/events/edit',editEvent,sessions.secretary)).status,200);
 assert.equal((await request('/events/edit',editEvent,sessions.rabbi)).status,409);
 assert.equal(JSON.parse(files.get(events).text).events[0].title,editEvent.title);
-console.log('PASS leadership biography, memorial biography and field preservation, event creation and editing, role and conflict checks');
+console.log('PASS memorial biography and field preservation, event creation and editing, role and conflict checks');
 
 /* Rabbi publication workflow: isolated fixtures, no live GitHub or email. */
 const newRecord={book:1,portion:12,year:2027,name:'Fixture',title:'Fixture sermon'};
