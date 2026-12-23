@@ -1,0 +1,18 @@
+name: History public read tests
+on:
+  push:
+    branches: [feature/history-collections]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check assets/history-public.js
+      - run: node --check cloudflare/history-public.js
+      - run: node --experimental-sqlite --test tests/history-public.test.mjs
