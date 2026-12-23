@@ -329,7 +329,7 @@ if(url.pathname==='/public/history-person'&&request.method==='GET'){
  if(!items.length)return respond({error:'Biography unavailable'},404);
  return respond({person,items});
 }
-if(url.pathname==='/public/history-revision'&&request.method==='GET'){
+if(url.pathname==='/public/history'&&request.method==='GET'&&url.searchParams.get('revision')==='1'){
  const row=await env.CTI_V2_DB.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first();
  return respond({revision:String(row.revision)});
 }
