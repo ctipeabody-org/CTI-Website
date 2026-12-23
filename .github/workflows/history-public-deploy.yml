@@ -1,4 +1,5 @@
 name: Deploy public History API
+# Verify scheduler binding guard before deploying.
 on:
   push:
     branches: [main]
