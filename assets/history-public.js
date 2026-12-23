@@ -5,6 +5,15 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textCont
 const href=(kind,id)=>'history-'+kind+'.html?id='+encodeURIComponent(id);
 const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?p:null;
 const file=(i,role)=>asset(i?.files?.find(f=>f.role===role)?.github_path);
+function timelineRow(x,cover){
+ const row=el('div',null,'history-row');
+ const a=el('a',null,'history-thumb');a.href=href('archive',x.archive_id);
+ const src=file(cover,'thumbnail');
+ if(src){const img=el('img');img.src=src;img.alt=x.title;img.loading='lazy';a.append(img)}else a.textContent='View Archive';
+ const copy=el('div',null,'history-copy'),title=el('h3'),link=el('a',x.title);link.href=a.href;title.append(link);
+ copy.append(el('div',x.date_label,'year'),title);
+ row.append(a,el('div',null,'history-line'),copy);return row;
+}
 function card(x,kind,cover){
  const a=el('a',null,'history-card');a.href=href(kind,kind==='archive'?x.archive_id:x.item_id);
  const src=file(cover,'thumbnail');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
@@ -31,8 +40,8 @@ async function render(){
   const rows=archives.filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id)}));
   if(mode==='collections')rows.push(...items.filter(i=>i.standalone).map(i=>({x:i,kind:'item',cover:i})));
   rows.sort((a,b)=>mode==='timeline'?sort(b.x,a.x):sort(a.x,b.x));
-  const grid=el('div',null,mode==='timeline'?'history-list':'history-grid');
-  for(const row of rows)grid.append(card(row.x,row.kind,row.cover));
+  const grid=el('div',null,mode==='timeline'?'history-timeline':'history-grid');
+  for(const row of rows)grid.append(mode==='timeline'?timelineRow(row.x,row.cover):card(row.x,row.kind,row.cover));
   root.append(grid);if(!rows.length)root.append(el('p','No published records are available.'));return;
  }
  const x=mode==='archive'?archives.find(a=>a.archive_id===id):byId.get(id);
