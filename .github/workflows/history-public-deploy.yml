@@ -1,0 +1,32 @@
+name: Deploy public History API
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-public-deploy.yml']
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/worker-simulation.mjs && node --experimental-sqlite --test tests/history-public.test.mjs
+      - name: Deploy API without changing configured environment variables
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy --keep-vars
+      - name: Verify public API
+        run: |
+          curl -fsS https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history -o /tmp/history.json
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/history.json'))
+          assert len(d['archives'])>=17
+          assert sum(bool(a['appear_on_timeline']) for a in d['archives'])>=17
+          print('Live History and Timeline verified')
+          PY
