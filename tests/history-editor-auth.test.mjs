@@ -24,3 +24,23 @@ test('editor schema preserves existing records and scopes ownership',async()=>{
  await assert.rejects(()=>canEditHistoryArchive(db,null,'CTI-1'));
  sql.close();
 });
+
+import {readEditableItem,saveItemMetadata} from '../cloudflare/history-item-editor.js';
+test('draft metadata save is verified, audited and rejects stale or unauthorized edits',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE persons(person_id TEXT PRIMARY KEY); CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT); CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT); INSERT INTO persons VALUES ('P1'),('P2'); INSERT INTO items(item_id,title,item_type,publication_status) VALUES ('ITM1','Original','photograph','draft');");
+ sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec("UPDATE items SET creator_person_id='P1'");
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),execute:()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})})}),batch:async statements=>{sql.exec('BEGIN');try{const r=statements.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
+ const actor={personId:'P1'},before=await readEditableItem(db,actor,'ITM1');
+ const values={title:'Revised',caption:'Caption',description:null,date_label:null,provenance:null,transcript:null};
+ const saved=await saveItemMetadata(db,actor,'ITM1',{expected:before,values});
+ assert.equal(saved.title,'Revised');
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM history_editor_audit').get().n,1);
+ await assert.rejects(()=>saveItemMetadata(db,actor,'ITM1',{expected:before,values}),/reload/);
+ await assert.rejects(()=>readEditableItem(db,{personId:'P2'},'ITM1'),/denied/);
+ sql.exec("UPDATE items SET publication_status='published'");
+ await assert.rejects(()=>saveItemMetadata(db,actor,'ITM1',{expected:saved,values}),/Only draft/);
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM history_editor_audit').get().n,1);
+ sql.close();
+});
