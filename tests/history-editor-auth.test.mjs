@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {canEditHistoryItem,canEditHistoryArchive,historyAdmin} from '../cloudflare/history-editor-auth.js';
+test('editor schema preserves existing records and scopes ownership',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE persons(person_id TEXT PRIMARY KEY); CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT); CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT); INSERT INTO persons VALUES ('P1'),('P2'),('P3'); INSERT INTO items VALUES ('ITM1','Original'); INSERT INTO item_collections VALUES ('CTI-1','1922',1,'ITM1');");
+ const before=sql.prepare('SELECT * FROM item_collections').get();
+ sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ const after=sql.prepare('SELECT collection_id,date_label,appear_on_timeline,key_item_id FROM item_collections').get();
+ assert.deepEqual(after,before);
+ assert.equal(sql.prepare('SELECT creator_person_id FROM items').get().creator_person_id,null);
+ sql.exec("UPDATE items SET creator_person_id='P1'; INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES ('CTI-1','P1','P1'),('CTI-1','P2','P1');");
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args)})})};
+ const owner={personId:'P1'},co={personId:'P2'},other={personId:'P3'},admin={personId:'P3',role:'rabbi'};
+ assert.equal(await canEditHistoryItem(db,owner,'ITM1'),true);
+ assert.equal(await canEditHistoryItem(db,co,'ITM1'),false);
+ assert.equal(await canEditHistoryArchive(db,co,'CTI-1'),true);
+ assert.equal(await canEditHistoryArchive(db,other,'CTI-1'),false);
+ assert.equal(await canEditHistoryArchive(db,admin,'CTI-1'),true);
+ assert.equal(await canEditHistoryItem(db,{...other,role:'board'},'ITM1'),false);
+ assert.throws(()=>historyAdmin({role:'rabbi'}));
+ await assert.rejects(()=>canEditHistoryArchive(db,null,'CTI-1'));
+ sql.close();
+});
