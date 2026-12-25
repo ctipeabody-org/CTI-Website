@@ -8,13 +8,14 @@ test('public history visibility, order and asset selection without changing sour
  sql.exec('CREATE TABLE persons(person_id TEXT PRIMARY KEY)');
  sql.exec(readFileSync(new URL('../cloudflare/operational-v2-items.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec("ALTER TABLE item_collections ADD COLUMN appear_on_timeline INTEGER NOT NULL DEFAULT 0; ALTER TABLE item_collections ADD COLUMN presentation_type TEXT NOT NULL DEFAULT 'archive'; ALTER TABLE item_collections ADD COLUMN key_item_id TEXT REFERENCES items(item_id); ALTER TABLE item_collections ADD COLUMN date_label TEXT; ALTER TABLE items ADD COLUMN transcript TEXT;");
  sql.exec(`INSERT INTO items(item_id,title,item_type,publication_status) VALUES
  ('ID000001','Shared','Photograph','published'),('ID000002','Standalone','Photograph','published'),
  ('ID000003','Hidden','Photograph','published'),('ID000004','Draft','Photograph','draft');
- INSERT INTO item_collections(collection_id,collection_type,title,publication_status,appear_on_timeline,cover_item_id,key_item_id) VALUES
- ('COL1','archive','Public archive','published',1,'ID000001','ID000001'),
- ('COL2','album','Private album','draft',0,NULL,NULL),
- ('COL3','album','Public album','published',0,'ID000001',NULL);
+ INSERT INTO item_collections(collection_id,collection_type,presentation_type,title,publication_status,appear_on_timeline,cover_item_id,key_item_id) VALUES
+ ('COL1','archive','archive','Public archive','published',1,'ID000001','ID000001'),
+ ('COL2','album','album','Private album','draft',0,NULL,NULL),
+ ('COL3','album','album','Public album','published',0,'ID000001',NULL);
  INSERT INTO item_collection_memberships(collection_id,item_id,display_order) VALUES
  ('COL1','ID000001',2),('COL1','ID000004',1),('COL2','ID000003',1),('COL3','ID000001',1);
  INSERT INTO item_files(file_id,item_id,role,sequence,github_path,verification_status,width,height) VALUES
