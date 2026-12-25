@@ -7,14 +7,14 @@ test('archive membership changes respect live guards and preserve shared items',
  const sql=new DatabaseSync(':memory:');
  sql.exec(`
  PRAGMA foreign_keys=ON;
- CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT);
+ CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,life_status TEXT DEFAULT 'living',membership_status TEXT DEFAULT 'Current');
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT);
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
  CREATE TRIGGER initial_guard BEFORE INSERT ON item_collections WHEN NEW.key_item_id IS NOT NULL OR NEW.cover_item_id IS NOT NULL BEGIN SELECT RAISE(ABORT,'Add members first'); END;
  CREATE TRIGGER key_guard BEFORE UPDATE OF key_item_id,cover_item_id ON item_collections WHEN (NEW.key_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.key_item_id)) OR (NEW.cover_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.cover_item_id)) BEGIN SELECT RAISE(ABORT,'Not a member'); END;
  CREATE TRIGGER remove_guard BEFORE DELETE ON item_collection_memberships WHEN EXISTS(SELECT 1 FROM item_collections WHERE collection_id=OLD.collection_id AND (key_item_id=OLD.item_id OR cover_item_id=OLD.item_id)) BEGIN SELECT RAISE(ABORT,'Reassign first'); END;
- INSERT INTO persons VALUES('P1','Owner'),('P2','Co'),('P3','Other');
+ INSERT INTO persons(person_id,display_name) VALUES('P1','Owner'),('P2','Co'),('P3','Other');
  INSERT INTO items VALUES('ITM000001','Article','article','published','Transcript'),('ITM000002','Photo','photograph','published',NULL);
  `);
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
@@ -35,7 +35,7 @@ test('archive membership changes respect live guards and preserve shared items',
  assert.equal(c.key_item_id,null);
  assert.equal(c.members.length,1);
  assert.equal(sql.prepare('SELECT count(*) n FROM items').get().n,2);
- assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,4);
+ assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,5);
  await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
  sql.close();
 });
