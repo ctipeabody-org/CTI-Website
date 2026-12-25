@@ -16,3 +16,5 @@
 
 
 .history-card img,.history-thumb img{aspect-ratio:4/3;object-fit:contain;object-position:center;background:#f2f0eb}
+
+.history-people{margin:2rem 0 0;padding:0;max-width:100%}.history-people-strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 14px}.history-person{flex:0 0 120px;min-width:0;text-align:center;scroll-snap-align:start;text-decoration:none;color:var(--deep)}.history-person img{display:block;width:120px;height:150px;object-fit:contain;background:#f2f0eb;border-radius:8px}.history-person span{display:block;font-size:14px;line-height:1.4;margin-top:6px;overflow-wrap:anywhere}
