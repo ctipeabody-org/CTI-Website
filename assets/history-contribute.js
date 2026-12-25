@@ -11,7 +11,7 @@ async function api(path,body){
 }
 function node(tag,text,parent){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(parent)parent.append(n);return n}
 function button(parent,text,fn){const b=node('button',text,parent);b.type='button';b.onclick=()=>run(fn,b);return b}
-async function run(fn,b){if(b)b.disabled=true;try{status('');await fn()}catch(e){status(e.message)}finally{if(b)b.disabled=false}}
+async function run(fn,b){if(b)b.disabled=true;try{status('');await fn()}catch(e){status(e.message)}finally{if(b&&b.isConnected&&b.dataset.selected!=='true')b.disabled=false}}
 function field(parent,label,value='',options=null,multi=false){
  const l=node('label',label,parent),el=node(options?'select':multi?'textarea':'input',undefined,l);
  if(options)for(const [v,t] of options){const o=node('option',t,el);o.value=v}
@@ -48,7 +48,7 @@ function archiveForm(a){
  const save=async()=>{const r=await api(prefix+'archive',{archive_id:a?.archive_id,collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:cover||null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
  button(p,'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
- button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
+ button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
  button(p,'Create new Item in this Archive',async()=>{const saved=await save();itemForm(null,saved)});
  const upload=field(p,'Add multiple photographs');upload.type='file';upload.multiple=true;upload.accept='image/jpeg,image/png,image/webp,image/gif';
  button(p,'Upload photographs to Archive',async()=>{
@@ -87,10 +87,10 @@ function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
  const type=field(p,'Item type',item?.item_type||'photograph',[['photograph','Photograph'],['article','Article'],['document','Document'],['object','Object']]);type.disabled=!!item;
- const original=field(p,'Original photograph');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';original.disabled=!!item;
+ const original=field(p,'Original image');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';original.disabled=!!item;
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  button(p,'Save Item draft',async()=>{
-  if(!item){if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
+  if(!item){if(!title.value.trim())throw Error('Enter an Item title');if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
   const values={title:title.value,...Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value||null]))};
   const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values});item=r.item;await workspace();itemForm(item,archive);status('Item saved and verified.');
  });
