@@ -327,12 +327,15 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
 }
 if(url.pathname==='/public/history-person'&&request.method==='GET'){
  const id=url.searchParams.get('id');
- const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' AND EXISTS(SELECT 1 FROM item_persons ip JOIN items i ON i.item_id=ip.item_id WHERE ip.person_id=p.person_id AND i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed'))").bind(id).first();
+ const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>''").bind(id).first();
  if(!person)return respond({error:'Biography unavailable'},404);
  const history=await cachedHistory(env);
  const items=history.items.filter(i=>i.identifications.some(p=>p.person_id===id));
- if(!items.length)return respond({error:'Biography unavailable'},404);
- return respond({person,items});
+ const ids=new Set(items.map(i=>i.item_id));
+ const obituaries=history.archives.filter(a=>a.obituary_person_id===id);
+ const archives=history.archives.filter(a=>!a.obituary_person_id&&history.memberships.some(m=>m.archive_id===a.archive_id&&ids.has(m.item_id)));
+ const obituaryItems=new Set(history.memberships.filter(m=>obituaries.some(a=>a.archive_id===m.archive_id)).map(m=>m.item_id));
+ return respond({person,items:items.filter(i=>!obituaryItems.has(i.item_id)),archives,obituaries});
 }
 if(url.pathname==='/public/history'&&request.method==='GET'&&url.searchParams.get('revision')==='1'){
  const row=await env.CTI_V2_DB.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first();
