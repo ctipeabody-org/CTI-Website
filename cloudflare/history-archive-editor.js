@@ -2,7 +2,7 @@
 export async function listArchives(db,actor){
  const admin=['rabbi','secretary'].includes(actor.role);
  if(!admin&&!actor.personId)throw Error('Authentication required');
- const sql="SELECT a.collection_id AS archive_id,a.presentation_type AS collection_type,a.title,a.description,a.date_label,a.cover_item_id,a.cover_person_id,a.key_item_id,a.publication_status,a.appear_on_timeline FROM item_collections a WHERE a.presentation_type IN ('archive','album')";
+ const sql="SELECT a.collection_id AS archive_id,a.presentation_type AS collection_type,a.title,a.description,a.date_label,a.cover_item_id,a.cover_person_id,a.key_item_id,a.publication_status,a.appear_on_timeline,a.obituary_person_id FROM item_collections a WHERE a.presentation_type IN ('archive','album')";
  const q=db.prepare(sql+(admin?"":" AND EXISTS(SELECT 1 FROM archive_creators c WHERE c.collection_id=a.collection_id AND c.person_id=?)")+" ORDER BY a.title");
  return (await (admin?q:q.bind(actor.personId)).all()).results;
 }
@@ -12,7 +12,8 @@ export async function archiveDetail(db,actor,id){
  const members=(await db.prepare("SELECT m.item_id,m.display_order,i.title,i.item_type,i.publication_status FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order,m.item_id").bind(id).all()).results;
  const creators=(await db.prepare("SELECT c.person_id,p.display_name FROM archive_creators c JOIN persons p ON p.person_id=c.person_id WHERE c.collection_id=? ORDER BY c.created_at,c.person_id").bind(id).all()).results;
  const coverPersons=(await db.prepare("SELECT DISTINCT p.person_id,p.display_name FROM item_persons ip JOIN item_collection_memberships m ON m.item_id=ip.item_id JOIN persons p ON p.person_id=ip.person_id WHERE m.collection_id=? AND p.public_portrait IS NOT NULL AND trim(p.public_portrait)<>'' ORDER BY p.display_name").bind(id).all()).results;
- return {...a,members,creators,coverPersons};
+ const obituaryPerson=a.obituary_person_id?await db.prepare('SELECT person_id,display_name FROM persons WHERE person_id=?').bind(a.obituary_person_id).first():null;
+ return {...a,members,creators,coverPersons,obituaryPerson};
 }
 export function validateArchive(a){
  if(!['archive','album'].includes(a.collection_type)||typeof a.title!=='string'||!a.title.trim())throw Error('Archive type and title required');
@@ -32,6 +33,15 @@ export async function saveArchive(db,actor,input){
  if(!admin&&existing?.publication_status==='published')throw Error('Published changes require administrative review');
  const a={...input,publication_status:admin?(input.publication_status||existing?.publication_status||'draft'):'draft',appear_on_timeline:admin?Number(input.appear_on_timeline===true):Number(existing?.appear_on_timeline||0)};
  if(!['draft','published'].includes(a.publication_status))throw Error('Invalid publication status');
+ if(a.obituary_person_id){
+  const p=await db.prepare("SELECT person_id,public_portrait FROM persons WHERE person_id=? AND life_status='deceased'").bind(a.obituary_person_id).first();
+  if(!p)throw Error('Select a deceased Person');
+  a.collection_type='archive';a.appear_on_timeline=0;
+  if(!a.cover_item_id&&!a.cover_person_id){
+   for(const id of a.item_ids){const photo=await db.prepare("SELECT item_id FROM items WHERE item_id=? AND lower(item_type) IN ('photo','photograph')").bind(id).first();if(photo){a.cover_item_id=id;break}}
+   if(!a.cover_item_id){if(p.public_portrait)a.cover_person_id=p.person_id;else a.cover_item_id=a.key_item_id||a.item_ids[0]||null}
+  }
+ }
  validateArchive(a);
  if(a.cover_person_id){const p=await db.prepare("SELECT person_id FROM persons WHERE person_id=? AND public_portrait IS NOT NULL AND trim(public_portrait)<>''").bind(a.cover_person_id).first();if(!p)throw Error('Cover Person must have a public portrait');}
  if(a.appear_on_timeline&&!String(a.date_label||'').trim())throw Error('Timeline date required');
@@ -55,11 +65,11 @@ export async function saveArchive(db,actor,input){
  }
  for(const m of existing?.members||[])if(!a.item_ids.includes(m.item_id))statements.push(db.prepare("DELETE FROM item_collection_memberships WHERE collection_id=? AND item_id=?").bind(id,m.item_id));
  for(const [i,itemId] of a.item_ids.entries())statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order) VALUES(?,?,?) ON CONFLICT(collection_id,item_id) DO UPDATE SET display_order=excluded.display_order").bind(id,itemId,i+1));
- statements.push(db.prepare("UPDATE item_collections SET presentation_type=?,title=?,description=?,date_label=?,cover_item_id=?,cover_person_id=?,key_item_id=?,publication_status=?,appear_on_timeline=? WHERE collection_id=?").bind(a.collection_type,a.title.trim(),a.description||null,a.date_label||null,a.cover_item_id||null,a.cover_person_id||null,a.key_item_id||null,a.publication_status,a.appear_on_timeline,id));
+ statements.push(db.prepare("UPDATE item_collections SET presentation_type=?,title=?,description=?,date_label=?,cover_item_id=?,cover_person_id=?,key_item_id=?,publication_status=?,appear_on_timeline=?,obituary_person_id=? WHERE collection_id=?").bind(a.collection_type,a.title.trim(),a.description||null,a.date_label||null,a.cover_item_id||null,a.cover_person_id||null,a.key_item_id||null,a.publication_status,a.appear_on_timeline,a.obituary_person_id||null,id));
  statements.push(db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) VALUES(?,'archive',?,?,?,?,?,?,'history-editor','Save historical Archive')").bind(crypto.randomUUID(),id,actor.personId,existing?JSON.stringify(existing):'null',JSON.stringify(a),existing?'update':'create',actor.role||'congregant'));
  await db.batch(statements);
  const saved=await archiveDetail(db,actor,id);
- if(!saved||saved.title!==a.title.trim()||saved.collection_type!==a.collection_type||saved.cover_item_id!==(a.cover_item_id||null)||saved.cover_person_id!==(a.cover_person_id||null)||saved.key_item_id!==(a.key_item_id||null)||JSON.stringify(saved.members.map(m=>m.item_id))!==JSON.stringify(a.item_ids))throw Error('Saved Archive differs from requested values');
+ if(!saved||saved.obituary_person_id!==(a.obituary_person_id||null)||saved.title!==a.title.trim()||saved.collection_type!==a.collection_type||saved.cover_item_id!==(a.cover_item_id||null)||saved.cover_person_id!==(a.cover_person_id||null)||saved.key_item_id!==(a.key_item_id||null)||JSON.stringify(saved.members.map(m=>m.item_id))!==JSON.stringify(a.item_ids))throw Error('Saved Archive differs from requested values');
  return saved;
 }
 export async function searchCoCreators(db,actor,id,query){
