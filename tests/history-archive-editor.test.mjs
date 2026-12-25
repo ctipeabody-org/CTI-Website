@@ -1,0 +1,38 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {saveArchive,archiveDetail,addCoCreator} from '../cloudflare/history-archive-editor.js';
+test('archive membership changes respect live guards and preserve shared items',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(`
+ PRAGMA foreign_keys=ON;
+ CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT);
+ CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT);
+ CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
+ CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
+ CREATE TRIGGER initial_guard BEFORE INSERT ON item_collections WHEN NEW.key_item_id IS NOT NULL OR NEW.cover_item_id IS NOT NULL BEGIN SELECT RAISE(ABORT,'Add members first'); END;
+ CREATE TRIGGER key_guard BEFORE UPDATE OF key_item_id,cover_item_id ON item_collections WHEN (NEW.key_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.key_item_id)) OR (NEW.cover_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.cover_item_id)) BEGIN SELECT RAISE(ABORT,'Not a member'); END;
+ CREATE TRIGGER remove_guard BEFORE DELETE ON item_collection_memberships WHEN EXISTS(SELECT 1 FROM item_collections WHERE collection_id=OLD.collection_id AND (key_item_id=OLD.item_id OR cover_item_id=OLD.item_id)) BEGIN SELECT RAISE(ABORT,'Reassign first'); END;
+ INSERT INTO persons VALUES('P1','Owner'),('P2','Co'),('P3','Other');
+ INSERT INTO items VALUES('ITM000001','Article','article','published','Transcript'),('ITM000002','Photo','photograph','published',NULL);
+ `);
+ sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args),execute:()=>sql.prepare(q).run(...args)});return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
+ const actor={personId:'P1'},co={personId:'P2'},other={personId:'P3'};
+ const input={collection_type:'archive',title:'History',description:'Context',item_ids:['ITM000001','ITM000002'],cover_item_id:'ITM000002',key_item_id:'ITM000001'};
+ const a=await saveArchive(db,actor,input);
+ assert.equal(a.publication_status,'draft');
+ assert.deepEqual(a.members.map(m=>m.item_id),input.item_ids);
+ assert.equal(await archiveDetail(db,other,a.archive_id),null);
+ await addCoCreator(db,actor,a.archive_id,co.personId);
+ const b=await saveArchive(db,co,{...input,archive_id:a.archive_id,item_ids:['ITM000002','ITM000001']});
+ assert.deepEqual(b.members.map(m=>m.item_id),['ITM000002','ITM000001']);
+ const c=await saveArchive(db,co,{...input,archive_id:a.archive_id,collection_type:'album',key_item_id:null,item_ids:['ITM000002']});
+ assert.equal(c.key_item_id,null);
+ assert.equal(c.members.length,1);
+ assert.equal(sql.prepare('SELECT count(*) n FROM items').get().n,2);
+ assert.equal(sql.prepare('SELECT count(*) n FROM history_editor_audit').get().n,3);
+ await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
+ sql.close();
+});
