@@ -22,19 +22,18 @@ jobs:
               with urllib.request.urlopen(req) as r: obj=json.load(r)
               assert obj['success'] and obj['result'][0]['success']
               return obj['result'][0]['results']
-          changes=[('CTI-041','ITM041007','ITM041005'),('CTI-044','ITM044001','ITM044002')]
-          before=q('SELECT * FROM item_collections ORDER BY collection_id')
-          for cid,old,new in changes:
-              a=next(a for a in before if a['collection_id']==cid)
-              assert a['cover_item_id']==old
-              assert q("SELECT i.item_id FROM items i JOIN item_collection_memberships m ON m.item_id=i.item_id WHERE m.collection_id=? AND i.item_id=? AND i.item_type='photograph' AND i.publication_status='published' AND EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail')",[cid,new])
-          q("UPDATE item_collections SET cover_item_id=CASE collection_id WHEN 'CTI-041' THEN 'ITM041005' WHEN 'CTI-044' THEN 'ITM044002' END, cover_person_id=NULL WHERE (collection_id='CTI-041' AND cover_item_id='ITM041007') OR (collection_id='CTI-044' AND cover_item_id='ITM044001')")
+          before=q("SELECT a.collection_id,a.title,a.cover_item_id,a.key_item_id,a.cover_person_id,i.item_type AS cover_type FROM item_collections a LEFT JOIN items i ON i.item_id=a.cover_item_id WHERE a.presentation_type IN ('archive','album')")
           for a in before:
-              for cid,old,new in changes:
-                  if a['collection_id']==cid:
-                      a['cover_item_id']=new
-                      a['cover_person_id']=None
-          assert before==q('SELECT * FROM item_collections ORDER BY collection_id')
-          print('Verified cover metadata changes:',changes)
-          print('All other Archive metadata unchanged')
+              if (a['cover_type'] or '').lower() in ('photograph','photo'): continue
+              photos=q("""SELECT i.item_id,i.title FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? AND lower(i.item_type) IN ('photograph','photo') AND i.publication_status='published' AND EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail' AND f.verification_status='verified' AND f.width=800 AND f.height=600) ORDER BY m.display_order,i.item_id""",[a['collection_id']])
+              if not photos:
+                  print('NO PHOTO ALTERNATIVE',json.dumps(a)); continue
+              new=photos[0]['item_id']
+              q("UPDATE item_collections SET cover_item_id=?,cover_person_id=NULL WHERE collection_id=? AND cover_item_id IS ?",[new,a['collection_id'],a['cover_item_id']])
+              saved=q("SELECT cover_item_id,key_item_id FROM item_collections WHERE collection_id=?",[a['collection_id']])[0]
+              assert saved['cover_item_id']==new and saved['key_item_id']==a['key_item_id']
+              print('CORRECTED',json.dumps({'archive':a,'new_cover':photos[0]}))
+          after=q("SELECT collection_id,cover_item_id,key_item_id FROM item_collections")
+          assert all(next(x for x in after if x['collection_id']==a['collection_id'])['key_item_id']==a['key_item_id'] for a in before)
+          print('Verified all Key Items unchanged')
           PY
