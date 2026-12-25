@@ -6,7 +6,7 @@ const href=(kind,id)=>'history-'+kind+'.html?id='+encodeURIComponent(id);
 const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+p.split('/').map(encodeURIComponent).join('/'):null;
 const versionedAsset=f=>{const url=asset(f?.github_path);return url&&f.revision!=null?url+'?v='+encodeURIComponent(f.revision):url};
 const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
-const coverUrl=p=>typeof p==='string'&&/^https:\/\//i.test(p)?p:asset(p);
+const coverUrl=p=>typeof p==='string'&&(/^https:\/\//i.test(p)||/^assets\/portraits\/[a-zA-Z0-9_.-]+$/.test(p))?p:asset(p);
 const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
 async function browserHistory(){
  const base=CTI_REPO.apiBase,key='cti-public-history:v4:'+base;
