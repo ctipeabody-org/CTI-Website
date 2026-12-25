@@ -84,7 +84,8 @@ async function uploadOriginal(metadata,file){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
  if(hash!==first.sha256)throw Error('Verified original transfer differs');
  status('Generating thumbnail from verified original…');
- const thumb=await historyThumbnail(new Blob([bytes],{type:file.type}));
+ const mime=first.path.endsWith('.pdf')?'application/pdf':file.type;
+ const thumb=await historyThumbnail(new Blob([bytes],{type:mime}));
  const next=new FormData();next.append('file',thumb,'thumbnail.jpg');next.append('ticket',first.ticket);
  status('Verifying thumbnail and registering Item…');
  return send('upload-thumbnail',next);
@@ -93,7 +94,7 @@ function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
  const type=field(p,'Item type',item?.item_type||'photograph',[['photograph','Photograph'],['article','Article'],['document','Document'],['object','Object']]);type.disabled=!!item;
- const original=field(p,'Original image');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';original.disabled=!!item;
+ const original=field(p,'Original image or PDF');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif,application/pdf';original.disabled=!!item;
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  button(p,'Save Item draft',async()=>{
   if(!item){if(!title.value.trim())throw Error('Enter an Item title');if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
