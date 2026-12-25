@@ -22,7 +22,7 @@ jobs:
               with urllib.request.urlopen(req) as r: obj=json.load(r)
               assert obj['success'] and obj['result'][0]['success']
               return obj['result'][0]['results']
-          choices={'CTI-006':('P00122','Elliot Hershoff','honor their immediate past president'),'CTI-012':('P00061','Joanne Pressman','By Joanne Pressman'),'CTI-014':('P00333','Joseph Gibely II','President, Joseph Gibely II'),'CTI-020':('P00333','Joseph Gibely II','Joseph Gibely, president of the synagogue'),'CTI-021':('P00333','Joseph Gibely II','President Joseph Gibely II'),'CTI-022':('P00333','Joseph Gibely II','Welcome — Joseph Gibely, II'),'CTI-024':('P00061','Joanne Pressman','Joanne Pressman, granddaughter'),'CTI-025':('P00122','Elliot Hershoff','Elliot Hershoff, President')}
+          choices={'CTI-006':('P00122','Elliot Hershoff','honor their immediate past president'),'CTI-012':('P00061','Joanne Pressman','By Joanne Pressman'),'CTI-014':('P00333','Joseph Gibely II','President, Joseph Gibely II'),'CTI-020':('P00333','Joseph Gibely II','Joseph Gibely, president of the synagogue'),'CTI-021':('P00505','Rabbi Dov B. Pikelny','says Rabbi Dov Pikelny'),'CTI-022':('P00453','Joseph Havian','1922–1956 — Joseph Havian'),'CTI-024':('P00061','Joanne Pressman','Joanne Pressman, granddaughter'),'CTI-025':('P00122','Elliot Hershoff','Elliot Hershoff, President')}
           for aid,(pid,name,evidence) in choices.items():
               a=q("SELECT a.cover_item_id,a.cover_person_id,a.key_item_id,i.transcript FROM item_collections a JOIN items i ON i.item_id=a.key_item_id WHERE a.collection_id=?",[aid])[0]
               assert evidence in a['transcript'], (aid,evidence)
