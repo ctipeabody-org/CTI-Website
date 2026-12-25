@@ -1,0 +1,49 @@
+name: Historical cleanup inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-cleanup-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch origin operational-v2-assets --depth=1
+      - name: Compare live D1 references with repository assets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,subprocess,pathlib
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          refs=q('SELECT item_id,role,github_path,source_path FROM item_files')
+          people=q('SELECT person_id,public_portrait,memorial_photo FROM persons')
+          protected={v for row in refs+people for k,v in row.items() if k in ('github_path','source_path','public_portrait','memorial_photo') and v}
+          def paths(ref): return subprocess.check_output(['git','ls-tree','-r','--name-only',ref],text=True).splitlines()
+          def historical(p): return p.startswith(('assets/archive/','assets/archives/','assets/originals/','assets/enhanced/','assets/thumbnails/','assets/gallery/')) and p.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif','.pdf'))
+          main=[p for p in paths('HEAD') if historical(p)]
+          assets=[p for p in paths('FETCH_HEAD') if historical(p)]
+          def referenced(p): return any(v==p or v.endswith('/'+p) for v in protected)
+          def references(p):
+              r=subprocess.run(['git','grep','-l','-F',p,'--','*.html','*.js','*.json','*.css','*.py','*.mjs','*.sql'],capture_output=True,text=True)
+              return r.stdout.splitlines()
+          report={'canonical_file_count':len(refs),'missing_canonical_assets':[r['github_path'] for r in refs if r['github_path'] not in assets and r['github_path'] not in main],'main_candidates':[{'path':p,'references':references(p),'preserve_original':not p.startswith(('assets/enhanced/','assets/thumbnails/'))} for p in main if not referenced(p)],'asset_branch_candidates':[{'path':p,'references':references(p),'preserve_original':not p.startswith(('assets/enhanced/','assets/thumbnails/'))} for p in assets if not referenced(p)]}
+          pathlib.Path('history-cleanup-inventory.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Audit retired editor and JSON references
+        run: |
+          git grep -n -E 'archive-editor\\.(html|js)|content/archives/index.json|collection-records.json|timeline-editor\\.(html|js)' -- '*.html' '*.js' '*.mjs' '*.py' '*.yml' ':!.github/workflows/history-cleanup-inventory.yml' | cut -c1-350 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-cleanup-inventory
+          path: history-cleanup-inventory.json
