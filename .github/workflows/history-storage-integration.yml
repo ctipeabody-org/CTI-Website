@@ -1,0 +1,44 @@
+name: History real storage integration
+on:
+  push:
+    branches: [feature/history-editors]
+    paths: ['.github/workflows/history-storage-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real GitHub write and readback, isolated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          BRANCH="history-storage-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          SHA=$(gh api "repos/$REPO/git/ref/heads/operational-v2-assets" --jq .object.sha)
+          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$SHA" >/dev/null
+          trap 'gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" >/dev/null' EXIT
+          export TEST_BRANCH="$BRANCH"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          const code=(await readFile('cloudflare/history-github-storage.js','utf8')).replace("branch='operational-v2-assets'","branch=process.env.TEST_BRANCH");
+          const {historyGithubStorage}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+          const storage=historyGithubStorage({GITHUB_REPOSITORY:process.env.REPO,GITHUB_TOKEN:process.env.GH_TOKEN});
+          const bytes=new TextEncoder().encode('CTI synthetic integration fixture; no historical content');
+          const hash=async b=>Buffer.from(await crypto.subtle.digest('SHA-256',b)).toString('hex');
+          const path='assets/originals/ITM999999-ORG-1.jpg',sha=await hash(bytes);
+          await storage.putImmutable(path,bytes,sha);
+          assert.deepEqual(await storage.readVerified(path,sha),bytes);
+          await storage.putImmutable(path,bytes,sha);
+          const other=new TextEncoder().encode('different bytes');
+          await assert.rejects(storage.putImmutable(path,other,await hash(other)),/differs/);
+          assert.deepEqual(await storage.readVerified(path,sha),bytes);
+          console.log('Real GitHub write, readback, identical retry, and overwrite rejection passed');
+          JS
