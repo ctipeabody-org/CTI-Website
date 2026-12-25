@@ -1,0 +1,29 @@
+name: History editor schema audit
+on:
+  push:
+    branches: [feature/history-editors]
+    paths: ['.github/workflows/history-editor-schema-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect schema without writes
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          print(json.dumps(q("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE tbl_name IN ('items','item_files','item_collections','item_persons','item_collection_memberships','item_sources') ORDER BY type,name"),indent=2))
+          print(json.dumps(q("SELECT item_type, length(item_id) AS id_length, count(*) AS n FROM items GROUP BY item_type,length(item_id)")))
+          for table in ['items','item_files','item_collections','item_persons','item_collection_memberships','item_sources']:
+              print(table,q('SELECT count(*) AS n FROM '+table))
+          PY
