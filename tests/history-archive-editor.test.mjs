@@ -18,6 +18,7 @@ test('archive membership changes respect live guards and preserve shared items',
  INSERT INTO items VALUES('ITM000001','Article','article','published','Transcript'),('ITM000002','Photo','photograph','published',NULL);
  `);
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
  const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args),execute:()=>sql.prepare(q).run(...args)});return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
  const actor={personId:'P1'},co={personId:'P2'},other={personId:'P3'};
  const input={collection_type:'archive',title:'History',description:'Context',item_ids:['ITM000001','ITM000002'],cover_item_id:'ITM000002',key_item_id:'ITM000001'};
