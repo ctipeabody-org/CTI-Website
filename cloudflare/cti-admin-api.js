@@ -1,7 +1,7 @@
 import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
 import {historyGithubStorage} from './history-github-storage.js';
 import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
-import { archiveDetail, saveArchive } from './history-archive-editor.js';
+import { archiveDetail, saveArchive, searchCoCreators, addCoCreator } from './history-archive-editor.js';
 import { createDraftItem, readEditableItem, saveItemMetadata } from './history-item-editor.js';
 import { cachedHistory } from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
@@ -488,6 +488,7 @@ if(url.pathname.startsWith('/v2/history-editor/')){
  const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
  try{
   if(request.method==='GET'){
+   if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
    if(action==='workspace')return respond({name:session.name,...await contributionWorkspace(db,actor)});
    if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
    if(action==='item')return respond({item:await readEditableItem(db,actor,id)});
@@ -507,6 +508,7 @@ if(url.pathname.startsWith('/v2/history-editor/')){
    }
    const b=await request.json();
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
+   if(action==='co-creators')return respond({archive:await addCoCreator(db,actor,id,b.person_id)});
    if(action==='item')return respond({item:await saveItemMetadata(db,actor,id,b)});
   }
   return respond({error:'Unknown editor action'},404);
