@@ -132,10 +132,11 @@ async function render(){
  }else{
   if(x.caption)root.append(el('p',x.caption));
   const seen=new Set(),images=[];
+  const originalCount=new Set((x.files||[]).filter(f=>f.role==='original').map(f=>f.github_path)).size;
   const layout=el('div',null,'history-reading-layout');const visual=el('div'),reading=el('div');layout.append(visual,reading);root.append(layout);
-  for(const f of [...(x.files||[])].sort((a,b)=>(a.role==='enhanced'?0:1)-(b.role==='enhanced'?0:1))){const src=versionedAsset(f);if(!src||seen.has(src)||['thumbnail','transcription'].includes(f.role))continue;seen.add(src);
+  for(const f of [...(x.files||[])].sort((a,b)=>(a.role==='enhanced'?0:1)-(b.role==='enhanced'?0:1))){const src=versionedAsset(f);if(!src||seen.has(f.github_path)||['thumbnail','transcription'].includes(f.role))continue;seen.add(f.github_path);
    const a=el('a',null,'history-file');a.href=src;
-   if(isImage(src)){const alt=x.caption||x.title;if(!images.length){const img=el('img');img.src=src;img.alt=alt;a.append(img)}else a.textContent='View '+f.role+' image';images.push({src,alt,role:f.role,link:a})}else a.textContent='View '+f.role+' file';
+   if(isImage(src)){const alt=x.caption||x.title;if(!images.length){const img=el('img');img.src=src;img.alt=alt;a.append(img)}else a.textContent='View '+f.role+' image'+(f.role==='original'&&originalCount>1?' '+f.sequence:'');images.push({src,alt,role:f.role,link:a})}else a.textContent='View '+f.role+' file'+(f.role==='original'&&originalCount>1?' '+f.sequence:'');
    visual.append(a);
   }
   photoViewer(images,visual);await transcripts(x,reading);people(x,reading);credits(x,reading);if(!reading.childElementCount)layout.classList.add('history-no-transcript');
