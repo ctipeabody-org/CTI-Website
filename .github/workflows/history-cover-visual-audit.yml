@@ -1,4 +1,4 @@
-name: Verify historical cover visuals
+name: Audit live historical cover candidates and browser images
 on:
   push:
     branches: [main]
@@ -10,22 +10,41 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Inspect live public cover choices and image availability
+      - name: Inspect D1 cover candidates including existing portraits
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          curl -fsS https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history -o /tmp/history.json
           python - <<'PY'
-          import json,urllib.request,urllib.parse
-          base='https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'
-          with open('/tmp/history.json') as r: d=json.load(r)
-          items={i['item_id']:i for i in d['items']}
-          def thumb(i):
-              for role in ['thumbnail','enhanced','original']:
-                  for f in i.get('files',[]):
-                      if f['role']==role:return base+urllib.parse.quote(f['github_path'])
-          for a in d['archives']:
-              members=[items[m['item_id']] for m in d['memberships'] if m['archive_id']==a['archive_id'] and m['item_id'] in items]
-              ordered=[items.get(a['cover_item_id'],{})]+members
-              photo=next((i for i in ordered if i.get('item_type','').lower() in ('photograph','photo') and thumb(i)),None)
-              portraits=[p for i in ordered for p in i.get('portraits',[])]
-              print(json.dumps({'archive':a['archive_id'],'title':a['title'],'photo':photo and photo['item_id'],'portrait_candidates':portraits,'fallback':not photo and not portraits,'members':[{'id':i['item_id'],'title':i['title'],'type':i['item_type']} for i in members]}))
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          for a in q("SELECT collection_id,title,cover_item_id,cover_person_id,key_item_id FROM item_collections WHERE publication_status='published' AND presentation_type IN ('archive','album')"):
+              members=q("SELECT i.item_id,i.title,i.item_type FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order",[a['collection_id']])
+              people=q("SELECT DISTINCT p.person_id,p.display_name,p.public_portrait,ip.identification_status,ip.role FROM item_collection_memberships m JOIN item_persons ip ON ip.item_id=m.item_id JOIN persons p ON p.person_id=ip.person_id WHERE m.collection_id=?",[a['collection_id']])
+              print('CANDIDATES',json.dumps(dict(a,members=members,people=people)))
           PY
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Decode actual deployed browser images
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch();
+          const page=await browser.newPage();
+          const base='https://ctipeabody.org/';
+          await page.goto(base+'history-collections.html',{waitUntil:'domcontentloaded'});
+          await page.locator('.history-card').first().waitFor();
+          const links=await page.locator('.history-card').evaluateAll(xs=>xs.map(x=>x.href).filter(x=>x.includes('history-archive.html')));
+          for(const url of [base+'history-collections.html',base+'history-timeline.html',...links]){
+            await page.goto(url,{waitUntil:'domcontentloaded'});
+            await page.locator('#history-content').locator('h2,h3').first().waitFor();
+            const result=await page.locator('#history-content img').evaluateAll(async imgs=>Promise.all(imgs.map(async i=>{i.loading='eager';try{await i.decode();return {src:i.src,ok:true}}catch{return {src:i.src,ok:false}}})));
+            console.log('BROWSER',url,JSON.stringify({count:result.length,broken:result.filter(i=>!i.ok)}));
+          }
+          await browser.close();
+          JS
