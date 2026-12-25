@@ -58,9 +58,7 @@ function archiveForm(a){
    let item;
    try{
     status('Uploading '+(count+failures.length+1)+' of '+files.length+': '+file.name);
-    const r=await api(prefix+'archive-item?id='+encodeURIComponent(saved.archive_id),{title:file.name.replace(/\\.[^.]+$/,''),item_type:'photograph'});item=r.item;
-    await uploadOriginal(item,file);
-    if(r.error)throw Error(r.error);
+    const r=await uploadOriginal({title:file.name.replace(/\.[^.]+$/,''),item_type:'photograph',archive_id:saved.archive_id},file);item=r.item;
     count++;
    }catch(e){failures.push(file.name+(item?' ('+item.item_id+')':'')+': '+e.message)}
   }
@@ -68,22 +66,33 @@ function archiveForm(a){
   status(count+' of '+files.length+' photographs uploaded. '+failures.join('; '));
  });
 }
-async function uploadOriginal(item,file){
- const thumb=await historyThumbnail(file);
- const form=new FormData();form.append('original',file);form.append('thumbnail',thumb,'thumbnail.jpg');
- const r=await fetch(base+prefix+'upload?id='+encodeURIComponent(item.item_id),{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
- const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
+async function uploadOriginal(metadata,file){
+ const send=async(action,form)=>{
+  const r=await fetch(base+prefix+action,{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
+ };
+ const form=new FormData();form.append('file',file);form.append('metadata',JSON.stringify(metadata));
+ status('Uploading and verifying original in GitHub…');
+ const first=await send('upload-original',form);
+ const bytes=Uint8Array.from(atob(first.verified),c=>c.charCodeAt(0));
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+ if(hash!==first.sha256)throw Error('Verified original transfer differs');
+ status('Generating thumbnail from verified original…');
+ const thumb=await historyThumbnail(new Blob([bytes],{type:file.type}));
+ const next=new FormData();next.append('file',thumb,'thumbnail.jpg');next.append('ticket',first.ticket);
+ status('Verifying thumbnail and registering Item…');
+ return send('upload-thumbnail',next);
 }
 function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
  const type=field(p,'Item type',item?.item_type||'photograph',[['photograph','Photograph'],['article','Article'],['document','Document'],['object','Object']]);type.disabled=!!item;
- const original=field(p,'Original photograph');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';
+ const original=field(p,'Original photograph');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';original.disabled=!!item;
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  button(p,'Save Item draft',async()=>{
-  if(!item){const r=await api(prefix+(archive?'archive-item?id='+encodeURIComponent(archive.archive_id):'create-item'),{title:title.value,item_type:type.value});item=r.item;if(r.archive)archive=r.archive;if(r.error)status(r.error)}
+  if(!item){if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
   const values={title:title.value,...Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value||null]))};
-  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values});item=r.item;if(original.files[0])await uploadOriginal(item,original.files[0]);await workspace();itemForm(item,archive);status('Item saved and verified.');
+  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values});item=r.item;await workspace();itemForm(item,archive);status('Item saved and verified.');
  });
  if(archive)button(p,'Return to Archive',async()=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(archive.archive_id))).archive));
 }
