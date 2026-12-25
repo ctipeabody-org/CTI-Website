@@ -39,15 +39,21 @@ jobs:
           import {chromium} from 'playwright';
           const browser=await chromium.launch();
           const page=await browser.newPage();
-          const base='https://ctipeabody.org/';
-          await page.goto(base+'history-collections.html',{waitUntil:'domcontentloaded'});
+          page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+          page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text())});
+          const base='https://ctipeabody-org.github.io/CTI-Website/';
+          const response=await page.goto(base+'history-collections.html',{waitUntil:'domcontentloaded'});
+          console.log('SITE',page.url(),response.status());
           await page.locator('.history-card').first().waitFor();
+          await page.locator('.history-card img[src*="P00505.jpg"]').first().waitFor({timeout:30000});
+          await page.locator('.history-card img[src*="P00453.jpg"]').first().waitFor({timeout:30000});
           const links=await page.locator('.history-card').evaluateAll(xs=>xs.map(x=>x.href).filter(x=>x.includes('history-archive.html')));
           for(const url of [base+'history-collections.html',base+'history-timeline.html',...links]){
             await page.goto(url,{waitUntil:'domcontentloaded'});
             await page.locator('#history-content').locator('h2,h3').first().waitFor();
             const result=await page.locator('#history-content img').evaluateAll(async imgs=>Promise.all(imgs.map(async i=>{i.loading='eager';try{await i.decode();return {src:i.src,ok:true}}catch{return {src:i.src,ok:false}}})));
             console.log('BROWSER',url,JSON.stringify({count:result.length,broken:result.filter(i=>!i.ok)}));
+            if(result.some(i=>!i.ok))throw Error('Broken image at '+url);
           }
           await browser.close();
           JS
