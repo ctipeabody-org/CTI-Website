@@ -14,6 +14,8 @@ const browser=await chromium.launch();
 mkdirSync('history-screenshots',{recursive:true});
 const data={archives:[{archive_id:'COL1',title:'Founding records',collection_type:'archive',appear_on_timeline:1,date_label:'1922',cover_item_id:'ID000001',key_item_id:'ID000001'},{archive_id:'COL2',title:'Community album',collection_type:'album',appear_on_timeline:0}],items:[{item_id:'ID000001',title:'Founding document',item_type:'document',standalone:false,files:[]},{item_id:'ID000002',title:'Independent photograph',item_type:'photo',standalone:true,files:[]}],memberships:[{archive_id:'COL1',item_id:'ID000001',display_order:1}]};
 data.items[0].files=[{role:'original',github_path:'assets/originals/ITM042001-ORG-1.jpg'},{role:'enhanced',github_path:'assets/enhanced/ITM042001-ENH-1.png'},{role:'thumbnail',github_path:'assets/thumbnails/ITM042001-THM-1.png'}];
+data.archives[0].cover_image=data.items[0].files[2].github_path;
+data.archives[1].cover_image='assets/portraits/P00061.jpg';
 data.items[0].transcript='Founding transcript';
 data.items.push({item_id:'ID000003',title:'Second archive document',item_type:'document',standalone:false,transcript:'Second transcript',files:[]});
 data.memberships.push({archive_id:'COL1',item_id:'ID000003',display_order:2});
@@ -33,15 +35,15 @@ try{
    await page.locator('#history-content').getByText(expected,{exact:true}).first().waitFor();
    assert.equal(await page.locator('.history-home-tabs a').count(),4);
    if(name==='timeline'){assert.equal(await page.locator('.history-row').count(),1);assert.equal(await page.locator('.history-thumb').getAttribute('href'),'history-archive.html?id=COL1')}
-   if(name==='collections')assert.equal(await page.locator('.history-card').count(),3);
+   if(name==='collections'){assert.equal(await page.locator('.history-card').count(),3);for(const a of data.archives){const img=page.locator('.history-card[href="history-archive.html?id='+a.archive_id+'"] img');assert.ok((await img.getAttribute('src')).endsWith(a.cover_image));assert.equal(await img.evaluate(i=>getComputedStyle(i).objectFit),'contain')}}
    if(name==='archive'){
     assert.match(await page.locator('.history-main-image img').getAttribute('src'),/ENH-1\.png$/);
     await page.getByText('Founding transcript',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Next Item'}).click();
     await page.getByText('Second transcript',{exact:true}).waitFor();
     assert.equal(await page.locator('.history-main-image').getAttribute('href'),'history-item.html?id=ID000003');
-    assert.equal(await page.locator('.history-grid .history-card').count(),1);
-    assert.equal(await page.locator('.history-grid .history-card').getAttribute('href'),'history-item.html?id=ID000003');
+    assert.equal(await page.locator('.history-thumbnail-strip button').count(),2);
+    assert.equal(await page.locator('.history-thumbnail-strip button[aria-pressed=true]').getAttribute('aria-label'),'Second archive document');
     await page.getByRole('button',{name:'Previous Item'}).click();
     await page.getByText('Founding transcript',{exact:true}).waitFor();
    }
