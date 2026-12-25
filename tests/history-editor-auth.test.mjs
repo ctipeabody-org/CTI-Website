@@ -25,7 +25,7 @@ test('editor schema preserves existing records and scopes ownership',async()=>{
  sql.close();
 });
 
-import {readEditableItem,saveItemMetadata} from '../cloudflare/history-item-editor.js';
+import {readEditableItem,saveItemMetadata,createDraftItem} from '../cloudflare/history-item-editor.js';
 test('draft metadata save is verified, audited and rejects stale or unauthorized edits',async()=>{
  const sql=new DatabaseSync(':memory:');
  sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE persons(person_id TEXT PRIMARY KEY); CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT); CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT); INSERT INTO persons VALUES ('P1'),('P2'); INSERT INTO items(item_id,title,item_type,publication_status) VALUES ('ITM1','Original','photograph','draft');");
@@ -42,5 +42,14 @@ test('draft metadata save is verified, audited and rejects stale or unauthorized
  sql.exec("UPDATE items SET publication_status='published'");
  await assert.rejects(()=>saveItemMetadata(db,actor,'ITM1',{expected:saved,values}),/Only draft/);
  assert.equal(sql.prepare('SELECT count(*) AS n FROM history_editor_audit').get().n,1);
+ const created=await createDraftItem(db,actor,{title:'New photograph',item_type:'photograph',publication_status:'published',creator_person_id:'P2'});
+ assert.match(created.item_id,/^ITM[0-9]{12}$/);
+ assert.equal(created.publication_status,'draft');
+ assert.equal(created.creator_person_id,'P1');
+ assert.equal(created.title,'New photograph');
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM history_editor_audit').get().n,2);
+ await assert.rejects(()=>createDraftItem(db,null,{title:'Unauthorized',item_type:'photograph'}));
+ await assert.rejects(()=>createDraftItem(db,actor,{title:'Invalid',item_type:'unknown'}));
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM items').get().n,2);
  sql.close();
 });
