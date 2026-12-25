@@ -1,3 +1,5 @@
+import {registerOriginalAndThumbnail} from './history-file-intake.js';
+import {historyGithubStorage} from './history-github-storage.js';
 import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
 import { archiveDetail, saveArchive } from './history-archive-editor.js';
 import { createDraftItem, readEditableItem, saveItemMetadata } from './history-item-editor.js';
@@ -492,6 +494,12 @@ if(url.pathname.startsWith('/v2/history-editor/')){
    if(action==='search')return respond({items:await selectableItems(db,actor,url.searchParams.get('q')||'')});
   }
   if(request.method==='POST'){
+   if(action==='upload'){
+    if(Number(request.headers.get('Content-Length')||0)>23*1024*1024)return respond({error:'Upload too large'},413);
+    const form=await request.formData(),original=form.get('original'),thumbnail=form.get('thumbnail');
+    if(!(original instanceof File)||!(thumbnail instanceof File)||thumbnail.size>2*1024*1024||original.size>20*1024*1024)return respond({error:'Invalid upload'},400);
+    return respond(await registerOriginalAndThumbnail(db,actor,id,new Uint8Array(await original.arrayBuffer()),new Uint8Array(await thumbnail.arrayBuffer()),historyGithubStorage(env)));
+   }
    const b=await request.json();
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
    if(action==='create-item')return respond({item:await createDraftItem(db,actor,b)});
