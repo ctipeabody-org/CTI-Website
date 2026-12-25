@@ -20,7 +20,7 @@ export async function saveItemMetadata(db,actor,id,input){
  const auditId=crypto.randomUUID();
  const result=await db.batch([
   db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+' WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')).bind(...values,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k])),
-  db.prepare('INSERT INTO history_editor_audit(audit_id,entity_type,entity_id,actor_person_id,before_json,after_json) SELECT ?,?,?,?,?,? WHERE changes()=1').bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after))
+  db.prepare('INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,?,?,?,?,?,'update','congregant','history-editor','Update historical Item' WHERE changes()=1').bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after))
  ]);
  if(result[0].meta.changes!==1||result[1].meta.changes!==1)throw Error('Item changed; reload before saving');
  const saved=await readEditableItem(db,actor,id);
@@ -40,7 +40,7 @@ export async function createDraftItem(db,actor,input){
   const after={item_id:id,title,item_type:input.item_type,publication_status:'draft',creator_person_id:actor.personId};
   const result=await db.batch([
    db.prepare("INSERT INTO items(item_id,title,item_type,publication_status,creator_person_id) VALUES (?,?,?,'draft',?) ON CONFLICT(item_id) DO NOTHING").bind(id,title,input.item_type,actor.personId),
-   db.prepare("INSERT INTO history_editor_audit(audit_id,entity_type,entity_id,actor_person_id,before_json,after_json) SELECT ?,'item',?,?,NULL,? WHERE changes()=1").bind(crypto.randomUUID(),id,actor.personId,JSON.stringify(after))
+   db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,'item',?,?,'null',?,'create','congregant','history-editor','Create historical Item' WHERE changes()=1").bind(crypto.randomUUID(),id,actor.personId,JSON.stringify(after))
   ]);
   if(result[0].meta.changes===0)continue;
   if(result[1].meta.changes!==1)throw Error('Item audit missing');
