@@ -1,3 +1,4 @@
+import {historyThumbnail} from './history-thumbnail.js';
 const $=id=>document.getElementById(id);
 const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
 const prefix='/v2/history-editor/';
@@ -49,16 +50,40 @@ function archiveForm(a){
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
  button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
  button(p,'Create new Item in this Archive',async()=>{const saved=await save();itemForm(null,saved)});
+ const upload=field(p,'Add multiple photographs');upload.type='file';upload.multiple=true;upload.accept='image/jpeg,image/png,image/webp,image/gif';
+ button(p,'Upload photographs to Archive',async()=>{
+  const files=Array.from(upload.files);if(!files.length)throw Error('Select photographs first');
+  const saved=await save();let count=0;const failures=[];
+  for(const file of files){
+   let item;
+   try{
+    status('Uploading '+(count+failures.length+1)+' of '+files.length+': '+file.name);
+    const r=await api(prefix+'archive-item?id='+encodeURIComponent(saved.archive_id),{title:file.name.replace(/\\.[^.]+$/,''),item_type:'photograph'});item=r.item;
+    await uploadOriginal(item,file);
+    if(r.error)throw Error(r.error);
+    count++;
+   }catch(e){failures.push(file.name+(item?' ('+item.item_id+')':'')+': '+e.message)}
+  }
+  await workspace();archiveForm((await api(prefix+'archive?id='+encodeURIComponent(saved.archive_id))).archive);
+  status(count+' of '+files.length+' photographs uploaded. '+failures.join('; '));
+ });
+}
+async function uploadOriginal(item,file){
+ const thumb=await historyThumbnail(file);
+ const form=new FormData();form.append('original',file);form.append('thumbnail',thumb,'thumbnail.jpg');
+ const r=await fetch(base+prefix+'upload?id='+encodeURIComponent(item.item_id),{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
 }
 function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
  const type=field(p,'Item type',item?.item_type||'photograph',[['photograph','Photograph'],['article','Article'],['document','Document'],['object','Object']]);type.disabled=!!item;
+ const original=field(p,'Original photograph');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif';
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  button(p,'Save Item draft',async()=>{
   if(!item){const r=await api(prefix+(archive?'archive-item?id='+encodeURIComponent(archive.archive_id):'create-item'),{title:title.value,item_type:type.value});item=r.item;if(r.archive)archive=r.archive;if(r.error)status(r.error)}
   const values={title:title.value,...Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value||null]))};
-  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values});item=r.item;await workspace();itemForm(item,archive);status('Item metadata saved and verified. Original-file upload is not yet enabled.');
+  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values});item=r.item;if(original.files[0])await uploadOriginal(item,original.files[0]);await workspace();itemForm(item,archive);status('Item saved and verified.');
  });
  if(archive)button(p,'Return to Archive',async()=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(archive.archive_id))).archive));
 }
