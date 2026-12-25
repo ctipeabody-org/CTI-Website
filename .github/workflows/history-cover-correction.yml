@@ -27,7 +27,19 @@ jobs:
               if (a['cover_type'] or '').lower() in ('photograph','photo'): continue
               photos=q("""SELECT i.item_id,i.title FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? AND lower(i.item_type) IN ('photograph','photo') AND i.publication_status='published' AND EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail' AND f.verification_status='verified' AND f.width=800 AND f.height=600) ORDER BY m.display_order,i.item_id""",[a['collection_id']])
               if not photos:
-                  print('NO PHOTO ALTERNATIVE',json.dumps(a)); continue
+                  # Use only a uniquely named subject explicitly present in the article title or opening paragraph.
+                  article=q("SELECT title,transcript FROM items WHERE item_id=?",[a['key_item_id']])
+                  import re
+                  opening=(article[0]['title']+' '+(article[0]['transcript'] or '')[:450]) if article else ''
+                  candidates=[p for p in q("SELECT person_id,display_name,public_portrait FROM persons WHERE public_portrait IS NOT NULL AND trim(public_portrait)<>''") if len(p['display_name'].split())>=2 and re.search(r'(?<!\\w)'+re.escape(p['display_name'])+r'(?!\\w)',opening,re.I)]
+                  if a['collection_id']=='CTI-018' and len(candidates)==1:
+                      p=candidates[0]
+                      q("UPDATE item_collections SET cover_item_id=NULL,cover_person_id=? WHERE collection_id=? AND cover_item_id IS ? AND cover_person_id IS NULL",[p['person_id'],a['collection_id'],a['cover_item_id']])
+                      saved=q("SELECT cover_person_id,cover_item_id,key_item_id FROM item_collections WHERE collection_id=?",[a['collection_id']])[0]
+                      assert saved['cover_person_id']==p['person_id'] and saved['cover_item_id'] is None and saved['key_item_id']==a['key_item_id']
+                      print('PORTRAIT CORRECTED',json.dumps(dict(archive=a['collection_id'],person=p)))
+                  else: print('NO VERIFIED SUBJECT',json.dumps(dict(archive=a['collection_id'],candidates=candidates)))
+                  continue
               new=photos[0]['item_id']
               q("UPDATE item_collections SET cover_item_id=?,cover_person_id=NULL WHERE collection_id=? AND cover_item_id IS ?",[new,a['collection_id'],a['cover_item_id']])
               saved=q("SELECT cover_item_id,key_item_id FROM item_collections WHERE collection_id=?",[a['collection_id']])[0]
