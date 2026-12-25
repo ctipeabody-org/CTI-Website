@@ -1,0 +1,73 @@
+name: History live D1 integration
+on:
+  push:
+    branches: [feature/history-editors]
+    paths: ['.github/workflows/history-d1-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          export TEST_BRANCH="history-d1-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          SHA=$(gh api "repos/$REPO/git/ref/heads/operational-v2-assets" --jq .object.sha)
+          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$TEST_BRANCH" -f sha="$SHA" >/dev/null
+          trap 'echo "Test asset branch retained until database cleanup: $TEST_BRANCH"' EXIT
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {beginHistoryIntake,finishHistoryIntake} from './cloudflare/history-staged-intake.js';
+          const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query';
+          async function query(body){
+            const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+process.env.CF_TOKEN,'Content-Type':'application/json'},body:JSON.stringify(body)});
+            const j=await r.json();if(!r.ok||!j.success)throw Error(JSON.stringify(j.errors));return j.result;
+          }
+          const q=async(sql,params=[]) => (await query({sql,params}))[0];
+          const db={prepare(sql){const bind=(...params)=>({sql,params,first:async()=>(await q(sql,params)).results[0]??null,all:async()=>({results:(await q(sql,params)).results})});return {...bind(),bind}},batch:async ss=>query({sql:ss.map(s=>{let i=0;return s.sql.replace(/\?/g,()=>{const v=s.params[i++];return v==null?'NULL':typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'";});}).join(';')})};
+          const counts=async()=>Promise.all(['items','item_files','item_collections','item_collection_memberships'].map(async t=>(await q('SELECT count(*) n FROM '+t)).results[0].n));
+          const before=await counts();
+          const schema=await readFile('cloudflare/history-archive-fields.sql','utf8');
+          for(const [table,col] of [['items','creator_person_id'],['item_collections','original_creator_person_id']]){
+            if(!(await q('PRAGMA table_info('+table+')')).results.some(x=>x.name===col))await q('ALTER TABLE '+table+' ADD COLUMN '+col+' TEXT REFERENCES persons(person_id)');
+          }
+          for(const statement of schema.replace(/--[^\n]*/g,'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('CREATE')))await q(statement);
+          assert.deepEqual(await counts(),before);
+          console.log('Additive schema applied and existing counts preserved');
+          const person=(await q("SELECT person_id FROM persons WHERE membership_status='Current' AND person_id GLOB 'P[0-9]*' LIMIT 1")).results[0];
+          assert.ok(person,'No eligible test actor');
+          const actor={personId:person.person_id},map=new Map();
+          const kv={get:async(k,t)=>t==='json'?JSON.parse(map.get(k)||'null'):map.get(k),put:async(k,v)=>map.set(k,v),delete:async k=>map.delete(k)};
+          const code=(await readFile('cloudflare/history-github-storage.js','utf8')).replace("branch='operational-v2-assets'","branch=process.env.TEST_BRANCH");
+          const {historyGithubStorage}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+          const storage=historyGithubStorage({GITHUB_REPOSITORY:process.env.REPO,GITHUB_TOKEN:process.env.GH_TOKEN});
+          const image=Uint8Array.from([255,216,255,192,0,8,8,2,88,3,32,1,255,217]);
+          const title='[CTI INTEGRATION TEST '+process.env.GITHUB_RUN_ID+']';
+          let id;
+          try{
+            const r=await beginHistoryIntake(db,kv,actor,{title,item_type:'photograph'},image,storage);id=r.item_id;
+            assert.equal(await db.prepare('SELECT item_id FROM items WHERE item_id=?').bind(id).first(),null);
+            const done=await finishHistoryIntake(db,kv,actor,r.ticket,image,storage);
+            assert.equal(done.item.intake_status,'complete');assert.equal(done.files.length,2);
+            console.log('Actual D1 Item and two verified file records committed and read back');
+          }finally{
+            if(id){
+              const row=await db.prepare('SELECT title FROM items WHERE item_id=?').bind(id).first();
+              if(row?.title===title){
+                // Original-file immutability guard prevents normal deletion; preserve test draft if guarded.
+                console.log('Verified test draft ID: '+id+'; cleanup requires guarded administrative removal');
+              }
+            }
+          }
+          JS

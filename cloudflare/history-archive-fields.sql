@@ -1,8 +1,6 @@
--- Apply once after checking PRAGMA table_info(item_collections).
+-- Editor-only additions; public date, timeline and key fields already exist.
+-- Apply only after live schema inspection and isolated tests.
 -- Metadata only: preserve all existing IDs, records and memberships.
-ALTER TABLE item_collections ADD COLUMN date_label TEXT;
-ALTER TABLE item_collections ADD COLUMN appear_on_timeline INTEGER NOT NULL DEFAULT 0 CHECK(appear_on_timeline IN (0,1));
-ALTER TABLE item_collections ADD COLUMN key_item_id TEXT REFERENCES items(item_id);
 ALTER TABLE item_collections ADD COLUMN original_creator_person_id TEXT REFERENCES persons(person_id);
 ALTER TABLE items ADD COLUMN creator_person_id TEXT REFERENCES persons(person_id);
 CREATE TABLE IF NOT EXISTS archive_creators (
@@ -21,3 +19,5 @@ CREATE TABLE IF NOT EXISTS item_unknown_positions (
  notes TEXT,
  PRIMARY KEY(item_id,row_label,display_order)
 );
+
+

@@ -1,0 +1,19 @@
+#history-workspace{font-size:18px}#history-workspace label{display:block;font-weight:600;margin:12px 0}#history-workspace input,#history-workspace textarea,#history-workspace select{display:block;width:100%;font:inherit;padding:12px;border:1px solid #a5a5a5;border-radius:6px;background:white;color:#222}#history-workspace button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--deep);background:var(--deep);color:white;cursor:pointer}#history-workspace button:disabled{opacity:.5;cursor:default}#history-login{max-width:540px}.history-actions{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.history-workspace-columns{display:grid;grid-template-columns:1fr 1fr;gap:24px}.history-workspace-columns button{display:block;margin:8px 0;text-align:left;width:100%}#history-edit-panel{margin-top:24px;padding:20px;border:1px solid #bbb;border-radius:12px}#history-edit-panel:empty{display:none}.history-member{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px;border-bottom:1px solid #ddd}.history-member span{flex:1;min-width:160px}@media(max-width:650px){.history-workspace-columns{grid-template-columns:1fr}#history-edit-panel{padding:12px}}
+
+/* Match the Persons profile panel and the public site's shared design tokens. */
+#history-workspace{font-family:var(--font-body);color:var(--ink);line-height:1.6}
+#history-workspace section{padding:16px;min-width:0}
+#history-workspace h3{font-family:var(--font-heading);font-size:27px;font-weight:500;margin:0 0 14px}
+#history-workspace h4{font-size:20px;margin:16px 0 8px}
+#history-workspace input,#history-workspace textarea,#history-workspace select{min-height:48px;border-color:var(--line);background:var(--site-card-background);color:var(--ink);margin-top:5px}
+#history-workspace textarea{min-height:120px}
+#history-workspace button{min-height:44px;font-weight:650;margin:4px 4px 4px 0}
+#history-workspace :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#history-workspace .history-workspace-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+#history-workspace .history-workspace-columns>section{background:var(--site-card-background);border:1px solid var(--line);border-radius:9px}
+#history-workspace #history-edit-panel{background:var(--site-background-alt,#f7f3eb);border-color:var(--line);padding:18px}
+#history-edit-panel>h3{background:var(--deep);color:white;padding:16px;border-radius:9px}
+#history-workspace #history-actor{font-weight:650;color:var(--deep)}
+#history-workspace #history-status{overflow-wrap:anywhere}
+#history-workspace .history-member span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:650px){#history-workspace .history-workspace-columns{grid-template-columns:minmax(0,1fr)}#history-workspace #history-edit-panel{padding:12px}}

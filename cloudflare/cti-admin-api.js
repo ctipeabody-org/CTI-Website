@@ -1,3 +1,8 @@
+import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
+import {historyGithubStorage} from './history-github-storage.js';
+import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
+import { archiveDetail, saveArchive, searchCoCreators, addCoCreator } from './history-archive-editor.js';
+import { createDraftItem, readEditableItem, saveItemMetadata } from './history-item-editor.js';
 import { cachedHistory } from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
@@ -475,6 +480,40 @@ if(url.pathname==='/person-session'&&request.method==='POST'){
  const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
 }
 const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
+
+if(url.pathname.startsWith('/v2/history-editor/')){
+ const session=await personSession(request.headers.get('Authorization')?.replace(/^Bearer /i,''));
+ if(!session)return respond({error:'Authentication required'},401);
+ const actor={personId:session.personId,role:'congregant'},db=env.CTI_V2_DB;
+ const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
+ try{
+  if(request.method==='GET'){
+   if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
+   if(action==='workspace')return respond({name:session.name,...await contributionWorkspace(db,actor)});
+   if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
+   if(action==='item')return respond({item:await readEditableItem(db,actor,id)});
+   if(action==='search')return respond({items:await selectableItems(db,actor,url.searchParams.get('q')||'')});
+  }
+  if(request.method==='POST'){
+   if(action==='upload-original'||action==='upload-thumbnail'){
+    if(Number(request.headers.get('Content-Length')||0)>23*1024*1024)return respond({error:'Upload too large'},413);
+    const form=await request.formData(),file=form.get('file');
+    if(!(file instanceof File)||file.size>(action==='upload-original'?20:2)*1024*1024)return respond({error:'Invalid upload'},400);
+    const bytes=new Uint8Array(await file.arrayBuffer()),storage=historyGithubStorage(env);
+    if(action==='upload-original'){
+     const r=await beginHistoryIntake(db,subs,actor,JSON.parse(form.get('metadata')),bytes,storage);
+     return respond({ticket:r.ticket,item_id:r.item_id,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+    }
+    return respond(await finishHistoryIntake(db,subs,actor,String(form.get('ticket')),bytes,storage));
+   }
+   const b=await request.json();
+   if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
+   if(action==='co-creators')return respond({archive:await addCoCreator(db,actor,id,b.person_id)});
+   if(action==='item')return respond({item:await saveItemMetadata(db,actor,id,b)});
+  }
+  return respond({error:'Unknown editor action'},404);
+ }catch(e){console.error('History editor',e.message);return respond({error:'Unable to complete editor request. '+(e.message.includes('reload')?'Reload before retrying.':'Check your selections and permissions.')},400)}
+}
 
 
 if(url.pathname==='/directory-session'&&request.method==='POST'){

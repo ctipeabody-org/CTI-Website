@@ -1,0 +1,30 @@
+name: History editor development tests
+on:
+  push:
+    branches: [feature/history-editors]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check assets/history-contribute.js
+          node --check cloudflare/cti-admin-api.js
+          node --check cloudflare/history-staged-intake.js
+      - run: node --experimental-sqlite --test tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/history-http.log 2>&1 &
+          node tests/history-browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-editor-desktop-mobile
+          path: history-editor-*.png
