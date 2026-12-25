@@ -34,8 +34,8 @@ jobs:
           assert p['display_name']=='Elliot Hershoff'
           aid=rows[0]['collection_id']
           photos=q("SELECT i.item_id FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? AND lower(i.item_type) IN ('photo','photograph') ORDER BY m.display_order",[aid])
-          q("UPDATE item_collections SET obituary_person_id=?,appear_on_timeline=0,cover_item_id=?,cover_person_id=? WHERE collection_id=?",['P00122',photos[0]['item_id'] if photos else None,None if photos else 'P00122',aid])
+          q("UPDATE item_collections SET obituary_person_id=?,appear_on_timeline=0,cover_item_id=?,cover_person_id=? WHERE collection_id=?",['P00122',None,'P00122',aid])
           saved=q("SELECT collection_id,obituary_person_id,cover_item_id,cover_person_id,appear_on_timeline FROM item_collections WHERE collection_id=?",[aid])[0]
-          assert saved['obituary_person_id']=='P00122' and saved['appear_on_timeline']==0
+          assert saved['obituary_person_id']=='P00122' and saved['appear_on_timeline']==0 and saved['cover_person_id']=='P00122' and saved['cover_item_id'] is None
           print('VERIFIED',json.dumps(saved))
           PY
