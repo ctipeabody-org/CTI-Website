@@ -6,7 +6,7 @@ export async function readHistory(db) {
   const dateField=columns.has('date_label')?'date_label':'NULL AS date_label';
   const timelineField=columns.has('appear_on_timeline')?'appear_on_timeline':'0 AS appear_on_timeline';
   const transcriptField=itemColumns.has('transcript')?',transcript':'';
-  const archives = await all(`SELECT collection_id AS archive_id,title,description,presentation_type AS collection_type,cover_item_id,key_item_id,${dateField},${timelineField}
+  const archives = await all(`SELECT collection_id AS archive_id,title,description,presentation_type AS collection_type,cover_item_id,key_item_id,${columns.has('cover_person_id')?'cover_person_id':'NULL AS cover_person_id'},${dateField},${timelineField}
     FROM item_collections WHERE presentation_type IN ('archive','album') AND publication_status='published'`);
   const items = await all(`SELECT item_id,title,item_type,caption,description,date_label${transcriptField} FROM items WHERE publication_status='published'`);
   const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
@@ -19,11 +19,12 @@ export async function readHistory(db) {
   const sources = await all(`SELECT s.item_id,s.citation,s.acknowledgment FROM item_sources s JOIN items i ON i.item_id=s.item_id WHERE i.publication_status='published'`);
   const personColumns=new Set((await all('PRAGMA table_info(persons)')).map(c=>c.name));
   const identifications=personColumns.has('public_biography')?await all(`SELECT ip.item_id,p.person_id,p.display_name,ip.display_order FROM item_persons ip JOIN persons p ON p.person_id=ip.person_id JOIN items i ON i.item_id=ip.item_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed') AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>'' ORDER BY ip.display_order,p.display_name`):[];
-  const portraits=personColumns.has('public_portrait')?await all(`SELECT ip.item_id,p.person_id,p.display_name,p.public_portrait FROM item_persons ip JOIN persons p ON p.person_id=ip.person_id JOIN items i ON i.item_id=ip.item_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed') AND p.public_portrait IS NOT NULL AND trim(p.public_portrait)<>'' ORDER BY ip.display_order,p.person_id`):[];
+  const coverPortraits=personColumns.has('public_portrait')?await all(`SELECT person_id,public_portrait FROM persons WHERE public_portrait IS NOT NULL AND trim(public_portrait)<>''`):[];
+  for(const a of archives){const p=coverPortraits.find(p=>p.person_id===a.cover_person_id);const f=files.find(f=>f.item_id===a.cover_item_id&&f.role==='thumbnail');a.cover_image=a.cover_person_id?(p?.public_portrait||null):(f?.github_path||null);}
   const assigned = await all(`SELECT DISTINCT m.item_id FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE a.presentation_type IN ('archive','album')`);
   const hidden = new Set(assigned.map(x=>x.item_id));
   const visible = new Set(memberships.map(m=>m.item_id));
-  return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),portraits:portraits.filter(p=>p.item_id===i.item_id),files:files.filter(f=>f.item_id===i.item_id),sources:sources.filter(s=>s.item_id===i.item_id),identifications:identifications.filter(p=>p.item_id===i.item_id)})),memberships};
+  return {archives,items:items.filter(i=>!hidden.has(i.item_id)||visible.has(i.item_id)).map(i=>({...i,standalone:!hidden.has(i.item_id),files:files.filter(f=>f.item_id===i.item_id),sources:sources.filter(s=>s.item_id===i.item_id),identifications:identifications.filter(p=>p.item_id===i.item_id)})),memberships};
 }
 
 // A database revision is checked before serving any cached snapshot. Old KV
@@ -33,7 +34,7 @@ export async function cachedHistory(env) {
  if(!kv) return readHistory(db);
  const revision=async()=>Number((await db.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first()).revision);
  for(let attempt=0;attempt<3;attempt++){
-  const version=await revision(),key='public-history:v2:'+version;
+  const version=await revision(),key='public-history:v3:'+version;
   let cached;
   try{cached=await kv.get(key,'json')}catch(e){console.warn('History cache read failed',String(e))}
   if(cached&&cached.revision===version&&cached.data&&await revision()===version)return cached.data;
