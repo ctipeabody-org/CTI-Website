@@ -49,6 +49,12 @@ function archiveForm(a){
  button(p,'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
  button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
+ if(a?.archive_id){
+  node('h4','Archive creators',p);
+  const creators=node('div',undefined,p);for(const c of a.creators||[])node('p',c.display_name,creators);
+  const person=field(p,'Find a congregant to add as co-creator'),matches=node('div',undefined,p);
+  button(p,'Search congregants',async()=>{const r=await api(prefix+'co-creators?id='+encodeURIComponent(a.archive_id)+'&q='+encodeURIComponent(person.value));matches.replaceChildren();if(!r.persons.length)node('p','No matching eligible congregants.',matches);for(const c of r.persons)button(matches,'Add '+c.display_name,async()=>{await save();const r=await api(prefix+'co-creators?id='+encodeURIComponent(a.archive_id),{person_id:c.person_id});archiveForm(r.archive);status('Co-creator added and verified.')})});
+ }
  button(p,'Create new Item in this Archive',async()=>{const saved=await save();itemForm(null,saved)});
  const upload=field(p,'Add multiple photographs');upload.type='file';upload.multiple=true;upload.accept='image/jpeg,image/png,image/webp,image/gif';
  button(p,'Upload photographs to Archive',async()=>{
