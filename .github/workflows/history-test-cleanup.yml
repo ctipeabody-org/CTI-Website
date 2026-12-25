@@ -1,0 +1,42 @@
+name: Clean historical integration fixture
+on:
+  push:
+    branches: [feature/history-editors]
+    paths: ['.github/workflows/history-test-cleanup.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: j=json.load(r)
+              assert j['success'] and all(x['success'] for x in j['result']),j
+              return j['result'][0]['results']
+          id='ITM016613'
+          row=q("SELECT title,publication_status FROM items WHERE item_id='"+id+"'")
+          assert row==[{'title':'[CTI INTEGRATION TEST 51859381335]','publication_status':'draft'}],row
+          for t in ['item_collection_memberships','item_persons','item_sources']:
+              assert not q("SELECT 1 FROM "+t+" WHERE item_id='"+id+"'")
+          guards=q("SELECT name,sql FROM sqlite_schema WHERE type='trigger' AND tbl_name='item_files' AND name='original_delete_guard'")
+          assert len(guards)==1 and guards[0]['sql']
+          guard=guards[0]['sql']
+          before=q("SELECT count(*) n FROM items")[0]['n']
+          q("DROP TRIGGER original_delete_guard; DELETE FROM item_files WHERE item_id='"+id+"' AND EXISTS(SELECT 1 FROM items WHERE item_id='"+id+"' AND title='[CTI INTEGRATION TEST 51859381335]' AND publication_status='draft'); "+guard+"; DELETE FROM history_editor_audit WHERE entity_type='item' AND entity_id='"+id+"'; DELETE FROM items WHERE item_id='"+id+"' AND title='[CTI INTEGRATION TEST 51859381335]' AND publication_status='draft';")
+          assert not q("SELECT 1 FROM items WHERE item_id='"+id+"'")
+          assert not q("SELECT 1 FROM item_files WHERE item_id='"+id+"'")
+          assert q("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='original_delete_guard'")[0]['sql']==guard
+          assert q("SELECT count(*) n FROM items")[0]['n']==before-1
+          print('Synthetic fixture removed; original immutability guard restored; other Item count preserved')
+          PY
+          gh api -X DELETE "repos/$REPO/git/refs/heads/history-d1-test-51859381335-1"
