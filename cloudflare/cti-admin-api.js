@@ -494,6 +494,7 @@ if(url.pathname.startsWith('/v2/history-editor/')){
  const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
  try{
   if(request.method==='GET'){
+   if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
    if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
    if(action==='workspace')return respond({name:session.name,role:actor.role,...await contributionWorkspace(db,actor)});
    if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
