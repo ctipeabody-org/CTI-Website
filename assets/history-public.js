@@ -94,7 +94,7 @@ async function render(){
  }
  const x=mode==='archive'?archives.find(a=>a.archive_id===id):byId.get(id);
  if(!x){root.append(el('p','Record unavailable.'));return}
- document.title=x.title+' | CTI History';root.append(el('h2',x.title),el('p',x.date_label),el('p',x.description));
+ document.title=x.title+' | CTI History';const heading=el('h2',x.title);root.append(heading,el('p',x.date_label),el('p',x.description));
  if(mode==='archive'){
   const ordered=[...archives].sort((a,b)=>sort(b,a));
   const position=ordered.findIndex(a=>a.archive_id===id);
@@ -107,10 +107,11 @@ async function render(){
   const members=memberships.filter(m=>m.archive_id===id).sort((a,b)=>a.display_order-b.display_order).map(m=>byId.get(m.item_id)).filter(Boolean);
   if(members.length){
    let index=Math.max(0,members.findIndex(i=>i.item_id===x.key_item_id));
-   const feature=el('section',null,'history-key-item history-reading-layout');
+   const strip=el('nav',null,'history-thumbnail-strip');strip.setAttribute('aria-label','Browse Archive images');
+   const feature=el('section',null,'history-key-item history-reading-layout history-archive-reading');
    const left=el('div'),right=el('div');feature.append(left,right);root.append(feature);
    const show=()=>{
-    const item=members[index];left.replaceChildren(el('h3',item.title));right.replaceChildren();
+    const item=members[index];for(const [n,b] of Array.from(strip.children).entries())b.setAttribute('aria-pressed',String(n===index));left.replaceChildren(el('h3',item.title));right.replaceChildren();
     const link=el('a',null,'history-main-image');link.href=href('item',item.item_id);
     const src=file(item,'enhanced')||file(item,'original');
     if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.caption||item.title;link.append(img)}else link.textContent='Open Item';
@@ -123,12 +124,9 @@ async function render(){
     const open=el('a','View Item');open.href=link.href;left.append(open);
     const panel=el('div');right.append(panel);transcripts(item,panel);credits(item,panel);
     feature.classList.toggle('history-no-transcript',!item.transcript&&!item.files?.some(f=>f.role==='transcription')&&!item.sources?.length);
-   };show();
+   };
+   if(members.length>1){for(const [n,item] of members.entries()){const b=el('button');b.type='button';b.title=item.title;b.setAttribute('aria-label',item.title);const src=file(item,'thumbnail')||file(item,'enhanced')||file(item,'original');if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.title;b.append(img)}else b.textContent=item.title;b.onclick=()=>{index=n;show()};strip.append(b)}heading.after(strip)}show();
   }
-  root.append(el('h3',x.collection_type==='album'?'Album Items':'Archive Items'));
-  const grid=el('div',null,'history-grid');
-  for(const m of memberships.filter(m=>m.archive_id===id).sort((a,b)=>a.display_order-b.display_order)){const i=byId.get(m.item_id);if(i&&i.item_id!==x.key_item_id)grid.append(card(i,'item',i))}
-  if(grid.childElementCount)root.append(grid);else root.lastChild.remove();
  }else{
   if(x.caption)root.append(el('p',x.caption));
   const seen=new Set(),images=[];
