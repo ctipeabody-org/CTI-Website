@@ -20,12 +20,4 @@ CREATE TABLE IF NOT EXISTS item_unknown_positions (
  PRIMARY KEY(item_id,row_label,display_order)
 );
 
-CREATE TABLE IF NOT EXISTS history_editor_audit (
- audit_id TEXT PRIMARY KEY,
- entity_type TEXT NOT NULL CHECK(entity_type IN ('item','archive')),
- entity_id TEXT NOT NULL,
- actor_person_id TEXT NOT NULL REFERENCES persons(person_id),
- before_json TEXT,
- after_json TEXT NOT NULL,
- created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+
