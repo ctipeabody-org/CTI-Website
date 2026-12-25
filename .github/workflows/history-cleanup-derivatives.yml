@@ -1,0 +1,49 @@
+name: Remove obsolete historical derivatives
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-cleanup-derivatives.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch origin operational-v2-assets --depth=1
+      - name: Verify live references and remove obsolete derivatives only
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,subprocess,re,pathlib
+          def git(*args): return subprocess.check_output(['git',*args],text=True).strip()
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req) as r: obj=json.load(r)
+              assert obj['success'] and obj['result'][0]['success']
+              return obj['result'][0]['results']
+          def protected():
+              rows=q('SELECT github_path,source_path FROM item_files')+q('SELECT public_portrait,memorial_photo FROM persons')
+              return {v for r in rows for v in r.values() if v}
+          base=git('rev-parse','FETCH_HEAD')
+          paths=git('ls-tree','-r','--name-only',base).splitlines()
+          refs=protected()
+          candidates=[p for p in paths if re.fullmatch(r'assets/(enhanced|thumbnails)/ID[0-9]{6}-[A-Z]{3}-[0-9]+\.[a-z]+',p) and not any(v==p or v.endswith('/'+p) for v in refs)]
+          for p in candidates:
+              assert subprocess.run(['git','grep','-q','-F',p,'HEAD','--','*.html','*.js','*.json','*.css','*.py','*.sql'],capture_output=True).returncode==1,p
+          assert len(candidates)<=100
+          if not candidates: print('Nothing to remove'); raise SystemExit(0)
+          git('push','origin',base+':refs/heads/history-assets-cleanup-backup-20261225')
+          git('checkout','--detach',base)
+          for p in candidates: git('rm','--',p)
+          assert not any(v==p or v.endswith('/'+p) for v in protected() for p in candidates)
+          git('config','user.name','CTI cleanup')
+          git('config','user.email','actions@users.noreply.github.com')
+          git('commit','-m','Remove obsolete ID-era historical derivatives')
+          git('push','origin','HEAD:refs/heads/operational-v2-assets')
+          print('Removed',len(candidates),'obsolete derivatives; backup',base)
+          print('\n'.join(candidates))
+          PY
