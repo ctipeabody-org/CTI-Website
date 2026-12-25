@@ -22,30 +22,15 @@ jobs:
               with urllib.request.urlopen(req) as r: obj=json.load(r)
               assert obj['success'] and obj['result'][0]['success']
               return obj['result'][0]['results']
-          before=q("SELECT a.collection_id,a.title,a.cover_item_id,a.key_item_id,a.cover_person_id,i.item_type AS cover_type FROM item_collections a LEFT JOIN items i ON i.item_id=a.cover_item_id WHERE a.presentation_type IN ('archive','album')")
-          for a in before:
-              if (a['cover_type'] or '').lower() in ('photograph','photo'): continue
-              photos=q("""SELECT i.item_id,i.title FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? AND lower(i.item_type) IN ('photograph','photo') AND i.publication_status='published' AND EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail' AND f.verification_status='verified' AND f.width=800 AND f.height=600) ORDER BY m.display_order,i.item_id""",[a['collection_id']])
-              if not photos:
-                  # Use only a uniquely named subject explicitly present in the article title or opening paragraph.
-                  article=q("SELECT title,transcript FROM items WHERE item_id=?",[a['key_item_id']])
-                  import re
-                  opening=(article[0]['title']+' '+(article[0]['transcript'] or '')[:450]) if article else ''
-                  candidates=[p for p in q("SELECT person_id,display_name,public_portrait FROM persons WHERE public_portrait IS NOT NULL AND trim(public_portrait)<>''") if len(p['display_name'].split())>=2 and re.search(r'(?<!\\w)'+re.escape(p['display_name'])+r'(?!\\w)',opening,re.I)]
-                  if a['collection_id']=='CTI-018' and len(candidates)==1:
-                      p=candidates[0]
-                      q("UPDATE item_collections SET cover_item_id=NULL,cover_person_id=? WHERE collection_id=? AND cover_item_id IS ? AND cover_person_id IS NULL",[p['person_id'],a['collection_id'],a['cover_item_id']])
-                      saved=q("SELECT cover_person_id,cover_item_id,key_item_id FROM item_collections WHERE collection_id=?",[a['collection_id']])[0]
-                      assert saved['cover_person_id']==p['person_id'] and saved['cover_item_id'] is None and saved['key_item_id']==a['key_item_id']
-                      print('PORTRAIT CORRECTED',json.dumps(dict(archive=a['collection_id'],person=p)))
-                  else: print('NO VERIFIED SUBJECT',json.dumps(dict(archive=a['collection_id'],candidates=candidates)))
-                  continue
-              new=photos[0]['item_id']
-              q("UPDATE item_collections SET cover_item_id=?,cover_person_id=NULL WHERE collection_id=? AND cover_item_id IS ?",[new,a['collection_id'],a['cover_item_id']])
-              saved=q("SELECT cover_item_id,key_item_id FROM item_collections WHERE collection_id=?",[a['collection_id']])[0]
-              assert saved['cover_item_id']==new and saved['key_item_id']==a['key_item_id']
-              print('CORRECTED',json.dumps({'archive':a,'new_cover':photos[0]}))
-          after=q("SELECT collection_id,cover_item_id,key_item_id FROM item_collections")
-          assert all(next(x for x in after if x['collection_id']==a['collection_id'])['key_item_id']==a['key_item_id'] for a in before)
-          print('Verified all Key Items unchanged')
+          choices={'CTI-006':('P00122','Elliot Hershoff','honor their immediate past president'),'CTI-012':('P00061','Joanne Pressman','By Joanne Pressman'),'CTI-014':('P00333','Joseph Gibely II','President, Joseph Gibely II'),'CTI-020':('P00333','Joseph Gibely II','Joseph Gibely, president of the synagogue'),'CTI-021':('P00333','Joseph Gibely II','President Joseph Gibely II'),'CTI-022':('P00333','Joseph Gibely II','Welcome — Joseph Gibely, II'),'CTI-024':('P00061','Joanne Pressman','Joanne Pressman, granddaughter'),'CTI-025':('P00122','Elliot Hershoff','Elliot Hershoff, President')}
+          for aid,(pid,name,evidence) in choices.items():
+              a=q("SELECT a.cover_item_id,a.cover_person_id,a.key_item_id,i.transcript FROM item_collections a JOIN items i ON i.item_id=a.key_item_id WHERE a.collection_id=?",[aid])[0]
+              assert evidence in a['transcript'], (aid,evidence)
+              p=q("SELECT display_name,public_portrait FROM persons WHERE person_id=?",[pid])[0]
+              assert p['display_name']==name and p['public_portrait']
+              assert not q("SELECT 1 FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? AND lower(i.item_type) IN ('photo','photograph')",[aid])
+              q("UPDATE item_collections SET cover_item_id=NULL,cover_person_id=? WHERE collection_id=? AND cover_item_id IS ? AND cover_person_id IS ?",[pid,aid,a['cover_item_id'],a['cover_person_id']])
+              saved=q("SELECT cover_item_id,cover_person_id,key_item_id FROM item_collections WHERE collection_id=?",[aid])[0]
+              assert saved==dict(cover_item_id=None,cover_person_id=pid,key_item_id=a['key_item_id'])
+              print('VERIFIED COVER',aid,name)
           PY
