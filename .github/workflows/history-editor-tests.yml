@@ -1,7 +1,8 @@
 name: History editor development tests
 on:
   push:
-    branches: [feature/history-editors]
+    branches: [main]
+    paths: ['cloudflare/history-*.js', 'cloudflare/cti-admin-api.js', 'assets/history-contribute.js', 'assets/history-thumbnail.js', 'tests/history-*.test.mjs', '.github/workflows/history-editor-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
