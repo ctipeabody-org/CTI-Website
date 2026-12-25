@@ -34,14 +34,15 @@ test('verified files commit canonical Item, audit and Album association in a rea
  const sql=new DatabaseSync(':memory:');
  sql.exec(`
  PRAGMA foreign_keys=ON;
- CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT);
+ CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,public_portrait TEXT);
  INSERT INTO persons VALUES('P123','Test');
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,creator_person_id TEXT REFERENCES persons,intake_status TEXT DEFAULT 'incomplete');
  CREATE TABLE item_files(item_id TEXT REFERENCES items,role TEXT,sequence INTEGER,github_path TEXT,source_path TEXT,sha256 TEXT,size_bytes INTEGER,width INTEGER,height INTEGER,verification_status TEXT,PRIMARY KEY(item_id,role,sequence));
- CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,presentation_type TEXT,title TEXT,description TEXT,date_label TEXT,cover_item_id TEXT,key_item_id TEXT,publication_status TEXT,appear_on_timeline INTEGER);
+ CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,presentation_type TEXT,title TEXT,description TEXT,date_label TEXT,cover_item_id TEXT,key_item_id TEXT,publication_status TEXT,appear_on_timeline INTEGER,cover_person_id TEXT);
  INSERT INTO item_collections VALUES('CTI-TEST','album','Test album',NULL,NULL,NULL,NULL,'draft',0);
  CREATE TABLE archive_creators(collection_id TEXT,person_id TEXT,created_at TEXT);
  INSERT INTO archive_creators VALUES('CTI-TEST','P123','2026-12-25');
+ CREATE TABLE item_persons(item_id TEXT,person_id TEXT);
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
  CREATE TABLE change_history(change_id TEXT PRIMARY KEY,entity_type TEXT,entity_id TEXT,changed_by_person_id TEXT,before_json TEXT,after_json TEXT,operation TEXT,changed_by_role TEXT,source TEXT,summary TEXT);
  CREATE TRIGGER complete_guard BEFORE UPDATE OF intake_status ON items WHEN NEW.intake_status='complete' AND (NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='original' AND verification_status='verified') OR NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='thumbnail' AND width=800 AND height=600 AND verification_status='verified')) BEGIN SELECT RAISE(ABORT,'Incomplete files'); END;
