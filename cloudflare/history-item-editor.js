@@ -28,14 +28,14 @@ export async function saveItemMetadata(db,actor,id,input){
  return saved;
 }
 
-// Allocate new IDs in a distinct numeric range of the existing ITM prefix.
+// Allocate IDs using the verified live ITM plus six digit constraint.
 // INSERT is the uniqueness authority; never overwrite an existing Item.
 export async function createDraftItem(db,actor,input){
  requireHistoryActor(actor);
  const title=typeof input.title==='string'?input.title.trim():'';
  if(!title||title.length>500||!['photograph','article','document','object'].includes(input.item_type))throw Error('Valid title and Item type required');
- for(let attempt=0;attempt<5;attempt++){
-  const digits=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>String(n%10)).join('');
+ for(let attempt=0;attempt<20;attempt++){
+  const digits=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
   const id='ITM'+digits;
   const after={item_id:id,title,item_type:input.item_type,publication_status:'draft',creator_person_id:actor.personId};
   const result=await db.batch([
