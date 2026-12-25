@@ -7,9 +7,10 @@ test('archive membership changes respect live guards and preserve shared items',
  const sql=new DatabaseSync(':memory:');
  sql.exec(`
  PRAGMA foreign_keys=ON;
- CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,life_status TEXT DEFAULT 'living',membership_status TEXT DEFAULT 'Current');
+ CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,public_portrait TEXT,life_status TEXT DEFAULT 'living',membership_status TEXT DEFAULT 'Current');
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT);
- CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
+ CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,cover_person_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
+ CREATE TABLE item_persons(item_id TEXT,person_id TEXT);
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
  CREATE TRIGGER initial_guard BEFORE INSERT ON item_collections WHEN NEW.key_item_id IS NOT NULL OR NEW.cover_item_id IS NOT NULL BEGIN SELECT RAISE(ABORT,'Add members first'); END;
  CREATE TRIGGER key_guard BEFORE UPDATE OF key_item_id,cover_item_id ON item_collections WHEN (NEW.key_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.key_item_id)) OR (NEW.cover_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.cover_item_id)) BEGIN SELECT RAISE(ABORT,'Not a member'); END;
@@ -20,6 +21,7 @@ test('archive membership changes respect live guards and preserve shared items',
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
  const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args),execute:()=>sql.prepare(q).run(...args)});return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
+ sql.exec("UPDATE persons SET public_portrait='assets/portraits/P1.jpg' WHERE person_id='P1'; INSERT INTO item_persons VALUES('ITM000002','P1');");
  const actor={personId:'P1'},co={personId:'P2'},other={personId:'P3'};
  const input={collection_type:'archive',title:'History',description:'Context',item_ids:['ITM000001','ITM000002'],cover_item_id:'ITM000002',key_item_id:'ITM000001'};
  const empty=await saveArchive(db,actor,{collection_type:'archive',title:'History',item_ids:[]});
@@ -36,6 +38,10 @@ test('archive membership changes respect live guards and preserve shared items',
  assert.equal(c.members.length,1);
  assert.equal(sql.prepare('SELECT count(*) n FROM items').get().n,2);
  assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,5);
+ const portrait=await saveArchive(db,co,{...input,archive_id:a.archive_id,cover_item_id:null,cover_person_id:'P1'});
+ assert.equal(portrait.cover_person_id,'P1');assert.equal(portrait.cover_item_id,null);
+ await assert.rejects(()=>saveArchive(db,co,{...input,archive_id:a.archive_id,cover_person_id:'P1'}),/one Cover/);
+ const photo=await saveArchive(db,co,{...input,archive_id:a.archive_id});assert.equal(photo.cover_person_id,null);assert.equal(photo.cover_item_id,'ITM000002');
  await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
  sql.close();
 });
