@@ -43,7 +43,7 @@ test('verified files commit canonical Item, audit and Album association in a rea
  CREATE TABLE archive_creators(collection_id TEXT,person_id TEXT,created_at TEXT);
  INSERT INTO archive_creators VALUES('CTI-TEST','P123','2026-12-25');
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
- CREATE TABLE history_editor_audit(audit_id TEXT PRIMARY KEY,entity_type TEXT,entity_id TEXT,actor_person_id TEXT,before_json TEXT,after_json TEXT);
+ CREATE TABLE change_history(change_id TEXT PRIMARY KEY,entity_type TEXT,entity_id TEXT,changed_by_person_id TEXT,before_json TEXT,after_json TEXT,operation TEXT,changed_by_role TEXT,source TEXT,summary TEXT);
  CREATE TRIGGER complete_guard BEFORE UPDATE OF intake_status ON items WHEN NEW.intake_status='complete' AND (NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='original' AND verification_status='verified') OR NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='thumbnail' AND width=800 AND height=600 AND verification_status='verified')) BEGIN SELECT RAISE(ABORT,'Incomplete files'); END;
  `);
  const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),execute:()=>sql.prepare(q).run(...args)});return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
@@ -53,6 +53,6 @@ test('verified files commit canonical Item, audit and Album association in a rea
  const done=await finishHistoryIntake(db,f.kv,actor,r.ticket,image,f.storage);
  assert.equal(done.item.intake_status,'complete');assert.equal(done.files.length,2);
  assert.equal(sql.prepare('SELECT item_id FROM item_collection_memberships').get().item_id,r.item_id);
- assert.equal(sql.prepare('SELECT count(*) n FROM history_editor_audit').get().n,1);
+ assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,1);
  sql.close();
 });
