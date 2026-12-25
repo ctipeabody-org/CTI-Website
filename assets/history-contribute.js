@@ -4,9 +4,12 @@ const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
 const prefix='/v2/history-editor/';
 const key='ctiHistoryPersonSession';
 let token=sessionStorage.getItem(key)||'';
+const staff=new URLSearchParams(location.search).get('admin')==='1'?sessionStorage.getItem('ctiInstitutionalAdminSession'):null;
+const staffHeaders=staff?{'X-CTI-Staff-Session':staff}:{};
+let role='congregant';
 const status=s=>{$('history-status').textContent=s};
 async function api(path,body){
- const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});
+ const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...staffHeaders},body:body===undefined?undefined:JSON.stringify(body)});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
 }
 function node(tag,text,parent){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(parent)parent.append(n);return n}
@@ -18,7 +21,7 @@ function field(parent,label,value='',options=null,multi=false){
  el.value=value??'';return el;
 }
 async function workspace(){
- const w=await api(prefix+'workspace');$('history-login').hidden=true;$('history-editor').hidden=false;$('history-actor').textContent='Editing as '+w.name;
+ const w=await api(prefix+'workspace');role=w.role||'congregant';$('history-login').hidden=true;$('history-editor').hidden=false;$('history-actor').textContent='Editing as '+w.name;
  for(const [id,records,open] of [['my-archives',w.archives,async a=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(a.archive_id))).archive)],['my-items',w.items,async i=>itemForm((await api(prefix+'item?id='+encodeURIComponent(i.item_id))).item)]]){
   const root=$(id);root.replaceChildren();if(!records.length)node('p','No records yet.',root);
   for(const record of records)button(root,record.title+' ('+record.publication_status+')',()=>open(record));
@@ -31,6 +34,9 @@ function archiveForm(a){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',a?'Edit Archive or Album':'Create Archive or Album',p);
  const type=field(p,'Type',a?.collection_type||'archive',[['archive','Historical Archive'],['album','Album']]);
  const title=field(p,'Title',a?.title),desc=field(p,'Description',a?.description,null,true),date=field(p,'Date or date range',a?.date_label);
+ const admin=['rabbi','secretary'].includes(role);
+ const publication=admin?field(p,'Publication',a?.publication_status||'draft',[['draft','Draft'],['published','Published']]):null;
+ const timeline=admin?field(p,'Appear on Timeline',a?.appear_on_timeline?'yes':'no',[['no','No'],['yes','Yes']]):null;
  let members=[...(a?.members||[])],cover=a?.cover_item_id||a?.cover_person_id||'',keyItem=a?.key_item_id||'';
  const list=node('div',undefined,p),selectors=node('div',undefined,p);
  function draw(){
@@ -45,8 +51,8 @@ function archiveForm(a){
   if(type.value==='archive'){const k=field(selectors,'Key Item',keyItem,opts);k.onchange=()=>keyItem=k.value}else keyItem='';
  }
  type.onchange=draw;draw();
- const save=async()=>{const r=await api(prefix+'archive',{archive_id:a?.archive_id,collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:(a?.coverPersons||[]).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
- button(p,'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
+ const save=async()=>{const r=await api(prefix+'archive',{archive_id:a?.archive_id,publication_status:publication?.value,appear_on_timeline:timeline?.value==='yes',collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:(a?.coverPersons||[]).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
+ button(p,admin?'Save Archive':'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
  button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
  if(a?.archive_id){
@@ -74,7 +80,7 @@ function archiveForm(a){
 }
 async function uploadOriginal(metadata,file){
  const send=async(action,form)=>{
-  const r=await fetch(base+prefix+action,{method:'POST',headers:{Authorization:'Bearer '+token},body:form});
+  const r=await fetch(base+prefix+action,{method:'POST',headers:{Authorization:'Bearer '+token,...staffHeaders},body:form});
   const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
  };
  const form=new FormData();form.append('file',file);form.append('metadata',JSON.stringify(metadata));
