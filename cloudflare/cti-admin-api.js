@@ -1,4 +1,4 @@
-import {registerOriginalAndThumbnail} from './history-file-intake.js';
+import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
 import {historyGithubStorage} from './history-github-storage.js';
 import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
 import { archiveDetail, saveArchive } from './history-archive-editor.js';
@@ -494,17 +494,20 @@ if(url.pathname.startsWith('/v2/history-editor/')){
    if(action==='search')return respond({items:await selectableItems(db,actor,url.searchParams.get('q')||'')});
   }
   if(request.method==='POST'){
-   if(action==='upload'){
+   if(action==='upload-original'||action==='upload-thumbnail'){
     if(Number(request.headers.get('Content-Length')||0)>23*1024*1024)return respond({error:'Upload too large'},413);
-    const form=await request.formData(),original=form.get('original'),thumbnail=form.get('thumbnail');
-    if(!(original instanceof File)||!(thumbnail instanceof File)||thumbnail.size>2*1024*1024||original.size>20*1024*1024)return respond({error:'Invalid upload'},400);
-    return respond(await registerOriginalAndThumbnail(db,actor,id,new Uint8Array(await original.arrayBuffer()),new Uint8Array(await thumbnail.arrayBuffer()),historyGithubStorage(env)));
+    const form=await request.formData(),file=form.get('file');
+    if(!(file instanceof File)||file.size>(action==='upload-original'?20:2)*1024*1024)return respond({error:'Invalid upload'},400);
+    const bytes=new Uint8Array(await file.arrayBuffer()),storage=historyGithubStorage(env);
+    if(action==='upload-original'){
+     const r=await beginHistoryIntake(db,subs,actor,JSON.parse(form.get('metadata')),bytes,storage);
+     return respond({ticket:r.ticket,item_id:r.item_id,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+    }
+    return respond(await finishHistoryIntake(db,subs,actor,String(form.get('ticket')),bytes,storage));
    }
    const b=await request.json();
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
-   if(action==='create-item')return respond({item:await createDraftItem(db,actor,b)});
    if(action==='item')return respond({item:await saveItemMetadata(db,actor,id,b)});
-   if(action==='archive-item')return respond(await createArchiveItem(db,actor,id,b));
   }
   return respond({error:'Unknown editor action'},404);
  }catch(e){console.error('History editor',e.message);return respond({error:'Unable to complete editor request. '+(e.message.includes('reload')?'Reload before retrying.':'Check your selections and permissions.')},400)}
