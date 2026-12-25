@@ -27,6 +27,9 @@ jobs:
               members=q("SELECT i.item_id,i.title,i.item_type FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order",[a['collection_id']])
               people=q("SELECT DISTINCT p.person_id,p.display_name,p.public_portrait,ip.identification_status,ip.role FROM item_collection_memberships m JOIN item_persons ip ON ip.item_id=m.item_id JOIN persons p ON p.person_id=ip.person_id WHERE m.collection_id=?",[a['collection_id']])
               print('CANDIDATES',json.dumps(dict(a,members=members,people=people)))
+          for a in q("SELECT a.collection_id,a.title,i.transcript,i.caption,i.description FROM item_collections a JOIN items i ON i.item_id=a.key_item_id WHERE a.collection_id IN ('CTI-006','CTI-007','CTI-012','CTI-014','CTI-018','CTI-020','CTI-021','CTI-022','CTI-024','CTI-025')"):
+              print('ARTICLE',json.dumps(a))
+          print('PORTRAIT DIRECTORY',json.dumps(q("SELECT person_id,display_name,public_portrait FROM persons WHERE public_portrait IS NOT NULL AND trim(public_portrait)<>''")))
           PY
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
