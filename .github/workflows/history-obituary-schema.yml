@@ -25,7 +25,7 @@ jobs:
           cols={c['name'] for c in q("PRAGMA table_info(item_collections)")}
           if 'obituary_person_id' not in cols:
               q("ALTER TABLE item_collections ADD COLUMN obituary_person_id TEXT REFERENCES persons(person_id)")
-          rows=q("SELECT collection_id,title FROM item_collections WHERE lower(title) LIKE '%hershoff%' AND lower(title) LIKE '%obit%'")
+          rows=q("SELECT collection_id,title FROM item_collections WHERE collection_id='CTI-044' AND title='Elliot Hershoff, 89, of Peabody, formerly of Roxbury'")
           if not rows:
               print('OBITUARY CANDIDATES',json.dumps(q("SELECT a.collection_id,a.title,i.title AS item_title,i.description FROM item_collections a LEFT JOIN item_collection_memberships m ON m.collection_id=a.collection_id LEFT JOIN items i ON i.item_id=m.item_id WHERE lower(a.title||' '||coalesce(i.title,'')||' '||coalesce(i.description,'')) LIKE '%hershoff%'")))
               print('STANDALONE CANDIDATES',json.dumps(q("SELECT item_id,title,description FROM items WHERE lower(title||' '||coalesce(description,'')) LIKE '%hershoff%'")))
