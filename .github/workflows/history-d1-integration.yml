@@ -24,7 +24,7 @@ jobs:
           export TEST_BRANCH="history-d1-test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           SHA=$(gh api "repos/$REPO/git/ref/heads/operational-v2-assets" --jq .object.sha)
           gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$TEST_BRANCH" -f sha="$SHA" >/dev/null
-          trap 'gh api -X DELETE "repos/$REPO/git/refs/heads/$TEST_BRANCH" >/dev/null' EXIT
+          trap 'echo "Test asset branch retained until database cleanup: $TEST_BRANCH"' EXIT
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {readFile} from 'node:fs/promises';
@@ -35,7 +35,7 @@ jobs:
             const j=await r.json();if(!r.ok||!j.success)throw Error(JSON.stringify(j.errors));return j.result;
           }
           const q=async(sql,params=[]) => (await query({sql,params}))[0];
-          const db={prepare(sql){const bind=(...params)=>({sql,params,first:async()=>(await q(sql,params)).results[0]??null,all:async()=>({results:(await q(sql,params)).results})});return {...bind(),bind}},batch:async ss=>query(ss.map(({sql,params})=>({sql,params})))};
+          const db={prepare(sql){const bind=(...params)=>({sql,params,first:async()=>(await q(sql,params)).results[0]??null,all:async()=>({results:(await q(sql,params)).results})});return {...bind(),bind}},batch:async ss=>query({sql:ss.map(s=>{let i=0;return s.sql.replace(/\?/g,()=>{const v=s.params[i++];return v==null?'NULL':typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'";});}).join(';')})};
           const counts=async()=>Promise.all(['items','item_files','item_collections','item_collection_memberships'].map(async t=>(await q('SELECT count(*) n FROM '+t)).results[0].n));
           const before=await counts();
           const schema=await readFile('cloudflare/history-archive-fields.sql','utf8');
