@@ -8,6 +8,7 @@ test('editor schema preserves existing records and scopes ownership',async()=>{
  sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE persons(person_id TEXT PRIMARY KEY); CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT); CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT); INSERT INTO persons VALUES ('P1'),('P2'),('P3'); INSERT INTO items VALUES ('ITM000001','Original'); INSERT INTO item_collections VALUES ('CTI-1','1922',1,'ITM000001');");
  const before=sql.prepare('SELECT * FROM item_collections').get();
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
  const after=sql.prepare('SELECT collection_id,date_label,appear_on_timeline,key_item_id FROM item_collections').get();
  assert.deepEqual(after,before);
  assert.equal(sql.prepare('SELECT creator_person_id FROM items').get().creator_person_id,null);
@@ -30,6 +31,7 @@ test('draft metadata save is verified, audited and rejects stale or unauthorized
  const sql=new DatabaseSync(':memory:');
  sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE persons(person_id TEXT PRIMARY KEY); CREATE TABLE items(item_id TEXT PRIMARY KEY CHECK(length(item_id)=9 AND item_id GLOB 'ITM[0-9][0-9][0-9][0-9][0-9][0-9]'),title TEXT,item_type TEXT,publication_status TEXT,caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT); CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT); INSERT INTO persons VALUES ('P1'),('P2'); INSERT INTO items(item_id,title,item_type,publication_status) VALUES ('ITM000001','Original','photograph','draft');");
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
  sql.exec("UPDATE items SET creator_person_id='P1'");
  const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),execute:()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})})}),batch:async statements=>{sql.exec('BEGIN');try{const r=statements.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
  const actor={personId:'P1'},before=await readEditableItem(db,actor,'ITM000001');
