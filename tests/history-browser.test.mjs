@@ -12,6 +12,17 @@ try{
   await page.locator('#new-item').click();
   const metrics=await page.locator('#history-edit-panel input').first().evaluate(e=>({font:parseFloat(getComputedStyle(e).fontSize),height:e.getBoundingClientRect().height,overflow:document.documentElement.scrollWidth>innerWidth}));
   assert.ok(metrics.font>=18,JSON.stringify(metrics));assert.ok(metrics.height>=48);assert.equal(metrics.overflow,false);
+  if(width===1440){
+   const dimensions=await page.evaluate(async()=>{
+    const {historyThumbnail}=await import('/assets/history-thumbnail.js');
+    const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 300] /Contents 4 0 R >>','<< /Length 19 >>\nstream\n0 0 100 100 re f\nendstream'];
+    let pdf='%PDF-1.4\n',offsets=[0];for(const [i,o] of objects.entries()){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'}
+    const xref=pdf.length;pdf+='xref\n0 5\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+    const blob=await historyThumbnail(new Blob([pdf],{type:'application/pdf'}));
+    const img=await createImageBitmap(blob);const result={width:img.width,height:img.height,type:blob.type};img.close();return result;
+   });
+   assert.deepEqual(dimensions,{width:800,height:600,type:'image/jpeg'});
+  }
   await page.screenshot({path:'history-editor-'+width+'.png',fullPage:true});
   await page.close();
  }
