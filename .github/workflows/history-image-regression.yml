@@ -1,0 +1,46 @@
+name: Historical image regression and recovery
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-image-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+      - name: Verify public image references and recover missing files
+        run: |
+          git fetch origin history-assets-cleanup-backup-20261225
+          curl -fsS 'https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history' -o /tmp/history.json
+          python - <<'PY'
+          import json,os,subprocess
+          d=json.load(open('/tmp/history.json'))
+          items={i['item_id']:i for i in d['items']}
+          paths={f['github_path'] for i in d['items'] for f in i['files'] if f['role'] in ('thumbnail','enhanced','original')}
+          missing=[]
+          for p in sorted(paths):
+              if os.path.isfile(p):continue
+              print('MISSING',p)
+              if subprocess.run(['git','cat-file','-e','origin/history-assets-cleanup-backup-20261225:'+p]).returncode==0:
+                  subprocess.run(['git','checkout','origin/history-assets-cleanup-backup-20261225','--',p],check=True)
+                  print('RECOVERED',p)
+              else:missing.append(p)
+          for a in d['archives']:
+              i=items.get(a['cover_item_id'],{})
+              thumbs=[f['github_path'] for f in i.get('files',[]) if f['role']=='thumbnail']
+              print('COVER',a['archive_id'],a.get('cover_image'), 'THUMBNAILS',thumbs)
+              if not a.get('cover_image'):print('MISSING COVER METADATA',a['archive_id'])
+          print('CHECKED',len(paths),'FILES; UNRECOVERABLE',missing)
+          if missing:raise SystemExit(1)
+          PY
+          if ! git diff --cached --quiet; then
+            git config user.name 'CTI asset recovery'
+            git config user.email 'actions@users.noreply.github.com'
+            git commit -m 'Recover missing canonical historical assets'
+            git push origin HEAD:operational-v2-assets
+          fi
