@@ -1,0 +1,30 @@
+name: Verify historical cover visuals
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-cover-visual-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect live public cover choices and image availability
+        run: |
+          python - <<'PY'
+          import json,urllib.request,urllib.parse
+          base='https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'
+          with urllib.request.urlopen('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history') as r: d=json.load(r)
+          items={i['item_id']:i for i in d['items']}
+          def thumb(i):
+              for role in ['thumbnail','enhanced','original']:
+                  for f in i.get('files',[]):
+                      if f['role']==role:return base+urllib.parse.quote(f['github_path'])
+          for a in d['archives']:
+              members=[items[m['item_id']] for m in d['memberships'] if m['archive_id']==a['archive_id'] and m['item_id'] in items]
+              ordered=[items.get(a['cover_item_id'],{})]+members
+              photo=next((i for i in ordered if i.get('item_type','').lower() in ('photograph','photo') and thumb(i)),None)
+              portraits=[p for i in ordered for p in i.get('portraits',[])]
+              print(json.dumps({'archive':a['archive_id'],'title':a['title'],'photo':photo and photo['item_id'],'portrait_candidates':portraits,'fallback':not photo and not portraits,'members':[{'id':i['item_id'],'title':i['title'],'type':i['item_type']} for i in members]}))
+          PY
