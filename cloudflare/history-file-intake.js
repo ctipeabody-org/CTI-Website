@@ -14,7 +14,7 @@ export async function inspectHistoryFile(bytes,role){
  return {role,sha256,size_bytes:bytes.length,extension:jpeg?'jpg':png?'png':pdf?'pdf':gif?'gif':'webp'};
 }
 
-function jpegDimensions(b){
+export function jpegDimensions(b){
  let i=2;
  while(i+4<b.length){
   if(b[i++]!==255)break;
