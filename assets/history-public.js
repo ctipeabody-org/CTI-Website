@@ -9,7 +9,7 @@ const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
 const coverUrl=p=>typeof p==='string'&&/^https:\/\//i.test(p)?p:asset(p);
 const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
 async function browserHistory(){
- const base=CTI_REPO.apiBase,key='cti-public-history:v3:'+base;
+ const base=CTI_REPO.apiBase,key='cti-public-history:v4:'+base;
  const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
  let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
  for(let attempt=0;attempt<3;attempt++){
@@ -50,18 +50,22 @@ function photoViewer(images,parent){
  controls.append(close,prev,next,original);dialog.append(controls,image,caption);parent.append(dialog);
  images.forEach((x,i)=>x.link.addEventListener('click',e=>{e.preventDefault();trigger=x.link;show(i);dialog.showModal();close.focus()}));
 }
-function people(item,parent){
- const persons=item.identifications||[];
+function people(items,parent){
+ const persons=[...new Map(items.flatMap(i=>i.identifications||[]).map(p=>[p.person_id,p])).values()];
  if(!persons.length)return;
- const section=el('section',null,'history-transcript');
- section.append(el('h3','People identified in this Item'));
- const list=el('ul');
+ const section=el('section',null,'history-people');
+ section.append(el('h3','People identified'));
+ const strip=el('div',null,'history-people-strip');strip.tabIndex=0;strip.setAttribute('aria-label','Browse identified people');
  for(const person of persons){
-  const li=el('li'),link=el('a',person.display_name);
-  link.href='person.html?id='+encodeURIComponent(person.person_id);
-  li.append(link);list.append(li);
+  const link=el('a',null,'history-person');link.href='person.html?id='+encodeURIComponent(person.person_id);
+  const img=el('img');img.alt='';img.loading='lazy';
+  const fallback='assets/biographies/placeholder.svg';
+  const p=person.public_portrait;
+  img.src=typeof p==='string'&&(/^https:\/\//i.test(p)||(/^assets\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')))?p:fallback;
+  img.addEventListener('error',()=>{img.src=fallback},{once:true});
+  link.append(img,el('span',person.display_name));strip.append(link);
  }
- section.append(list);parent.append(section);
+ section.append(strip);parent.append(section);
 }
 function credits(item,parent){
  const values=[...new Set((item.sources||[]).flatMap(s=>[s.citation,s.acknowledgment]).filter(Boolean))];
@@ -127,6 +131,7 @@ async function render(){
     feature.classList.toggle('history-no-transcript',!item.transcript&&!item.files?.some(f=>f.role==='transcription')&&!item.sources?.length);
    };
    if(members.length>1){for(const [n,item] of members.entries()){const b=el('button');b.type='button';b.title=item.title;b.setAttribute('aria-label',item.title);const src=file(item,'thumbnail')||file(item,'enhanced')||file(item,'original');if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.title;b.append(img)}else b.textContent=item.title;b.onclick=()=>{index=n;show()};strip.append(b)}heading.after(strip)}show();
+   people(members,root);
   }
  }else{
   if(x.caption)root.append(el('p',x.caption));
@@ -139,7 +144,8 @@ async function render(){
    visual.append(a);
   }
   if(!images.length){const src=file(x,'thumbnail');if(src&&isImage(src)){const preview=el('img');preview.src=src;preview.alt=x.caption||x.title;const a=el('a',null,'history-file');a.href=file(x,'original')||src;a.append(preview);visual.prepend(a)}}
-  photoViewer(images,visual);await transcripts(x,reading);people(x,reading);credits(x,reading);if(!reading.childElementCount)layout.classList.add('history-no-transcript');
+  photoViewer(images,visual);await transcripts(x,reading);credits(x,reading);if(!reading.childElementCount)layout.classList.add('history-no-transcript');
+  people([x],root);
   for(const m of memberships.filter(m=>m.item_id===id)){const a=archives.find(a=>a.archive_id===m.archive_id);if(a){const link=el('a','Back to '+a.title);link.href=href('archive',a.archive_id);root.append(el('p'));root.lastChild.append(link)}}
  }
 }
