@@ -59,10 +59,24 @@ export async function saveArchive(db,actor,input){
  if(!saved||saved.title!==a.title.trim()||saved.collection_type!==a.collection_type||saved.cover_item_id!==(a.cover_item_id||null)||saved.key_item_id!==(a.key_item_id||null)||JSON.stringify(saved.members.map(m=>m.item_id))!==JSON.stringify(a.item_ids))throw Error('Saved Archive differs from requested values');
  return saved;
 }
+export async function searchCoCreators(db,actor,id,query){
+ const a=await archiveDetail(db,actor,id);
+ if(!a||a.publication_status!=='draft')throw Error('Editable Archive required');
+ const q=String(query||'').trim();
+ if(q.length<2||q.length>100)return [];
+ return (await db.prepare("SELECT person_id,display_name FROM persons WHERE life_status='living' AND membership_status='Current' AND instr(lower(display_name),lower(?))>0 AND NOT EXISTS(SELECT 1 FROM archive_creators c WHERE c.collection_id=? AND c.person_id=persons.person_id) ORDER BY display_name LIMIT 30").bind(q,id).all()).results;
+}
 export async function addCoCreator(db,actor,id,personId){
- if(!actor.personId||!await archiveDetail(db,actor,id))throw Error('Access denied');
- const p=await db.prepare("SELECT person_id FROM persons WHERE person_id=?").bind(personId).first();
- if(!p)throw Error('Person not found');
- await db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES(?,?,?) ON CONFLICT(collection_id,person_id) DO NOTHING").bind(id,personId,actor.personId).run();
- return archiveDetail(db,actor,id);
+ const before=await archiveDetail(db,actor,id);
+ if(!actor.personId||!before||before.publication_status!=='draft')throw Error('Access denied');
+ const p=await db.prepare("SELECT person_id FROM persons WHERE person_id=? AND life_status='living' AND membership_status='Current'").bind(personId).first();
+ if(!p)throw Error('Eligible Person not found');
+ if(before.creators.some(c=>c.person_id===personId))return before;
+ await db.batch([
+ db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES(?,?,?) ON CONFLICT(collection_id,person_id) DO NOTHING").bind(id,personId,actor.personId),
+ db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,'archive',?,?,?,?,'update',?,'history-editor','Add Archive co-creator' WHERE changes()=1").bind(crypto.randomUUID(),id,actor.personId,JSON.stringify(before),JSON.stringify({...before,creators:[...before.creators,{person_id:personId}]}),actor.role||'congregant')
+ ]);
+ const saved=await archiveDetail(db,actor,id);
+ if(!saved?.creators.some(c=>c.person_id===personId))throw Error('Co-creator readback failed');
+ return saved;
 }
