@@ -6,7 +6,7 @@ export async function readHistory(db) {
   const dateField=columns.has('date_label')?'date_label':'NULL AS date_label';
   const timelineField=columns.has('appear_on_timeline')?'appear_on_timeline':'0 AS appear_on_timeline';
   const transcriptField=itemColumns.has('transcript')?',transcript':'';
-  const archives = await all(`SELECT collection_id AS archive_id,title,description,presentation_type AS collection_type,cover_item_id,key_item_id,${columns.has('cover_person_id')?'cover_person_id':'NULL AS cover_person_id'},${dateField},${timelineField}
+  const archives = await all(`SELECT collection_id AS archive_id,title,description,presentation_type AS collection_type,cover_item_id,key_item_id,${columns.has('obituary_person_id')?'obituary_person_id':'NULL AS obituary_person_id'},${columns.has('cover_person_id')?'cover_person_id':'NULL AS cover_person_id'},${dateField},${timelineField}
     FROM item_collections WHERE presentation_type IN ('archive','album') AND publication_status='published'`);
   const items = await all(`SELECT item_id,title,item_type,caption,description,date_label${transcriptField} FROM items WHERE publication_status='published'`);
   const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
@@ -34,7 +34,7 @@ export async function cachedHistory(env) {
  if(!kv) return readHistory(db);
  const revision=async()=>Number((await db.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first()).revision);
  for(let attempt=0;attempt<3;attempt++){
-  const version=await revision(),key='public-history:v4:'+version;
+  const version=await revision(),key='public-history:v5:'+version;
   let cached;
   try{cached=await kv.get(key,'json')}catch(e){console.warn('History cache read failed',String(e))}
   if(cached&&cached.revision===version&&cached.data&&await revision()===version)return cached.data;
