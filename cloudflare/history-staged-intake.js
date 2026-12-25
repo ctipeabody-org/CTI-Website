@@ -45,7 +45,7 @@ export async function finishHistoryIntake(db,kv,actor,ticket,thumbnail,storage){
  for(const f of files)statements.push(db.prepare("INSERT INTO item_files(item_id,role,sequence,github_path,source_path,sha256,size_bytes,width,height,verification_status) VALUES(?,?,1,?,?,?,?,?,?,'verified')").bind(t.id,f.role,f.path,f.path,f.sha256,f.size_bytes,f.width,f.height));
  statements.push(db.prepare("UPDATE items SET intake_status='complete' WHERE item_id=?").bind(t.id));
  if(t.archive_id)statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order) SELECT ?,?,coalesce(max(display_order),0)+1 FROM item_collection_memberships WHERE collection_id=?").bind(t.archive_id,t.id,t.archive_id));
- statements.push(db.prepare("INSERT INTO history_editor_audit(audit_id,entity_type,entity_id,actor_person_id,before_json,after_json) VALUES(?,'item',?,?,NULL,?)").bind(crypto.randomUUID(),t.id,actor.personId,JSON.stringify({title:t.title,files,archive_id:t.archive_id,intake_status:'complete'})));
+ statements.push(db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) VALUES(?,'item',?,?,'null',?,'create','congregant','history-editor','Register verified historical Item')").bind(crypto.randomUUID(),t.id,actor.personId,JSON.stringify({title:t.title,files,archive_id:t.archive_id,intake_status:'complete'})));
  await db.batch(statements);
  const item=await db.prepare('SELECT item_id,title,item_type,creator_person_id,intake_status FROM items WHERE item_id=?').bind(t.id).first();
  const saved=(await db.prepare('SELECT role,github_path,sha256,size_bytes,width,height FROM item_files WHERE item_id=?').bind(t.id).all()).results;
