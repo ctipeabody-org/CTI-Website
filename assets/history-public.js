@@ -6,9 +6,17 @@ const href=(kind,id)=>'history-'+kind+'.html?id='+encodeURIComponent(id);
 const asset=p=>typeof p==='string'&&/^(assets|content)\/[a-zA-Z0-9_./% -]+$/.test(p)&&!p.includes('..')?'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+p.split('/').map(encodeURIComponent).join('/'):null;
 const versionedAsset=f=>{const url=asset(f?.github_path);return url&&f.revision!=null?url+'?v='+encodeURIComponent(f.revision):url};
 const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
+const portraitUrl=p=>{if(typeof p!=='string')return null;if(/^https:\/\//i.test(p))return p;if(p.startsWith('portraits/'))return p.split('/').map(encodeURIComponent).join('/');return asset(p)};
+const coverVisual=(cover,members=[])=>{
+ const all=[cover,...members].filter(Boolean);
+ const photo=all.find(i=>/^(photograph|photo)$/i.test(i.item_type)&& (file(i,'thumbnail')||file(i,'enhanced')||file(i,'original')));
+ if(photo)return {src:file(photo,'thumbnail')||file(photo,'enhanced')||file(photo,'original'),portrait:false};
+ for(const i of all)for(const p of i.portraits||[]){const src=portraitUrl(p.public_portrait);if(src)return {src,portrait:true,alt:p.display_name}}
+ return {src:file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original'),portrait:false};
+};
 const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
 async function browserHistory(){
- const base=CTI_REPO.apiBase,key='cti-public-history:v1:'+base;
+ const base=CTI_REPO.apiBase,key='cti-public-history:v2:'+base;
  const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
  let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
  for(let attempt=0;attempt<3;attempt++){
@@ -22,18 +30,18 @@ async function browserHistory(){
  }
  return get('/public/history');
 }
-function timelineRow(x,cover){
+function timelineRow(x,cover,members){
  const row=el('div',null,'history-row');
  const a=el('a',null,'history-thumb');a.href=href('archive',x.archive_id);
- const src=file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original');
- if(src){const img=el('img');img.src=src;img.alt=x.title;img.loading='lazy';a.append(img)}else a.textContent='View Archive';
+ const visual=coverVisual(cover,members),src=visual.src;
+ if(src){const img=el('img');img.src=src;if(visual.portrait)img.classList.add('history-portrait-cover');img.alt=visual.alt||x.title;img.loading='lazy';a.append(img)}else a.textContent='View Archive';
  const copy=el('div',null,'history-copy'),title=el('h3'),link=el('a',x.title);link.href=a.href;title.append(link);
  copy.append(el('div',x.date_label,'year'),title);
  row.append(a,el('div',null,'history-line'),copy);return row;
 }
-function card(x,kind,cover){
+function card(x,kind,cover,members){
  const a=el('a',null,'history-card');a.href=href(kind,kind==='archive'?x.archive_id:x.item_id);
- const src=file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
+ const visual=coverVisual(cover,members),src=visual.src;if(src){const img=el('img');img.src=src;if(visual.portrait)img.classList.add('history-portrait-cover');img.alt=visual.alt||'';img.loading='lazy';a.append(img)}
  a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
 }
 function photoViewer(images,parent){
@@ -85,11 +93,11 @@ async function render(){
  const id=new URLSearchParams(location.search).get('id');
  root.replaceChildren();
  if(mode==='collections'||mode==='timeline'){
-  const rows=archives.filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id)}));
+  const rows=archives.filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id),members:memberships.filter(m=>m.archive_id===a.archive_id).sort((a,b)=>a.display_order-b.display_order).map(m=>byId.get(m.item_id))}));
   if(mode==='collections')rows.push(...items.filter(i=>i.standalone).map(i=>({x:i,kind:'item',cover:i})));
   rows.sort((a,b)=>mode==='timeline'?sort(b.x,a.x):sort(a.x,b.x));
   const grid=el('div',null,mode==='timeline'?'history-timeline':'history-grid');
-  for(const row of rows)grid.append(mode==='timeline'?timelineRow(row.x,row.cover):card(row.x,row.kind,row.cover));
+  for(const row of rows)grid.append(mode==='timeline'?timelineRow(row.x,row.cover,row.members):card(row.x,row.kind,row.cover,row.members));
   root.append(grid);if(!rows.length)root.append(el('p','No published records are available.'));return;
  }
  const x=mode==='archive'?archives.find(a=>a.archive_id===id):byId.get(id);
