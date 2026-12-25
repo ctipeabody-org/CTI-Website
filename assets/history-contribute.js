@@ -34,6 +34,13 @@ function archiveForm(a){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',a?'Edit Archive or Album':'Create Archive or Album',p);
  const type=field(p,'Type',a?.collection_type||'archive',[['archive','Historical Archive'],['album','Album']]);
  const title=field(p,'Title',a?.title),desc=field(p,'Description',a?.description,null,true),date=field(p,'Date or date range',a?.date_label);
+ const flag=node('label','Obituary ',p),obit=node('input',undefined,flag);obit.type='checkbox';obit.checked=!!a?.obituary_person_id;
+ const subjectBox=node('div',undefined,p);subjectBox.hidden=!obit.checked;
+ let subject=a?.obituaryPerson||null;
+ const selected=node('p',subject?.display_name||'No deceased Person selected',subjectBox);
+ const query=field(subjectBox,'Find deceased Person'),matches=node('div',undefined,subjectBox);
+ button(subjectBox,'Search deceased Persons',async()=>{const r=await api(prefix+'obituary-persons?q='+encodeURIComponent(query.value));matches.replaceChildren();for(const person of r.persons)button(matches,person.display_name,()=>{subject=person;selected.textContent=person.display_name;matches.replaceChildren()})});
+ obit.onchange=()=>{subjectBox.hidden=!obit.checked;if(obit.checked){type.value='archive';draw()}};
  const admin=['rabbi','secretary'].includes(role);
  const publication=admin?field(p,'Publication',a?.publication_status||'draft',[['draft','Draft'],['published','Published']]):null;
  const timeline=admin?field(p,'Appear on Timeline',a?.appear_on_timeline?'yes':'no',[['no','No'],['yes','Yes']]):null;
@@ -47,11 +54,11 @@ function archiveForm(a){
    button(row,'Remove',()=>{members.splice(i,1);if(cover===m.item_id)cover='';if(keyItem===m.item_id)keyItem='';draw()});
   });
   const opts=[['','Not selected'],...members.map(m=>[m.item_id,m.title])];
-  const c=field(selectors,'Cover',cover,[...opts,...(a?.coverPersons||[]).map(p=>[p.person_id,p.display_name+' (portrait)'])]);c.onchange=()=>cover=c.value;
+  const c=field(selectors,'Cover',cover,[...opts,...([...(a?.coverPersons||[]),...(a?.obituaryPerson?[a.obituaryPerson]:[])]).map(p=>[p.person_id,p.display_name+' (portrait)'])]);c.onchange=()=>cover=c.value;
   if(type.value==='archive'){const k=field(selectors,'Key Item',keyItem,opts);k.onchange=()=>keyItem=k.value}else keyItem='';
  }
  type.onchange=draw;draw();
- const save=async()=>{const r=await api(prefix+'archive',{archive_id:a?.archive_id,publication_status:publication?.value,appear_on_timeline:timeline?.value==='yes',collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:(a?.coverPersons||[]).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
+ const save=async()=>{if(obit.checked&&!subject)throw Error('Select the deceased Person');const r=await api(prefix+'archive',{archive_id:a?.archive_id,obituary_person_id:obit.checked?subject.person_id:null,publication_status:publication?.value,appear_on_timeline:timeline?.value==='yes',collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:([...(a?.coverPersons||[]),...(a?.obituaryPerson?[a.obituaryPerson]:[])]).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
  button(p,admin?'Save Archive':'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
  button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
