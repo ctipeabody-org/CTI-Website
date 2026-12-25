@@ -9,7 +9,7 @@ test('archive membership changes respect live guards and preserve shared items',
  PRAGMA foreign_keys=ON;
  CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,public_portrait TEXT,life_status TEXT DEFAULT 'living',membership_status TEXT DEFAULT 'Current');
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT);
- CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,cover_person_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
+ CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,obituary_person_id TEXT,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,cover_person_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
  CREATE TABLE item_persons(item_id TEXT,person_id TEXT);
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
  CREATE TRIGGER initial_guard BEFORE INSERT ON item_collections WHEN NEW.key_item_id IS NOT NULL OR NEW.cover_item_id IS NOT NULL BEGIN SELECT RAISE(ABORT,'Add members first'); END;
