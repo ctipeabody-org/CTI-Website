@@ -289,7 +289,7 @@ async function processEmailCampaigns(env){
   return {status};
  }catch(e){await pause();throw e;}
 }
-export default {async scheduled(event,env,ctx){if(env.CTI_V2_DB&&env.CTI_PRIVATE_SETTINGS)ctx.waitUntil(cachedHistory(env).catch(e=>console.error('History cache refresh failed',e.message)));if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')ctx.waitUntil(processEmailCampaigns(env).catch(e=>console.error('Campaign processor failed',e.message)));if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
+export default {async scheduled(event,env,ctx){if(env.CTI_V2_DB&&env.CTI_PRIVATE_SETTINGS)ctx.waitUntil(cachedHistory(env).catch(e=>console.error('History cache refresh failed',e.message)));if(env.CTI_CAMPAIGN_QUEUE_ENABLED==='true')ctx.waitUntil(processEmailCampaigns(env).catch(e=>console.error('Campaign processor failed',e.message)));if(env.TORAH_SCHEDULED_ENABLED==='true')ctx.waitUntil(torahRunQueue(env).catch(e=>console.error('Reader scheduler',e.message)));if(env.SCHEDULED_ENABLED==='true'&&env.EMAIL_ENABLED==='true')ctx.waitUntil(sendMeldathoReminders(env).then(result=>console.log('Meldatho reminders',JSON.stringify(result))).catch(error=>console.error('Meldatho reminder run failed',error.message)))},async fetch(request,env){const ORIGIN=siteOrigin(env);if(!ORIGIN)return json({error:'Site origin not configured'},503);const ALLOWED_ORIGIN=new URL(ORIGIN).origin;const origin=request.headers.get('origin');const headers={'access-control-allow-origin':ALLOWED_ORIGIN,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type, X-CTI-Staff-Session','vary':'Origin'};if(request.method==='OPTIONS')return new Response(null,{status:204,headers});if(origin&&origin!==ALLOWED_ORIGIN)return json({error:'Origin not allowed'},403,headers);const url=new URL(request.url);const respond=(o,s=200)=>json(o,s,headers);try{
 if(url.pathname.startsWith('/v2/persons/')){const action=url.pathname.split('/')[3];if(['people','person'].includes(action)&&request.method==='GET')return await v2PersonRead(request,env,respond,action);return await v2PersonWrite(request,env,respond,action);}
 
 if(url.pathname==='/v2/person-memorial'){
@@ -484,12 +484,15 @@ const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}
 if(url.pathname.startsWith('/v2/history-editor/')){
  const session=await personSession(request.headers.get('Authorization')?.replace(/^Bearer /i,''));
  if(!session)return respond({error:'Authentication required'},401);
- const actor={personId:session.personId,role:'congregant'},db=env.CTI_V2_DB;
+ const staffToken=request.headers.get('X-CTI-Staff-Session');
+ const staffRole=staffToken?await verify(new Request(request.url,{headers:{Authorization:'Bearer '+staffToken}}),env):null;
+ if(staffToken&&!['rabbi','secretary'].includes(staffRole))return respond({error:'Historical administration requires Rabbi or Secretary access'},403);
+ const actor={personId:session.personId,role:staffRole||'congregant'},db=env.CTI_V2_DB;
  const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
  try{
   if(request.method==='GET'){
    if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
-   if(action==='workspace')return respond({name:session.name,...await contributionWorkspace(db,actor)});
+   if(action==='workspace')return respond({name:session.name,role:actor.role,...await contributionWorkspace(db,actor)});
    if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
    if(action==='item')return respond({item:await readEditableItem(db,actor,id)});
    if(action==='search')return respond({items:await selectableItems(db,actor,url.searchParams.get('q')||'')});
