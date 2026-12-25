@@ -35,7 +35,7 @@ test('verified files commit canonical Item, audit and Album association in a rea
  sql.exec(`
  PRAGMA foreign_keys=ON;
  CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,public_portrait TEXT);
- INSERT INTO persons VALUES('P123','Test');
+ INSERT INTO persons(person_id,display_name) VALUES('P123','Test');
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,creator_person_id TEXT REFERENCES persons,intake_status TEXT DEFAULT 'incomplete');
  CREATE TABLE item_files(item_id TEXT REFERENCES items,role TEXT,sequence INTEGER,github_path TEXT,source_path TEXT,sha256 TEXT,size_bytes INTEGER,width INTEGER,height INTEGER,verification_status TEXT,PRIMARY KEY(item_id,role,sequence));
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,presentation_type TEXT,title TEXT,description TEXT,date_label TEXT,cover_item_id TEXT,key_item_id TEXT,publication_status TEXT,appear_on_timeline INTEGER,cover_person_id TEXT);
