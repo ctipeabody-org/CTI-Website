@@ -9,7 +9,7 @@ const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
 const coverUrl=p=>typeof p==='string'&&(/^https:\/\//i.test(p)||/^assets\/portraits\/[a-zA-Z0-9_.-]+$/.test(p))?p:asset(p);
 const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
 async function browserHistory(){
- const base=CTI_REPO.apiBase,key='cti-public-history:v4:'+base;
+ const base=CTI_REPO.apiBase,key='cti-public-history:v5:'+base;
  const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
  let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
  for(let attempt=0;attempt<3;attempt++){
@@ -90,7 +90,7 @@ async function render(){
  const id=new URLSearchParams(location.search).get('id');
  root.replaceChildren();
  if(mode==='collections'||mode==='timeline'){
-  const rows=archives.filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id)}));
+  const rows=archives.filter(a=>!a.obituary_person_id).filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id)}));
   if(mode==='collections')rows.push(...items.filter(i=>i.standalone).map(i=>({x:i,kind:'item',cover:i})));
   rows.sort((a,b)=>mode==='timeline'?sort(b.x,a.x):sort(a.x,b.x));
   const grid=el('div',null,mode==='timeline'?'history-timeline':'history-grid');
@@ -101,7 +101,7 @@ async function render(){
  if(!x){root.append(el('p','Record unavailable.'));return}
  document.title=x.title+' | CTI History';const heading=el('h2',x.title);root.append(heading,el('p',x.date_label),el('p',x.description));
  if(mode==='archive'){
-  const ordered=[...archives].sort((a,b)=>sort(b,a));
+  const ordered=archives.filter(a=>x.obituary_person_id? a.obituary_person_id===x.obituary_person_id:!a.obituary_person_id).sort((a,b)=>sort(b,a));
   const position=ordered.findIndex(a=>a.archive_id===id);
   const nav=el('nav',null,'history-archive-nav');nav.setAttribute('aria-label','Browse Archives');
   for(const [offset,label,symbol] of [[-1,'Previous Archive','◀'],[1,'Next Archive','▶']]){
