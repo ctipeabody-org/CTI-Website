@@ -1,0 +1,45 @@
+name: Verify deployed obituary presentation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-obituary-verify.yml']
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const api='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
+          const h=await fetch(api+'/public/history').then(r=>r.json());
+          const a=h.archives.find(a=>a.archive_id==='CTI-044');
+          assert.equal(a.obituary_person_id,'P00122');
+          assert.equal(a.cover_image,'assets/portraits/P00122.jpg');
+          const p=await fetch(api+'/public/history-person?id=P00122').then(r=>r.json());
+          assert(p.obituaries.some(a=>a.archive_id==='CTI-044'));
+          assert(!p.archives.some(a=>a.archive_id==='CTI-044'));
+          console.log('Verified live API obituary and cover');
+          const browser=await chromium.launch();
+          const page=await browser.newPage();
+          const base='https://ctipeabody-org.github.io/CTI-Website/';
+          await page.goto(base+'history-collections.html');
+          await page.locator('.history-card').first().waitFor();
+          assert.equal(await page.locator('a.history-card[href*="CTI-044"]').count(),0);
+          await page.goto(base+'meldados.html?id=P00122');
+          const obit=page.locator('a[href*="history-archive.html?id=CTI-044"]');
+          await obit.waitFor({timeout:30000});
+          assert.equal(await obit.count(),1);
+          assert(await obit.locator('img').evaluate(async i=>{await i.decode();return i.naturalWidth>0}));
+          await page.screenshot({path:'meldatho-obituary.png',fullPage:true});
+          console.log('Verified memorial obituary link and decoded canonical portrait');
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meldatho-obituary
+          path: meldatho-obituary.png
