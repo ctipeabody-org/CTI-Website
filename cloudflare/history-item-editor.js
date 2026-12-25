@@ -27,3 +27,26 @@ export async function saveItemMetadata(db,actor,id,input){
  if(JSON.stringify(saved)!==JSON.stringify(after))throw Error('Saved Item differs from requested values');
  return saved;
 }
+
+// Allocate new IDs in a distinct numeric range of the existing ITM prefix.
+// INSERT is the uniqueness authority; never overwrite an existing Item.
+export async function createDraftItem(db,actor,input){
+ requireHistoryActor(actor);
+ const title=typeof input.title==='string'?input.title.trim():'';
+ if(!title||title.length>500||!['photograph','article','document','object'].includes(input.item_type))throw Error('Valid title and Item type required');
+ for(let attempt=0;attempt<5;attempt++){
+  const digits=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>String(n%10)).join('');
+  const id='ITM'+digits;
+  const after={item_id:id,title,item_type:input.item_type,publication_status:'draft',creator_person_id:actor.personId};
+  const result=await db.batch([
+   db.prepare("INSERT INTO items(item_id,title,item_type,publication_status,creator_person_id) VALUES (?,?,?,'draft',?) ON CONFLICT(item_id) DO NOTHING").bind(id,title,input.item_type,actor.personId),
+   db.prepare("INSERT INTO history_editor_audit(audit_id,entity_type,entity_id,actor_person_id,before_json,after_json) SELECT ?,'item',?,?,NULL,? WHERE changes()=1").bind(crypto.randomUUID(),id,actor.personId,JSON.stringify(after))
+  ]);
+  if(result[0].meta.changes===0)continue;
+  if(result[1].meta.changes!==1)throw Error('Item audit missing');
+  const saved=await readEditableItem(db,actor,id);
+  for(const [k,v] of Object.entries(after))if(saved[k]!==v)throw Error('Created Item differs from requested values');
+  return saved;
+ }
+ throw Error('Unable to allocate unique Item ID');
+}
