@@ -21,7 +21,9 @@ test('archive membership changes respect live guards and preserve shared items',
  const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args),execute:()=>sql.prepare(q).run(...args)});return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
  const actor={personId:'P1'},co={personId:'P2'},other={personId:'P3'};
  const input={collection_type:'archive',title:'History',description:'Context',item_ids:['ITM000001','ITM000002'],cover_item_id:'ITM000002',key_item_id:'ITM000001'};
- const a=await saveArchive(db,actor,input);
+ const empty=await saveArchive(db,actor,{collection_type:'archive',title:'History',item_ids:[]});
+ assert.equal(empty.members.length,0);
+ const a=await saveArchive(db,actor,{...input,archive_id:empty.archive_id});
  assert.equal(a.publication_status,'draft');
  assert.deepEqual(a.members.map(m=>m.item_id),input.item_ids);
  assert.equal(await archiveDetail(db,other,a.archive_id),null);
@@ -32,7 +34,7 @@ test('archive membership changes respect live guards and preserve shared items',
  assert.equal(c.key_item_id,null);
  assert.equal(c.members.length,1);
  assert.equal(sql.prepare('SELECT count(*) n FROM items').get().n,2);
- assert.equal(sql.prepare('SELECT count(*) n FROM history_editor_audit').get().n,3);
+ assert.equal(sql.prepare('SELECT count(*) n FROM history_editor_audit').get().n,4);
  await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
  sql.close();
 });
