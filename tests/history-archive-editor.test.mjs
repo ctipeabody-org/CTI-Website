@@ -34,7 +34,7 @@ test('archive membership changes respect live guards and preserve shared items',
  assert.equal(c.key_item_id,null);
  assert.equal(c.members.length,1);
  assert.equal(sql.prepare('SELECT count(*) n FROM items').get().n,2);
- assert.equal(sql.prepare('SELECT count(*) n FROM history_editor_audit').get().n,4);
+ assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,4);
  await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
  sql.close();
 });
