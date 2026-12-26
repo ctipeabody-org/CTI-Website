@@ -1,0 +1,72 @@
+name: Retire legacy milestone archive identity
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-retire-milestone-moniker.yml']
+  workflow_dispatch:
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r:d=json.load(r)
+              except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()) from e
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          old='CTI-024';new='CTI-4b19d971-ea5a-4105-ad5c-f4e04824ac28'
+          oldrows=q('SELECT * FROM item_collections WHERE collection_id=?',[old])
+          if not oldrows:
+              assert q("SELECT 1 FROM item_collections WHERE collection_id=? AND key_item_id='ITM024001' AND cover_item_id='ITM024003'",[new])
+              print('Legacy identity already retired');exit()
+          a=oldrows[0]
+          assert a['key_item_id']=='ITM024001' and a['cover_item_id']=='ITM024003' and a['cover_person_id'] is None
+          assert a['publication_status']=='published' and a['presentation_type']=='archive'
+          assert not q('SELECT 1 FROM item_collections WHERE collection_id=?',[new])
+          tables=[]
+          for t in q("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+              if not re.search(r'REFERENCES\s+["`\[]?item_collections\b',t['sql'] or '',re.I):continue
+              name=t['name'];assert re.fullmatch(r'[A-Za-z_]\w*',name)
+              assert name in ('item_collection_memberships','archive_creators','collection_persons'),name
+              rows=q('SELECT count(*) AS n FROM "'+name+'" WHERE collection_id=?',[old])[0]['n']
+              tables.append((name,rows))
+          assert ('item_collection_memberships',3) in tables
+          print('Verified dependencies',tables)
+          # Use the same opaque UUID-based Archive identifier format as the new editor.
+          # Separate the historical event from the title of the newspaper Item.
+          newtitle='Congregation Tifereth Israel’s 90th Anniversary and Shofar Gift'
+          newdesc='The 90th anniversary of Congregation Tifereth Israel in 2012, documented by the October 11 Jewish Journal article, the October 21 anniversary program, and the photograph of the presentation of an Israeli shofar.'
+          # D1's insert guard requires a draft Archive with no key or cover until
+          # membership exists. Preserve all other archive fields unchanged.
+          row=dict(a);row.update(collection_id=new,title=newtitle,description=newdesc,date_label='October 21, 2012',publication_status='draft',key_item_id=None,cover_item_id=None,cover_person_id=None)
+          cols=list(row);assert all(re.fullmatch(r'[A-Za-z_]\w*',k) for k in cols)
+          def lit(v):
+              if v is None:return 'NULL'
+              if isinstance(v,(int,float)):return str(v)
+              return "'"+v.replace("'","''")+"'"
+          statements=['INSERT INTO item_collections ('+','.join(cols)+') VALUES ('+','.join(lit(row[k]) for k in cols)+')']
+          statements+=["UPDATE item_collections SET key_item_id=NULL,cover_item_id=NULL,cover_person_id=NULL,publication_status='draft' WHERE collection_id="+lit(old)]
+          for name,count in tables:
+              statements+=['UPDATE "'+name+'" SET collection_id='+lit(new)+' WHERE collection_id='+lit(old)]
+          statements+=["UPDATE item_collections SET key_item_id='ITM024001',cover_item_id='ITM024003',publication_status='published' WHERE collection_id="+lit(new),
+             'DELETE FROM item_collections WHERE collection_id='+lit(old),
+             'UPDATE history_cache_revision SET revision=revision+1 WHERE id=1']
+          # Submit as one D1 multi-statement operation; read back all affected rows.
+          q('; '.join(statements))
+          assert not q('SELECT 1 FROM item_collections WHERE collection_id=?',[old])
+          saved=q('SELECT title,date_label,publication_status,key_item_id,cover_item_id,cover_person_id FROM item_collections WHERE collection_id=?',[new])[0]
+          assert saved=={'title':newtitle,'date_label':'October 21, 2012','publication_status':'published','key_item_id':'ITM024001','cover_item_id':'ITM024003','cover_person_id':None},saved
+          for name,count in tables:
+              assert q('SELECT count(*) AS n FROM "'+name+'" WHERE collection_id=?',[new])[0]['n']==count
+              assert q('SELECT count(*) AS n FROM "'+name+'" WHERE collection_id=?',[old])[0]['n']==0
+          assert q("SELECT title FROM items WHERE item_id='ITM024001'")[0]['title']=='Shuls Mark Historic Milestones'
+          print('Legacy numeric archive identity retired; canonical event Archive and three Items verified',new)
+          PY
