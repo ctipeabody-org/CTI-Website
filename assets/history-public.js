@@ -139,7 +139,7 @@ async function render(){
    const feature=el('section',null,'history-key-item history-reading-layout history-archive-reading');
    const left=el('div'),right=el('div');feature.append(left,right);root.append(feature);
    const show=()=>{
-    const item=members[index];for(const [n,b] of Array.from(strip.children).entries())b.setAttribute('aria-pressed',String(n===index));left.replaceChildren(el('h3',item.title));right.replaceChildren();
+    const item=members[index];for(const b of strip.children)b.setAttribute('aria-pressed',String(Number(b.dataset.itemIndex)===index));left.replaceChildren(el('h3',item.title));right.replaceChildren();
     const link=el('a',null,'history-main-image');link.href=href('item',item.item_id);
     const src=[file(item,'enhanced'),file(item,'original'),file(item,'thumbnail')].find(url=>url&&isImage(url));
     if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.caption||item.title;link.append(img)}else link.textContent='Open Item';
@@ -153,7 +153,7 @@ async function render(){
     const panel=el('div');right.append(panel);transcripts(item,panel);credits(item,panel);
     feature.classList.toggle('history-no-transcript',!item.transcript&&!item.files?.some(f=>f.role==='transcription')&&!item.sources?.length);
    };
-   if(members.length>1){for(const [n,item] of members.entries()){const b=el('button');b.type='button';b.title=item.title;b.setAttribute('aria-label',item.title);const src=file(item,'thumbnail')||file(item,'enhanced')||file(item,'original');if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.title;b.append(img)}else b.textContent=item.title;b.onclick=()=>{index=n;show()};strip.append(b)}heading.after(strip)}show();
+   if(members.length>1){for(const [n,item] of members.entries()){if(item.item_id===x.key_item_id)continue;const b=el('button');b.dataset.itemIndex=String(n);b.type='button';b.title=item.title;b.setAttribute('aria-label',item.title);const src=file(item,'thumbnail')||file(item,'enhanced')||file(item,'original');if(src&&isImage(src)){const img=el('img');img.src=src;img.alt=item.title;b.append(img)}else b.textContent=item.title;b.onclick=()=>{index=n;show()};strip.append(b)}if(strip.childElementCount)feature.after(strip)}show();
    people(members,root);
   }
  }else{
