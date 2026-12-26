@@ -1,0 +1,42 @@
+name: Historical thumbnail orientation database guard
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-thumbnail-orientation-guard.yml']
+  workflow_dispatch:
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git grep -nE 'width[[:space:]]*=[[:space:]]*800[[:space:]]+AND[[:space:]]+height[[:space:]]*=[[:space:]]*600|800x600|800×600' -- '*.sql' '*.js' '*.mjs' '*.md' | cut -c1-350 || true
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,re,urllib.request
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          pattern=re.compile(r'(?<![\w.])((?:[a-z_]\w*\.)?width)\s*=\s*800\s+AND\s+((?:[a-z_]\w*\.)?height)\s*=\s*600',re.I)
+          rows=q("SELECT name,sql FROM sqlite_schema WHERE type='trigger' AND (tbl_name='items' OR tbl_name='item_files' OR tbl_name='item_collections')")
+          for row in rows:
+              sql=row['sql']
+              print(row['name'],sql)
+              if not ('thumbnail' in sql.lower() and pattern.search(sql)): continue
+              # Only alter the exact legacy orientation predicate; preserve all
+              # other guard clauses and trigger behavior.
+              new=pattern.sub(lambda m:f'(({m[1]}=800 AND {m[2]}=600) OR ({m[1]}=600 AND {m[2]}=800))',sql)
+              name=row['name'];assert re.fullmatch(r'[A-Za-z_]\w*',name)
+              q('DROP TRIGGER "'+name+'"; '+new)
+              check=q("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='"+name+"'")
+              assert len(check)==1 and '=600 AND ' in check[0]['sql'],name
+              print('Orientation guard verified:',name)
+          for row in q("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name IN ('item_files','items')"):
+              print(row['name'],row['sql'])
+          PY
