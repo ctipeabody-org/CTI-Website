@@ -41,8 +41,8 @@ CREATE INDEX item_collection_memberships_item_idx ON item_collection_memberships
 CREATE TRIGGER items_complete_guard BEFORE UPDATE OF intake_status ON items
 WHEN NEW.intake_status='complete' AND (
  NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='original' AND github_path IS NOT NULL AND verification_status='verified')
- OR NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='thumbnail' AND github_path IS NOT NULL AND verification_status='verified' AND width=800 AND height=600)
-) BEGIN SELECT RAISE(ABORT,'Verified original and 800x600 thumbnail required'); END;
+ OR NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='thumbnail' AND github_path IS NOT NULL AND verification_status='verified' AND ((width=800 AND height=600) OR (width=600 AND height=800)))
+) BEGIN SELECT RAISE(ABORT,'Verified original and 800x600 landscape or 600x800 portrait thumbnail required'); END;
 CREATE TRIGGER items_insert_guard BEFORE INSERT ON items WHEN NEW.intake_status='complete'
 BEGIN SELECT RAISE(ABORT,'Register files before completing intake'); END;
 CREATE TRIGGER item_files_delete_guard BEFORE DELETE ON item_files
