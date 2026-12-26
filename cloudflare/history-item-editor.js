@@ -1,4 +1,4 @@
-import {requireHistoryActor,canEditHistoryItem} from './history-editor-auth.js';
+import {requireHistoryActor,canEditHistoryItem,historyAdmin} from './history-editor-auth.js';
 const fields=['title','caption','description','date_label','provenance','transcript'];
 export async function readEditableItem(db,actor,id){
  requireHistoryActor(actor);
@@ -7,7 +7,7 @@ export async function readEditableItem(db,actor,id){
 }
 export async function saveItemMetadata(db,actor,id,input){
  const before=await readEditableItem(db,actor,id);
- if(before.publication_status!=='draft')throw Error('Only draft metadata may be edited until review is implemented');
+ if(!historyAdmin(actor)&&before.publication_status!=='draft')throw Error('Only draft metadata may be edited until review is implemented');
  if(JSON.stringify(input.expected)!==JSON.stringify(before))throw Error('Item changed; reload before saving');
  const values=fields.map(k=>{
   const v=input.values?.[k];
@@ -15,12 +15,22 @@ export async function saveItemMetadata(db,actor,id,input){
   return v;
  });
  if(!values[0]?.trim())throw Error('Title required');
- const after={...before,...Object.fromEntries(fields.map((k,i)=>[k,values[i]]))};
+ const publication=input.publication_status??before.publication_status;
+ if(!['draft','published'].includes(publication)||(!historyAdmin(actor)&&publication!==before.publication_status))throw Error('Administrative publication permission required');
+ if(publication==='published'&&before.publication_status!=='published'){
+  const ready=await db.prepare("SELECT 1 FROM items WHERE item_id=? AND intake_status='complete'").bind(id).first();
+  if(!ready)throw Error('Verified original and thumbnail required before publication');
+ }
+ if(publication==='draft'&&before.publication_status==='published'){
+  const used=await db.prepare("SELECT 1 FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE m.item_id=? AND a.publication_status='published'").bind(id).first();
+  if(used)throw Error('Remove Item from published Archives before unpublishing');
+ }
+ const after={...before,publication_status:publication,...Object.fromEntries(fields.map((k,i)=>[k,values[i]]))};
  // Guard the update and audit insert together; a stale update cannot create an audit row.
  const auditId=crypto.randomUUID();
  const result=await db.batch([
-  db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+' WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')).bind(...values,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k])),
-  db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,?,?,?,?,?,'update','congregant','history-editor','Update historical Item' WHERE changes()=1").bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after))
+  db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+',publication_status=? WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')).bind(...values,publication,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k])),
+  db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,?,?,?,?,?,'update',?,'history-editor','Update historical Item' WHERE changes()=1").bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after),actor.role||'congregant')
  ]);
  if(result[0].meta.changes!==1||result[1].meta.changes!==1)throw Error('Item changed; reload before saving');
  const saved=await readEditableItem(db,actor,id);
