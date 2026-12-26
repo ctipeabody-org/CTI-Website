@@ -11,8 +11,8 @@ export async function archiveDetail(db,actor,id){
  if(!a)return null;
  const members=(await db.prepare("SELECT m.item_id,m.display_order,i.title,i.item_type,i.publication_status FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order,m.item_id").bind(id).all()).results;
  const creators=(await db.prepare("SELECT c.person_id,p.display_name FROM archive_creators c JOIN persons p ON p.person_id=c.person_id WHERE c.collection_id=? ORDER BY c.created_at,c.person_id").bind(id).all()).results;
- const coverPersons=(await db.prepare("SELECT DISTINCT p.person_id,p.display_name FROM item_persons ip JOIN item_collection_memberships m ON m.item_id=ip.item_id JOIN persons p ON p.person_id=ip.person_id WHERE m.collection_id=? AND p.public_portrait IS NOT NULL AND trim(p.public_portrait)<>'' ORDER BY p.display_name").bind(id).all()).results;
- const obituaryPerson=a.obituary_person_id?await db.prepare('SELECT person_id,display_name FROM persons WHERE person_id=?').bind(a.obituary_person_id).first():null;
+ const coverPersons=(await db.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p WHERE (p.person_id=? OR EXISTS(SELECT 1 FROM item_persons ip JOIN item_collection_memberships m ON m.item_id=ip.item_id WHERE m.collection_id=? AND ip.person_id=p.person_id)) AND p.public_portrait IS NOT NULL AND trim(p.public_portrait)<>'' ORDER BY p.display_name").bind(a.cover_person_id,id).all()).results;
+ const obituaryPerson=a.obituary_person_id?await db.prepare('SELECT person_id,display_name,public_portrait FROM persons WHERE person_id=?').bind(a.obituary_person_id).first():null;
  return {...a,members,creators,coverPersons,obituaryPerson};
 }
 export function validateArchive(a){
@@ -48,7 +48,7 @@ export async function saveArchive(db,actor,input){
  for(const id of a.item_ids){
   const item=await db.prepare("SELECT publication_status,creator_person_id FROM items WHERE item_id=?").bind(id).first();
   if(!item||(!admin&&item.publication_status!=='published'&&item.creator_person_id!==actor.personId&&!existing?.members.some(m=>m.item_id===id)))throw Error('Item unavailable');
-  if(a.publication_status==='published'&&id===a.cover_item_id&&item.publication_status!=='published')throw Error('Cover must be published');
+  if(a.publication_status==='published'&&item.publication_status!=='published')throw Error('All Archive Items must be published');
   if(a.publication_status==='published'&&id===a.key_item_id&&item.publication_status!=='published')throw Error('Key Item must be published');
  }
  if(a.publication_status==='published'&&a.collection_type==='archive'){
@@ -69,7 +69,7 @@ export async function saveArchive(db,actor,input){
  statements.push(db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) VALUES(?,'archive',?,?,?,?,?,?,'history-editor','Save historical Archive')").bind(crypto.randomUUID(),id,actor.personId,existing?JSON.stringify(existing):'null',JSON.stringify(a),existing?'update':'create',actor.role||'congregant'));
  await db.batch(statements);
  const saved=await archiveDetail(db,actor,id);
- if(!saved||saved.obituary_person_id!==(a.obituary_person_id||null)||saved.title!==a.title.trim()||saved.collection_type!==a.collection_type||saved.cover_item_id!==(a.cover_item_id||null)||saved.cover_person_id!==(a.cover_person_id||null)||saved.key_item_id!==(a.key_item_id||null)||JSON.stringify(saved.members.map(m=>m.item_id))!==JSON.stringify(a.item_ids))throw Error('Saved Archive differs from requested values');
+ if(!saved||saved.obituary_person_id!==(a.obituary_person_id||null)||saved.publication_status!==a.publication_status||Number(saved.appear_on_timeline)!==a.appear_on_timeline||saved.description!==(a.description||null)||saved.date_label!==(a.date_label||null)||saved.title!==a.title.trim()||saved.collection_type!==a.collection_type||saved.cover_item_id!==(a.cover_item_id||null)||saved.cover_person_id!==(a.cover_person_id||null)||saved.key_item_id!==(a.key_item_id||null)||JSON.stringify(saved.members.map(m=>m.item_id))!==JSON.stringify(a.item_ids))throw Error('Saved Archive differs from requested values');
  return saved;
 }
 export async function searchCoCreators(db,actor,id,query){
