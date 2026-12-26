@@ -76,7 +76,7 @@ jobs:
           for iid in ['ITM039001','ITM024003','ITM024001']:
               print(iid,q("SELECT role,width,height,github_path FROM item_files WHERE item_id=?",[iid]))
           assert q("SELECT width,height FROM item_files WHERE item_id='ITM039001' AND role='thumbnail'")[0]=={'width':600,'height':800}
-          assert q("SELECT cover_item_id,key_item_id,cover_person_id FROM item_collections WHERE collection_id='CTI-024'")[0]=={'cover_item_id':'ITM024003','key_item_id':'ITM024001','cover_person_id':None}
+          assert q("SELECT cover_item_id,key_item_id,cover_person_id FROM item_collections WHERE key_item_id='ITM024001'")[0]=={'cover_item_id':'ITM024003','key_item_id':'ITM024001','cover_person_id':None}
           q("UPDATE history_cache_revision SET revision=revision+1 WHERE id=1")
           PY
       - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
@@ -97,7 +97,8 @@ jobs:
             assert.equal(links.filter(x=>x.href.includes('ITM003001')).length,0);
             assert.equal(links.filter(x=>x.href.includes('CTI-009')).length,1);
             console.log('Newest first:',links.slice(0,5));
-            await p.goto(base+'history-archive.html?id=CTI-024&verify='+Date.now());
+            const milestone=h.archives.find(a=>a.key_item_id==='ITM024001');assert.ok(milestone);
+            await p.goto(base+'history-archive.html?id='+encodeURIComponent(milestone.archive_id)+'&verify='+Date.now());
             await p.locator('.history-main-image img').waitFor();
             assert.match(await p.locator('.history-main-image img').getAttribute('src'),/ITM024001-ORG-1/);
             assert.ok((await p.locator('.history-transcript-text').innerText()).length>100);
