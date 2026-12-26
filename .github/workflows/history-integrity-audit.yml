@@ -24,7 +24,6 @@ jobs:
               r=requests.post(url,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']},json={'sql':sql},timeout=60);r.raise_for_status();d=r.json();assert d['success'];return d['result'][0]['results']
           tables=['items','item_files','item_collections','item_collection_memberships','item_persons','item_sources']
           db={t:q('SELECT * FROM '+t) for t in tables}
-          json.dump(db,open('evidence/database.json','w'),indent=2)
           items={i['item_id']:i for i in db['items']}
           issues=[]
           def inspect(f):
@@ -58,7 +57,7 @@ jobs:
                   x=10+(n%3)*330;y=80+(n//3)*280
                   d.text((x,y),r['role']+' '+str(r.get('dimensions','')),fill='black')
                   if im:sheet.paste(im,(x,y+25))
-              sheet.save('evidence/'+iid+'.jpg')
+              if i['publication_status']=='published':sheet.save('evidence/'+iid+'.jpg')
           for a in db['item_collections']:
               members=[m['item_id'] for m in db['item_collection_memberships'] if m['collection_id']==a['collection_id']]
               for field in ['key_item_id','cover_item_id']:
@@ -91,4 +90,10 @@ jobs:
         if: always()
         with:
           name: historical-integrity-evidence
-          path: evidence
+          path: |
+            evidence/file-verification.json
+            evidence/issues.json
+            evidence/browser.json
+            evidence/ITM*.jpg
+            evidence/view-*.png
+          retention-days: 7
