@@ -41,7 +41,11 @@ jobs:
               name=table['name'];sql=table['sql'] or ''
               if not re.search(r'REFERENCES\s+["`\[]?item_collections\b',sql,re.I):continue
               print('Archive foreign-key table',name)
-              assert name in ('item_collection_memberships','archive_creators'),name
+              if name not in ('item_collection_memberships','archive_creators'):
+                  assert re.fullmatch(r'[A-Za-z_]\w*',name)
+                  count=q('SELECT count(*) AS n FROM "'+name+'" WHERE collection_id=?',[old])[0]['n']
+                  print('Other linked archive rows:',name,count)
+                  assert count==0,(name,count)
           # The articles cover the same centennial, and the actual June 12 program
           # and celebration photo establish the event date. Both articles remain Items.
           title='Congregation Tifereth Israel celebrates 100 years of worship'
