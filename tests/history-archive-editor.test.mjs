@@ -8,7 +8,7 @@ test('archive membership changes respect live guards and preserve shared items',
  sql.exec(`
  PRAGMA foreign_keys=ON;
  CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,public_portrait TEXT,life_status TEXT DEFAULT 'living',membership_status TEXT DEFAULT 'Current');
- CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT);
+ CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,transcript TEXT,creator_person_id TEXT);
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,obituary_person_id TEXT,title TEXT NOT NULL,description TEXT,key_item_id TEXT,cover_item_id TEXT,cover_person_id TEXT,publication_status TEXT CHECK(publication_status IN ('draft','published')),collection_type TEXT,presentation_type TEXT,date_label TEXT,appear_on_timeline INTEGER DEFAULT 0);
  CREATE TABLE item_persons(item_id TEXT,person_id TEXT);
  CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
@@ -16,7 +16,7 @@ test('archive membership changes respect live guards and preserve shared items',
  CREATE TRIGGER key_guard BEFORE UPDATE OF key_item_id,cover_item_id ON item_collections WHEN (NEW.key_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.key_item_id)) OR (NEW.cover_item_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM item_collection_memberships WHERE collection_id=NEW.collection_id AND item_id=NEW.cover_item_id)) BEGIN SELECT RAISE(ABORT,'Not a member'); END;
  CREATE TRIGGER remove_guard BEFORE DELETE ON item_collection_memberships WHEN EXISTS(SELECT 1 FROM item_collections WHERE collection_id=OLD.collection_id AND (key_item_id=OLD.item_id OR cover_item_id=OLD.item_id)) BEGIN SELECT RAISE(ABORT,'Reassign first'); END;
  INSERT INTO persons(person_id,display_name) VALUES('P1','Owner'),('P2','Co'),('P3','Other');
- INSERT INTO items VALUES('ITM000001','Article','article','published','Transcript'),('ITM000002','Photo','photograph','published',NULL);
+ INSERT INTO items VALUES('ITM000001','Article','article','published','Transcript',NULL),('ITM000002','Photo','photograph','published',NULL,NULL);
  `);
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
@@ -43,5 +43,16 @@ test('archive membership changes respect live guards and preserve shared items',
  await assert.rejects(()=>saveArchive(db,co,{...input,archive_id:a.archive_id,cover_person_id:'P1'}),/one Cover/);
  const photo=await saveArchive(db,co,{...input,archive_id:a.archive_id});assert.equal(photo.cover_person_id,null);assert.equal(photo.cover_item_id,'ITM000002');
  await assert.rejects(()=>saveArchive(db,other,{...input,archive_id:a.archive_id}),/denied/);
+ sql.exec("UPDATE persons SET life_status='deceased',public_portrait='assets/portraits/P3.jpg' WHERE person_id='P3'");
+ const obit={collection_type:'archive',title:'Obituary',description:'Context',obituary_person_id:'P3',item_ids:['ITM000001'],key_item_id:'ITM000001'};
+ const memorial=await saveArchive(db,actor,obit);
+ assert.equal(memorial.obituary_person_id,'P3');
+ assert.equal(memorial.cover_person_id,'P3');
+ assert.equal(memorial.cover_item_id,null);
+ assert.equal(memorial.appear_on_timeline,0);
+ const withPhoto=await saveArchive(db,actor,{...obit,archive_id:memorial.archive_id,item_ids:['ITM000001','ITM000002']});
+ assert.equal(withPhoto.cover_item_id,'ITM000002');
+ assert.equal(withPhoto.cover_person_id,null);
+ await assert.rejects(()=>saveArchive(db,actor,{...obit,obituary_person_id:'P2'}),/deceased Person/);
  sql.close();
 });
