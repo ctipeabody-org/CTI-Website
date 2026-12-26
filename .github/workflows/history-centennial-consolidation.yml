@@ -37,15 +37,11 @@ jobs:
           assert {x['item_id'] for x in m if x['collection_id']==keep}=={'ITM027001','ITM027002','ITM027003'}
           # Do not retire an archive if an unexpected foreign-key relationship
           # would lose information; all Items, files, citations and transcripts stay intact.
-          for table in q("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
-              name=table['name']
-              if not re.fullmatch(r'[A-Za-z_]\w*',name):continue
-              for foreign in q('PRAGMA foreign_key_list("'+name+'")'):
-                  if foreign['table']=='item_collections':
-                      col=foreign['from'];assert re.fullmatch(r'[A-Za-z_]\w*',col)
-                      count=q('SELECT count(*) AS n FROM "'+name+'" WHERE "'+col+'"=?',[old])[0]['n']
-                      print('Reference',name,col,count)
-                      assert not count or name in ('item_collection_memberships','archive_creators'),name
+          for table in q("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+              name=table['name'];sql=table['sql'] or ''
+              if not re.search(r'REFERENCES\s+["`\[]?item_collections\b',sql,re.I):continue
+              print('Archive foreign-key table',name)
+              assert name in ('item_collection_memberships','archive_creators'),name
           # The articles cover the same centennial, and the actual June 12 program
           # and celebration photo establish the event date. Both articles remain Items.
           title='Congregation Tifereth Israel celebrates 100 years of worship'
