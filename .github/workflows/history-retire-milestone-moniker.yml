@@ -28,9 +28,13 @@ jobs:
               assert q("SELECT 1 FROM item_collections WHERE collection_id=? AND key_item_id='ITM024001' AND cover_item_id='ITM024003'",[new])
               print('Legacy identity already retired');exit()
           a=oldrows[0]
-          assert a['key_item_id']=='ITM024001' and a['cover_item_id']=='ITM024003' and a['cover_person_id'] is None
-          assert a['publication_status']=='published' and a['presentation_type']=='archive'
-          assert not q('SELECT 1 FROM item_collections WHERE collection_id=?',[new])
+          already=q('SELECT * FROM item_collections WHERE collection_id=?',[new])
+          assert a['presentation_type']=='archive' and a['cover_person_id'] is None
+          if not already:
+              assert a['key_item_id']=='ITM024001' and a['cover_item_id']=='ITM024003' and a['publication_status']=='published'
+          else:
+              assert len(already)==1 and already[0]['publication_status']=='draft' and a['publication_status']=='draft' and a['key_item_id'] is None and a['cover_item_id'] is None
+          assert {r['item_id'] for r in q('SELECT item_id FROM item_collection_memberships WHERE collection_id=?',[old])}=={'ITM024001','ITM024002','ITM024003'}
           tables=[]
           for t in q("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
               if not re.search(r'REFERENCES\s+["`\[]?item_collections\b',t['sql'] or '',re.I):continue
@@ -52,10 +56,16 @@ jobs:
               if v is None:return 'NULL'
               if isinstance(v,(int,float)):return str(v)
               return "'"+v.replace("'","''")+"'"
-          statements=['INSERT INTO item_collections ('+','.join(cols)+') VALUES ('+','.join(lit(row[k]) for k in cols)+')']
+          statements=[] if already else ['INSERT INTO item_collections ('+','.join(cols)+') VALUES ('+','.join(lit(row[k]) for k in cols)+')']
           statements+=["UPDATE item_collections SET key_item_id=NULL,cover_item_id=NULL,cover_person_id=NULL,publication_status='draft' WHERE collection_id="+lit(old)]
           for name,count in tables:
-              statements+=['UPDATE "'+name+'" SET collection_id='+lit(new)+' WHERE collection_id='+lit(old)]
+              # Membership identity is immutable; explicitly insert equivalent rows,
+              # then delete the retired links after clearing the old key and cover.
+              for r in q('SELECT * FROM "'+name+'" WHERE collection_id=?',[old]):
+                  r['collection_id']=new
+                  keys=list(r);assert all(re.fullmatch(r'[A-Za-z_]\w*',k) for k in keys)
+                  statements+=['INSERT INTO "'+name+'" ('+','.join(keys)+') VALUES ('+','.join(lit(r[k]) for k in keys)+')']
+              statements+=['DELETE FROM "'+name+'" WHERE collection_id='+lit(old)]
           statements+=["UPDATE item_collections SET key_item_id='ITM024001',cover_item_id='ITM024003',publication_status='published' WHERE collection_id="+lit(new),
              'DELETE FROM item_collections WHERE collection_id='+lit(old),
              'UPDATE history_cache_revision SET revision=revision+1 WHERE id=1']
