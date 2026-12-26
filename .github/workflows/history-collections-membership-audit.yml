@@ -1,0 +1,30 @@
+name: Audit Collections membership visibility
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-collections-membership-audit.yml']
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const h=await fetch('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history').then(r=>r.json());
+          const assigned=new Set(h.memberships.map(m=>m.item_id));
+          console.log('API conflicts',JSON.stringify(h.items.filter(i=>i.standalone&&assigned.has(i.item_id))));
+          const browser=await chromium.launch();
+          const page=await browser.newPage();
+          await page.goto('https://ctipeabody-org.github.io/CTI-Website/history-collections.html');
+          await page.locator('.history-card').first().waitFor();
+          const cards=await page.locator('.history-card').evaluateAll(xs=>xs.map(x=>({url:x.href,title:x.innerText})));
+          const conflicts=cards.filter(c=>c.url.includes('history-item.html')&&assigned.has(new URL(c.url).searchParams.get('id')));
+          console.log('ALL CARDS',JSON.stringify(cards));
+          console.log('MEMBER ITEMS DISPLAYED',JSON.stringify(conflicts));
+          console.log('PIKELNY CARDS',JSON.stringify(cards.filter(c=>/pikelny/i.test(c.title))));
+          await browser.close();
+          if(conflicts.length||h.items.some(i=>i.standalone&&assigned.has(i.item_id)))throw Error('Archive member Items displayed independently');
+          JS
