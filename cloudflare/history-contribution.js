@@ -11,7 +11,7 @@ export async function contributionWorkspace(db,actor){
 export async function selectableItems(db,actor,query=''){
  requireHistoryActor(actor);
  const term='%'+String(query).slice(0,200).replace(/[\\%_]/g,c=>'\\'+c)+'%';
- return (await db.prepare("SELECT item_id,title,item_type,publication_status FROM items WHERE (publication_status='published' OR creator_person_id=?) AND title LIKE ? ESCAPE '\\' ORDER BY title,item_id LIMIT 100").bind(actor.personId,term).all()).results;
+ return (await db.prepare("SELECT item_id,title,item_type,publication_status FROM items WHERE (?=1 OR publication_status='published' OR creator_person_id=?) AND title LIKE ? ESCAPE '\\' ORDER BY title,item_id LIMIT 100").bind(Number(historyAdmin(actor)),actor.personId,term).all()).results;
 }
 // Creates a draft through the shared Item backend, then associates it.
 // If association fails, the draft remains accessible in My Items.
