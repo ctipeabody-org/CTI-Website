@@ -5,7 +5,7 @@ window.CTIHistoricalItems=async function(parent,id,provided){
  const image=p=>!p?'':/^https:\/\//i.test(p)||p.startsWith('assets/portraits/')?p:'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+p.split('/').map(encodeURIComponent).join('/');
  const render=(title,records,scroll)=>{
  if(!records.length)return;
- const section=document.createElement('section');section.style.cssText='margin-top:2rem;padding:0;min-width:0;max-width:100%';
+ const section=document.createElement('section');section.style.cssText='margin-top:2rem;padding:0;min-width:0;max-width:100%;width:100%;grid-column:1/-1;box-sizing:border-box';
  const heading=document.createElement('h2');heading.textContent=title;section.append(heading);
  const grid=document.createElement('div');grid.style.cssText=scroll?'display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 14px;max-width:100%':'display:grid;gap:12px';
  if(scroll){grid.tabIndex=0;grid.setAttribute('aria-label',title)}
