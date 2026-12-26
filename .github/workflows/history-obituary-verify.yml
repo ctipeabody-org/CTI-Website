@@ -34,6 +34,17 @@ jobs:
           await obit.waitFor({timeout:30000});
           assert.equal(await obit.count(),1);
           assert(await obit.locator('img').evaluate(async i=>{await i.decode();return i.naturalWidth>0}));
+          const strip=page.getByRole('region',{name:'Historical Items & Archives'});
+          const scroll=page.locator('[aria-label="Historical Items & Archives"]');
+          await scroll.waitFor();
+          assert.equal(await scroll.evaluate(e=>getComputedStyle(e).overflowX),'auto');
+          assert.equal(await scroll.evaluate(e=>getComputedStyle(e).display),'flex');
+          assert.equal(await obit.evaluate(e=>!!e.closest('[aria-label="Historical Items & Archives"]')),false);
+          await page.goto(base+'history-timeline.html');
+          await page.locator('#history-content h2,#history-content h3').first().waitFor();
+          assert.equal(await page.locator('#history-content a[href*="CTI-044"]').count(),0);
+          await page.goto(base+'meldados.html?id=P00122');
+          await obit.waitFor();
           await page.screenshot({path:'meldatho-obituary.png',fullPage:true});
           console.log('Verified memorial obituary link and decoded canonical portrait');
           await browser.close();
