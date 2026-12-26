@@ -1,0 +1,126 @@
+name: Verified historical image repairs
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-verified-image-repair.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: history-verified-image-repair
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+          fetch-depth: 1
+      - run: |
+          if ! command -v convert; then sudo apt-get update && sudo apt-get install -y imagemagick; fi
+          git config user.name "CTI archive maintenance"
+          git config user.email "cti-archive-maintenance@users.noreply.github.com"
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,subprocess as sp,hashlib,pathlib,shutil,time
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          def run(*args): return sp.check_output(args,text=True).strip()
+          def stat(p):
+              b=pathlib.Path(p).read_bytes()
+              return hashlib.sha256(b).hexdigest(),len(b)
+          def file(i,role,seq=1):
+              rows=q('SELECT * FROM item_files WHERE item_id=? AND role=? AND sequence=?',[i,role,seq])
+              assert len(rows)==1,(i,role,seq)
+              f=rows[0]; assert stat(f['github_path'])==(f['sha256'],f['size_bytes']),f['github_path']
+              return f
+          def frame(src,dest):
+              w,h=map(int,run('identify','-format','%w %h',src).split())
+              tw,th=(800,600) if w>=h else (600,800)
+              run('convert',src,'-auto-orient','-resize',f'{tw}x{th}','-background','#f2f0eb','-gravity','center','-extent',f'{tw}x{th}','-strip',dest)
+              assert run('identify','-format','%w %h',dest)==f'{tw} {th}'
+              return tw,th,*stat(dest)
+          # Roles were reviewed against the contact sheets. Originals and approved
+          # enhanced files are never altered. The document thumbnail is the document.
+          repairs={
+            'ITM004001':('enhanced',1),'ITM006001':('original',1),
+            'ITM007002':('original',2),'ITM009001':('original',1),
+            'ITM010001':('enhanced',1),'ITM012001':('original',1),
+            'ITM013001':('enhanced',1),'ITM014001':('enhanced',1),
+            'ITM017001':('original',1),'ITM018001':('enhanced',1),
+            'ITM020001':('enhanced',1),'ITM021001':('original',1),
+            'ITM023001':('original',1),'ITM024001':('original',1),
+            'ITM025001':('original',1),'ITM027001':('enhanced',1),
+            'ITM037002':('enhanced',1),'ITM039001':('enhanced',1),
+            'ITM041002':('original',1),'ITM041003':('original',1),
+            'ITM041004':('original',1),'ITM041005':('enhanced',1),
+            'ITM044001':('original',1),'ITM044002':('original',1)
+          }
+          assert not q("SELECT item_id FROM items WHERE item_id='ITM024003'"),'Already reconciled; do not rerun migration'
+          oldphoto=file('ITM024001','enhanced')
+          # The source is the captioned shofar presentation image already supplied.
+          # It is distinct from the stitched article. Preserve its bytes exactly.
+          photo='assets/originals/ITM024003-ORG-1.png'
+          shutil.copyfile(oldphoto['github_path'],photo)
+          assert stat(photo)==stat(oldphoto['github_path'])
+          photothumb='assets/thumbnails/ITM024003-THM-1.png'
+          phw,phh,phsha,phsize=frame(photo,photothumb)
+          thumb_changes=[]
+          for iid,(role,seq) in repairs.items():
+              old=file(iid,'thumbnail')
+              source=file(iid,role,seq)
+              dest='assets/thumbnails/'+iid+'-THM-'+str(old['revision']+1)+'.png'
+              assert not pathlib.Path(dest).exists(),dest
+              w,h,sha,size=frame(source['github_path'],dest)
+              thumb_changes.append((iid,old,source,dest,w,h,sha,size))
+              print(iid,role,w,h)
+          # Publish and independently verify all new paths before changing the DB.
+          run('git','add','assets/originals/ITM024003-ORG-1.png','assets/thumbnails')
+          run('git','commit','-m','Rebuild historical thumbnails without clipping and preserve shofar presentation as separate source')
+          run('git','push','origin','HEAD:operational-v2-assets')
+          commit=run('git','rev-parse','HEAD')
+          for p in [photo,photothumb]+[c[3] for c in thumb_changes]:
+              with urllib.request.urlopen('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/'+commit+'/'+p,timeout=60) as r: b=r.read()
+              assert (hashlib.sha256(b).hexdigest(),len(b))==stat(p),p
+          print('Remote image bytes verified against commit',commit)
+          # Create a separate archive member; the source is a previously supplied
+          # enhanced/captioned reproduction, not represented as a pristine negative.
+          title='2012 Shofar Gift — presentation photograph'
+          caption='Elliot Hershoff, Rabbi Howard Kosovske, and Joanne Pressman accept an Israeli shofar from Joanne (Gibely) Smadar on behalf of Congregation Tifereth Israel.'
+          q("INSERT INTO items (item_id,title,item_type,publication_status,date_label,caption,original_caption,intake_status,provenance,source_exception,citation) VALUES (?,?,?,?,?,?,?,?,?,?,?)",['ITM024003',title,'photograph','published','2012',caption,caption,'complete','Captioned presentation photograph previously stored as enhanced image of ITM024001; supplied reproduction preserved without modification.','Unenhanced photograph not supplied; captioned source reproduction retained.','Photograph courtesy of Joanne Pressman.'])
+          pw,ph=map(int,run('identify','-format','%w %h',photo).split())
+          for role,p,src,hsh,sz,w,h in [('original',photo,oldphoto['source_path'],*stat(photo),pw,ph),('thumbnail',photothumb,photo,phsha,phsize,phw,phh)]:
+              q("INSERT INTO item_files (item_id,role,sequence,github_path,source_path,sha256,size_bytes,width,height,revision,verification_status,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",['ITM024003',role,1,p,src,hsh,sz,w,h,1,'verified','Source is a previously supplied captioned reproduction; original historical negative not available.' if role=='original' else 'Full-frame orientation-specific thumbnail'])
+          q("INSERT INTO item_sources (source_id,item_id,citation,acknowledgment,source_reference,notes) VALUES (?,?,?,?,?,?)",['ITM024003-SRC-1','ITM024003','2012 Shofar Gift captioned photograph','Courtesy of Joanne Pressman',oldphoto['source_path'],'Separate photograph; preserved captioned reproduction'])
+          q("INSERT INTO item_collection_memberships (collection_id,item_id,display_order) VALUES (?,?,?)",['CTI-024','ITM024003',2])
+          q("UPDATE item_collections SET cover_item_id=?,cover_person_id=NULL WHERE collection_id=? AND key_item_id=?",['ITM024003','CTI-024','ITM024001'])
+          q("UPDATE items SET date_label=?,caption=? WHERE item_id=?",['October 21, 2012','90th anniversary program for the October 21, 2012 celebration.','ITM024002'])
+          # Clear the incorrect association only after its new source is verified.
+          q("DELETE FROM item_files WHERE item_id=? AND role='enhanced' AND sequence=1 AND github_path=?",['ITM024001',oldphoto['github_path']])
+          for iid,old,source,dest,w,h,sha,size in thumb_changes:
+              q("UPDATE item_files SET github_path=?,source_path=?,sha256=?,size_bytes=?,width=?,height=?,revision=?,notes=? WHERE item_id=? AND role='thumbnail' AND sequence=1 AND github_path=? AND sha256=?",[dest,source['github_path'],sha,size,w,h,old['revision']+1,'Full-frame orientation-specific thumbnail; source verified before rendering.',iid,old['github_path'],old['sha256']])
+              f=q("SELECT github_path,sha256,size_bytes,width,height FROM item_files WHERE item_id=? AND role='thumbnail' AND sequence=1",[iid])[0]
+              assert (f['github_path'],f['sha256'],f['size_bytes'],f['width'],f['height'])==(dest,sha,size,w,h),iid
+          a=q("SELECT cover_item_id,cover_person_id,key_item_id FROM item_collections WHERE collection_id='CTI-024'")[0]
+          assert a=={'cover_item_id':'ITM024003','cover_person_id':None,'key_item_id':'ITM024001'},a
+          assert q("SELECT transcript FROM items WHERE item_id='ITM024001'")[0]['transcript']
+          assert not q("SELECT 1 FROM item_files WHERE item_id='ITM024001' AND role='enhanced'")
+          q("UPDATE history_cache_revision SET revision=revision+1 WHERE id=1")
+          # Old derivatives are no longer canonical or referenced by the D1
+          # file table; remove them from the public branch, not source originals.
+          obsolete=[oldphoto['github_path']]+[x[1]['github_path'] for x in thumb_changes]
+          for p in obsolete:
+              assert not q("SELECT 1 FROM item_files WHERE github_path=?",[p]),p
+              run('git','rm',p)
+          run('git','commit','-m','Remove superseded thumbnail derivatives after database verification')
+          run('git','push','origin','HEAD:operational-v2-assets')
+          print('Verified repaired thumbnails:',len(thumb_changes)+1,'; correct article key and photograph cover; original files retained.')
+          PY
