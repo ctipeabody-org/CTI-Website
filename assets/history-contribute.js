@@ -1,4 +1,4 @@
-import {historyThumbnail} from './history-thumbnail.js';
+import {historyThumbnail} from './history-thumbnail.js?v=20261225-orientation';
 const $=id=>document.getElementById(id);
 const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
 const prefix='/v2/history-editor/';
