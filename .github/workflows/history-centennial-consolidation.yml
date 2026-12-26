@@ -1,0 +1,72 @@
+name: Centennial archive consolidation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-centennial-consolidation.yml']
+  workflow_dispatch:
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,re
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()) from e
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          old='CTI-006';keep='CTI-027'
+          a=q("SELECT collection_id,title,description,key_item_id,cover_item_id,cover_person_id,date_label,publication_status,obituary_person_id,original_creator_person_id FROM item_collections WHERE collection_id IN (?,?)",[old,keep])
+          if len(a)==1 and a[0]['collection_id']==keep:
+              print('Centennial archive already consolidated');exit()
+          assert len(a)==2
+          arcs={x['collection_id']:x for x in a}
+          assert arcs[old]['key_item_id']=='ITM006001' and arcs[keep]['key_item_id']=='ITM027001'
+          assert arcs[keep]['cover_item_id']=='ITM027002'
+          assert all(x['publication_status']=='published' and not x['obituary_person_id'] for x in a)
+          m=q("SELECT collection_id,item_id,display_order FROM item_collection_memberships WHERE collection_id IN (?,?) ORDER BY collection_id,display_order",[old,keep])
+          assert {x['item_id'] for x in m if x['collection_id']==old}=={'ITM006001','ITM006002'}
+          assert {x['item_id'] for x in m if x['collection_id']==keep}=={'ITM027001','ITM027002','ITM027003'}
+          # Do not retire an archive if an unexpected foreign-key relationship
+          # would lose information; all Items, files, citations and transcripts stay intact.
+          for table in q("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+              name=table['name']
+              if not re.fullmatch(r'[A-Za-z_]\w*',name):continue
+              for foreign in q('PRAGMA foreign_key_list("'+name+'")'):
+                  if foreign['table']=='item_collections':
+                      col=foreign['from'];assert re.fullmatch(r'[A-Za-z_]\w*',col)
+                      count=q('SELECT count(*) AS n FROM "'+name+'" WHERE "'+col+'"=?',[old])[0]['n']
+                      print('Reference',name,col,count)
+                      assert not count or name in ('item_collection_memberships','archive_creators'),name
+          # The articles cover the same centennial, and the actual June 12 program
+          # and celebration photo establish the event date. Both articles remain Items.
+          title='Congregation Tifereth Israel celebrates 100 years of worship'
+          description='Congregation Tifereth Israel celebrated its centennial on June 12, 2022. This archive brings together the two contemporary newspaper articles, the anniversary dinner program, the celebration photograph, and the photograph of the synagogue.'
+          for iid,date in [('ITM006002','June 12, 2022'),('ITM027002','June 12, 2022')]:
+              q("UPDATE items SET date_label=? WHERE item_id=?",[date,iid])
+          # Place other article and dinner program after existing members.
+          for iid,order in [('ITM006001',3),('ITM006002',4)]:
+              q("INSERT INTO item_collection_memberships(collection_id,item_id,display_order) VALUES(?,?,?)",[keep,iid,order])
+          q("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id,created_at) SELECT ?,person_id,added_by_person_id,created_at FROM archive_creators WHERE collection_id=? ON CONFLICT(collection_id,person_id) DO NOTHING",[keep,old])
+          q("UPDATE item_collections SET title=?,description=?,date_label=? WHERE collection_id=?",[title,description,'June 12, 2022',keep])
+          # Keep editorial source record descriptions with their respective article Items.
+          q("UPDATE items SET description=COALESCE(NULLIF(description,''),?) WHERE item_id=?",[arcs[old]['description'],'ITM006001'])
+          q("UPDATE items SET description=COALESCE(NULLIF(description,''),?) WHERE item_id=?",[arcs[keep]['description'],'ITM027001'])
+          assert len(q("SELECT item_id FROM item_collection_memberships WHERE collection_id=?",[keep]))==5
+          q("UPDATE item_collections SET key_item_id=NULL,cover_item_id=NULL,cover_person_id=NULL,publication_status='draft' WHERE collection_id=?",[old])
+          q("DELETE FROM item_collection_memberships WHERE collection_id=?",[old])
+          q("DELETE FROM archive_creators WHERE collection_id=?",[old])
+          q("DELETE FROM item_collections WHERE collection_id=?",[old])
+          assert not q("SELECT 1 FROM item_collections WHERE collection_id=?",[old])
+          assert len(q("SELECT item_id FROM item_collection_memberships WHERE collection_id=?",[keep]))==5
+          q("UPDATE history_cache_revision SET revision=revision+1 WHERE id=1")
+          print('One canonical centennial archive; five preserved members; event date June 12, 2022')
+          PY
