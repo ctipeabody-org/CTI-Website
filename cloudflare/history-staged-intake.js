@@ -33,12 +33,12 @@ export async function finishHistoryIntake(db,kv,actor,ticket,thumbnail,storage){
  const thumb=await inspectHistoryFile(thumbnail,'thumbnail');
  const {jpegDimensions}=await import('./history-file-intake.js');
  const dim=jpegDimensions(thumbnail);
- if(dim.width!==800||dim.height!==600)throw Error('Thumbnail dimensions invalid');
+ if(!((dim.width===800&&dim.height===600)||(dim.width===600&&dim.height===800)))throw Error('Thumbnail dimensions invalid');
  const path='assets/thumbnails/'+t.id+'-THM-1.jpg';
  await storage.putImmutable(path,thumbnail,thumb.sha256);
  const checked=await storage.readVerified(path,thumb.sha256);
  const actual=jpegDimensions(checked);
- if(checked.length!==thumb.size_bytes||actual.width!==800||actual.height!==600)throw Error('Thumbnail verification failed');
+ if(checked.length!==thumb.size_bytes||actual.width!==dim.width||actual.height!==dim.height)throw Error('Thumbnail verification failed');
  if(t.archive_id){const a=await archiveDetail(db,actor,t.archive_id);if(!a||a.publication_status!=='draft')throw Error('Archive no longer editable')}
  const files=[{...t.original,width:null,height:null},{...thumb,path,...actual}];
  const statements=[db.prepare("INSERT INTO items(item_id,title,item_type,publication_status,creator_person_id) VALUES(?,?,?,'draft',?)").bind(t.id,t.title,t.item_type,actor.personId)];
