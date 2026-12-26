@@ -8,14 +8,14 @@ export async function readHistory(db) {
   const transcriptField=itemColumns.has('transcript')?',transcript':'';
   const archives = await all(`SELECT collection_id AS archive_id,title,description,presentation_type AS collection_type,cover_item_id,key_item_id,${columns.has('obituary_person_id')?'obituary_person_id':'NULL AS obituary_person_id'},${columns.has('cover_person_id')?'cover_person_id':'NULL AS cover_person_id'},${dateField},${timelineField}
     FROM item_collections WHERE presentation_type IN ('archive','album') AND publication_status='published'`);
-  const items = await all(`SELECT item_id,title,item_type,caption,description,date_label${transcriptField} FROM items WHERE publication_status='published'`);
+  const items = await all(`SELECT item_id,title,item_type,COALESCE(NULLIF(trim(caption),''),original_caption) AS caption,description,date_label${transcriptField} FROM items WHERE publication_status='published'`);
   const memberships = await all(`SELECT m.collection_id AS archive_id,m.item_id,m.display_order
     FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id
     JOIN items i ON i.item_id=m.item_id WHERE a.presentation_type IN ('archive','album')
     AND a.publication_status='published' AND i.publication_status='published' ORDER BY m.display_order,m.item_id`);
   const files = await all(`SELECT f.item_id,f.role,f.github_path,f.sequence,f.revision,f.width,f.height FROM item_files f JOIN items i ON i.item_id=f.item_id
     WHERE i.publication_status='published' AND f.verification_status='verified' AND f.github_path IS NOT NULL
-    AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY CASE WHEN f.role='thumbnail' AND f.width=800 AND f.height=600 THEN 0 ELSE 1 END,f.sequence,f.revision DESC`);
+    AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY CASE WHEN f.role='thumbnail' AND ((f.width=800 AND f.height=600) OR (f.width=600 AND f.height=800)) THEN 0 ELSE 1 END,f.sequence,f.revision DESC`);
   const sources = await all(`SELECT s.item_id,s.citation,s.acknowledgment FROM item_sources s JOIN items i ON i.item_id=s.item_id WHERE i.publication_status='published'`);
   const personColumns=new Set((await all('PRAGMA table_info(persons)')).map(c=>c.name));
   const identifications=personColumns.has('public_biography')?await all(`SELECT ip.item_id,p.person_id,p.display_name,${personColumns.has('public_portrait')?'p.public_portrait':'NULL AS public_portrait'},ip.display_order FROM item_persons ip JOIN persons p ON p.person_id=ip.person_id JOIN items i ON i.item_id=ip.item_id WHERE i.publication_status='published' AND ip.identification_status IN ('identified','caption_supported','confirmed') ORDER BY ip.display_order,p.display_name`):[];
