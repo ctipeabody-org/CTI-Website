@@ -1,0 +1,38 @@
+name: Historical thumbnail content audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-thumbnail-content-audit.yml']
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import fs from 'node:fs/promises';
+          const h=await fetch('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history').then(r=>r.json());
+          for(const i of h.items.filter(i=>['ITM039001','ITM024001','ITM024002'].includes(i.item_id))){
+            console.log('ITEM',JSON.stringify(i));
+            for(const f of i.files.filter(f=>['original','enhanced','thumbnail'].includes(f.role))){
+              const r=await fetch('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+f.github_path);
+              if(r.ok)await fs.writeFile('evidence/'+f.github_path.split('/').pop(),Buffer.from(await r.arrayBuffer()));
+            }
+          }
+          const b=await chromium.launch(),p=await b.newPage();
+          await p.goto('https://ctipeabody-org.github.io/CTI-Website/history-collections.html');
+          const c=p.locator('.history-card').filter({hasText:'Robert Hasday and Fannie Havian'});
+          await c.scrollIntoViewIfNeeded();
+          const img=c.locator('img');
+          await img.evaluate(i=>i.decode());
+          console.log('PORTRAIT CARD',await img.evaluate(i=>({src:i.currentSrc,natural:[i.naturalWidth,i.naturalHeight],rendered:[i.width,i.height],fit:getComputedStyle(i).objectFit,position:getComputedStyle(i).objectPosition})));
+          await c.screenshot({path:'evidence/portrait-card.png'});
+          await b.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-thumbnail-evidence
+          path: evidence
