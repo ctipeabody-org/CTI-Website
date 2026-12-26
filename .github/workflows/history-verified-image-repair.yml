@@ -30,7 +30,9 @@ jobs:
           api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
           def q(sql,params=[]):
               req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
-              with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()) from e
               assert d['success'],d.get('errors')
               return d['result'][0]['results']
           def run(*args): return sp.check_output(args,text=True).strip()
@@ -78,14 +80,15 @@ jobs:
               old=file(iid,'thumbnail')
               source=file(iid,role,seq)
               dest='assets/thumbnails/'+iid+'-THM-'+str(old['revision']+1)+'.png'
-              assert not pathlib.Path(dest).exists(),dest
+              assert old['github_path']!=dest,dest
               w,h,sha,size=frame(source['github_path'],dest)
               thumb_changes.append((iid,old,source,dest,w,h,sha,size))
               print(iid,role,w,h)
           # Publish and independently verify all new paths before changing the DB.
           run('git','add','assets/originals/ITM024003-ORG-1.png','assets/thumbnails')
-          run('git','commit','-m','Rebuild historical thumbnails without clipping and preserve shofar presentation as separate source')
-          run('git','push','origin','HEAD:operational-v2-assets')
+          if sp.run(['git','diff','--cached','--quiet']).returncode!=0:
+              run('git','commit','-m','Rebuild historical thumbnails without clipping and preserve shofar presentation as separate source')
+              run('git','push','origin','HEAD:operational-v2-assets')
           commit=run('git','rev-parse','HEAD')
           for p in [photo,photothumb]+[c[3] for c in thumb_changes]:
               with urllib.request.urlopen('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/'+commit+'/'+p,timeout=60) as r: b=r.read()
@@ -95,12 +98,14 @@ jobs:
           # enhanced/captioned reproduction, not represented as a pristine negative.
           title='2012 Shofar Gift — presentation photograph'
           caption='Elliot Hershoff, Rabbi Howard Kosovske, and Joanne Pressman accept an Israeli shofar from Joanne (Gibely) Smadar on behalf of Congregation Tifereth Israel.'
-          q("INSERT INTO items (item_id,title,item_type,publication_status,date_label,caption,original_caption,intake_status,provenance,source_exception,citation) VALUES (?,?,?,?,?,?,?,?,?,?,?)",['ITM024003',title,'photograph','published','2012',caption,caption,'complete','Captioned presentation photograph previously stored as enhanced image of ITM024001; supplied reproduction preserved without modification.','Unenhanced photograph not supplied; captioned source reproduction retained.','Photograph courtesy of Joanne Pressman.'])
+          q("INSERT INTO items (item_id,title,item_type,publication_status,date_label,caption,original_caption,intake_status,provenance,source_exception,citation) VALUES (?,?,?,?,?,?,?,?,?,?,?)",['ITM024003',title,'photograph','draft','2012',caption,caption,'incomplete','Captioned presentation photograph previously stored as enhanced image of ITM024001; supplied reproduction preserved without modification.','Unenhanced photograph not supplied; captioned source reproduction retained.','Photograph courtesy of Joanne Pressman.'])
           pw,ph=map(int,run('identify','-format','%w %h',photo).split())
           for role,p,src,hsh,sz,w,h in [('original',photo,oldphoto['source_path'],*stat(photo),pw,ph),('thumbnail',photothumb,photo,phsha,phsize,phw,phh)]:
               q("INSERT INTO item_files (item_id,role,sequence,github_path,source_path,sha256,size_bytes,width,height,revision,verification_status,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",['ITM024003',role,1,p,src,hsh,sz,w,h,1,'verified','Source is a previously supplied captioned reproduction; original historical negative not available.' if role=='original' else 'Full-frame orientation-specific thumbnail'])
           q("INSERT INTO item_sources (source_id,item_id,citation,acknowledgment,source_reference,notes) VALUES (?,?,?,?,?,?)",['ITM024003-SRC-1','ITM024003','2012 Shofar Gift captioned photograph','Courtesy of Joanne Pressman',oldphoto['source_path'],'Separate photograph; preserved captioned reproduction'])
+          q("UPDATE items SET intake_status='complete' WHERE item_id=?",['ITM024003'])
           q("INSERT INTO item_collection_memberships (collection_id,item_id,display_order) VALUES (?,?,?)",['CTI-024','ITM024003',2])
+          q("UPDATE items SET publication_status='published' WHERE item_id=? AND intake_status='complete'",['ITM024003'])
           q("UPDATE item_collections SET cover_item_id=?,cover_person_id=NULL WHERE collection_id=? AND key_item_id=?",['ITM024003','CTI-024','ITM024001'])
           q("UPDATE items SET date_label=?,caption=? WHERE item_id=?",['October 21, 2012','90th anniversary program for the October 21, 2012 celebration.','ITM024002'])
           # Clear the incorrect association only after its new source is verified.
