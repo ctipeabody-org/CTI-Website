@@ -1,0 +1,112 @@
+name: Historical original recovery and public verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-original-recovery-live-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operational-v2-assets
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,subprocess as sp,hashlib,pathlib,shutil
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()) from e
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          def run(*args): return sp.check_output(args,text=True).strip()
+          def stat(p):
+              b=pathlib.Path(p).read_bytes();return hashlib.sha256(b).hexdigest(),len(b)
+          iid='ITM015001'
+          if not q("SELECT 1 FROM item_files WHERE item_id=? AND role='original'",[iid]):
+              source='assets/heritage/CTI-015/CTI-015-ORG-1.jpg'
+              old=q("SELECT * FROM item_files WHERE item_id=? AND role='enhanced'",[iid])[0]
+              # The legacy original and the mislabeled enhanced file have identical bytes.
+              assert stat(source)==stat(old['github_path'])==(old['sha256'],old['size_bytes'])
+              dest='assets/originals/ITM015001-ORG-1.jpg'
+              shutil.copyfile(source,dest)
+              assert stat(dest)==stat(source)
+              run('git','config','user.name','CTI archive maintenance')
+              run('git','config','user.email','cti-archive-maintenance@users.noreply.github.com')
+              run('git','add',dest)
+              run('git','commit','-m','Register recovered 1976 newspaper source in canonical originals')
+              run('git','push','origin','HEAD:operational-v2-assets')
+              commit=run('git','rev-parse','HEAD')
+              with urllib.request.urlopen('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/'+commit+'/'+dest,timeout=60) as r:b=r.read()
+              assert (hashlib.sha256(b).hexdigest(),len(b))==stat(source)
+              sha,size=stat(dest)
+              q("INSERT INTO item_files (item_id,role,sequence,github_path,source_path,sha256,size_bytes,revision,verification_status,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",[iid,'original',1,dest,source,sha,size,1,'verified','Recovered from preserved legacy original; bytes identical to incorrectly labeled enhanced file.'])
+              assert q("SELECT sha256 FROM item_files WHERE item_id=? AND role='original'",[iid])[0]['sha256']==sha
+              q("UPDATE items SET source_exception=NULL WHERE item_id=?",[iid])
+              q("UPDATE item_files SET source_path=? WHERE item_id=? AND role='thumbnail'",[dest,iid])
+              q("DELETE FROM item_files WHERE item_id=? AND role='enhanced' AND sha256=?",[iid,sha])
+              assert not q("SELECT 1 FROM item_files WHERE github_path=?",[old['github_path']])
+              run('git','rm',old['github_path'])
+              run('git','commit','-m','Remove duplicate mislabeled enhanced representation after original registration')
+              run('git','push','origin','HEAD:operational-v2-assets')
+              print('1976 original verified and registered without changing source bytes')
+          # These captions/types correspond to actual inspected images.
+          for iid,kind in [('ITM001001','photograph'),('ITM002001','photograph'),('ITM003001','photograph'),('ITM004001','photograph'),('ITM005001','photograph'),('ITM008001','photograph'),('ITM010001','photograph'),('ITM011001','document'),('ITM013001','photograph')]:
+              q("UPDATE items SET item_type=? WHERE item_id=? AND item_type='unclassified'",[kind,iid])
+          q("UPDATE items SET title=? WHERE item_id=? AND title=?",['Congregants gathered around a menorah','ITM008001','One happy family'])
+          q("UPDATE items SET title=? WHERE item_id=? AND title=?",['Pikelny plaque presentation photograph','ITM009002','Lucky Thirteen — cake ceremony'])
+          q("UPDATE items SET date_label=? WHERE item_id=?",['June 12, 2022','ITM027002'])
+          # Report only verified completeness information; draft with missing source remains undisplayed.
+          missing=q("SELECT i.item_id FROM items i WHERE i.publication_status='published' AND (NOT EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='original' AND f.verification_status='verified') OR NOT EXISTS(SELECT 1 FROM item_files f WHERE f.item_id=i.item_id AND f.role='thumbnail' AND f.verification_status='verified' AND ((f.width=800 AND f.height=600) OR (f.width=600 AND f.height=800))))")
+          print('Published items missing registered original or standard thumbnail:',missing)
+          assert not missing,missing
+          for iid in ['ITM039001','ITM024003','ITM024001']:
+              print(iid,q("SELECT role,width,height,github_path FROM item_files WHERE item_id=?",[iid]))
+          assert q("SELECT width,height FROM item_files WHERE item_id='ITM039001' AND role='thumbnail'")[0]=={'width':600,'height':800}
+          assert q("SELECT cover_item_id,key_item_id,cover_person_id FROM item_collections WHERE collection_id='CTI-024'")[0]=={'cover_item_id':'ITM024003','key_item_id':'ITM024001','cover_person_id':None}
+          q("UPDATE history_cache_revision SET revision=revision+1 WHERE id=1")
+          PY
+      - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
+      - run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const base='https://ctipeabody-org.github.io/CTI-Website/';
+          const worker='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
+          const h=await fetch(worker+'/public/history',{cache:'no-store'}).then(r=>r.json());
+          const b=await chromium.launch();
+          try{
+            const p=await b.newPage({viewport:{width:1440,height:900}});
+            await p.goto(base+'history-collections.html?verify='+Date.now());
+            await p.locator('.history-card').first().waitFor();
+            const links=await p.locator('.history-card').evaluateAll(ns=>ns.map(n=>({href:n.getAttribute('href'),title:n.querySelector('h3').textContent,date:n.querySelector('p')?.textContent})));
+            assert.match(links[0].title,/Sephardic Heritage Shabbat/);
+            assert.equal(links.filter(x=>x.href.includes('ITM003001')).length,0);
+            assert.equal(links.filter(x=>x.href.includes('CTI-009')).length,1);
+            console.log('Newest first:',links.slice(0,5));
+            await p.goto(base+'history-archive.html?id=CTI-024&verify='+Date.now());
+            await p.locator('.history-main-image img').waitFor();
+            assert.match(await p.locator('.history-main-image img').getAttribute('src'),/ITM024001-ORG-1/);
+            assert.ok((await p.locator('.history-transcript-text').innerText()).length>100);
+            assert.ok(await p.locator('.history-thumbnail-strip img').count()>=2);
+            const photo=await p.locator('.history-thumbnail-strip img').evaluateAll(ns=>ns.some(n=>n.src.includes('ITM024003')));
+            assert.ok(photo);
+            await p.locator('.history-main-image img').evaluate(i=>i.decode());
+            console.log('Milestone article and separate photo verified in the public Archive Viewer');
+            await p.goto(base+'history-item.html?id=ITM039001&verify='+Date.now());
+            await p.locator('.history-file img').first().waitFor();
+            await p.locator('.history-file img').first().evaluate(i=>i.decode());
+            const f=h.items.find(i=>i.item_id==='ITM039001').files.find(f=>f.role==='thumbnail');
+            assert.deepEqual([f.width,f.height],[600,800]);
+            console.log('Hasday portrait thumbnail confirmed 600×800; Item image decodes');
+            await p.close();
+          } finally{await b.close()}
+          JS
