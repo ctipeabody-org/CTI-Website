@@ -1,0 +1,94 @@
+name: Historical integrity audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-integrity-audit.yml']
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow requests
+      - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import requests,os,json,io,hashlib,concurrent.futures
+          from PIL import Image,ImageOps,ImageDraw
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql):
+              r=requests.post(url,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']},json={'sql':sql},timeout=60);r.raise_for_status();d=r.json();assert d['success'];return d['result'][0]['results']
+          tables=['items','item_files','item_collections','item_collection_memberships','item_persons','item_sources']
+          db={t:q('SELECT * FROM '+t) for t in tables}
+          json.dump(db,open('evidence/database.json','w'),indent=2)
+          items={i['item_id']:i for i in db['items']}
+          issues=[]
+          def inspect(f):
+              try:
+                  r=requests.get('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+f['github_path'],timeout=60);r.raise_for_status()
+                  b=r.content; sha=hashlib.sha256(b).hexdigest()
+                  result=dict(path=f['github_path'],sha256=sha,size=len(b),role=f['role'],item_id=f['item_id'])
+                  if f.get('sha256') and f['sha256']!=sha:result['hash_mismatch']=True
+                  if f.get('size_bytes') and f['size_bytes']!=len(b):result['size_mismatch']=True
+                  try:
+                      im=ImageOps.exif_transpose(Image.open(io.BytesIO(b)));im.load()
+                      result['dimensions']=im.size
+                      if f['role']=='thumbnail' and im.size not in [(800,600),(600,800)]:result['bad_dimensions']=True
+                      return result,ImageOps.contain(im.convert('RGB'),(320,240))
+                  except Exception:
+                      if not b.startswith(b'%PDF') and f['role'] in ['original','enhanced','thumbnail']:result['decode_error']=True
+                  return result,None
+              except Exception as e:return dict(path=f['github_path'],item_id=f['item_id'],role=f['role'],error=str(e)),None
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(inspect,db['item_files']))
+          json.dump([r for r,_ in results],open('evidence/file-verification.json','w'),indent=2)
+          for r,_ in results:
+              if any(k in r for k in ['error','decode_error','hash_mismatch','size_mismatch','bad_dimensions']):issues.append(r)
+          for iid,i in items.items():
+              files=[(r,im) for r,im in results if r['item_id']==iid]
+              roles={r['role'] for r,_ in files}
+              if not {'original','thumbnail'}<=roles:issues.append(dict(item=iid,missing=list({'original','thumbnail'}-roles)))
+              sheet=Image.new('RGB',(1000,100+280*((len(files)+2)//3)),'white');d=ImageDraw.Draw(sheet)
+              d.text((10,10),iid+' '+i['title'][:110],fill='black')
+              d.text((10,35),str(i['item_type'])+' | '+str(i.get('date_label')),fill='black')
+              for n,(r,im) in enumerate(files):
+                  x=10+(n%3)*330;y=80+(n//3)*280
+                  d.text((x,y),r['role']+' '+str(r.get('dimensions','')),fill='black')
+                  if im:sheet.paste(im,(x,y+25))
+              sheet.save('evidence/'+iid+'.jpg')
+          for a in db['item_collections']:
+              members=[m['item_id'] for m in db['item_collection_memberships'] if m['collection_id']==a['collection_id']]
+              for field in ['key_item_id','cover_item_id']:
+                  if a.get(field) and a[field] not in members:issues.append(dict(archive=a['collection_id'],invalid=field))
+              if a.get('cover_item_id') and a.get('cover_person_id'):issues.append(dict(archive=a['collection_id'],dual_cover=True))
+              print('ARCHIVE',a['collection_id'],a['title'],'KEY',a.get('key_item_id'),'COVER',a.get('cover_item_id'),a.get('cover_person_id'),'MEMBERS',[(m,items[m]['title']) for m in members])
+          json.dump(issues,open('evidence/issues.json','w'),indent=2)
+          print('COUNTS', {t:len(v) for t,v in db.items()},'ISSUES',json.dumps(issues))
+          PY
+          git grep -nE 'CTI-[0-9]{3}|archive-index\.json|archive-reader|collection-timeline|timeline-editor|archive-editor' -- '*.js' '*.html' '*.sql' > evidence/retired-references.txt || true
+      - run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import fs from 'node:fs/promises';
+          const b=await chromium.launch(),p=await b.newPage({viewport:{width:1440,height:1000}});
+          const base='https://ctipeabody-org.github.io/CTI-Website/';
+          const h=await fetch('https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history').then(r=>r.json());
+          const report=[];
+          for(const path of ['history-collections.html','history-timeline.html',...h.archives.map(a=>'history-archive.html?id='+a.archive_id),...h.items.map(i=>'history-item.html?id='+i.item_id)]){
+            try{
+              await p.goto(base+path);await p.waitForFunction(()=>!document.querySelector('#history-content')?.innerText.includes('Loading historical'),{},{timeout:20000});
+              const info=await p.locator('#history-content').evaluate(async e=>({text:e.innerText.slice(0,400),images:await Promise.all([...e.querySelectorAll('img')].map(async i=>{i.loading='eager';try{await i.decode()}catch{}return {src:i.src,w:i.naturalWidth,h:i.naturalHeight,fit:getComputedStyle(i).objectFit}})),links:[...e.querySelectorAll('.history-card')].map(a=>({href:a.href,text:a.innerText}))}));
+              report.push({path,...info});
+              await p.screenshot({path:'evidence/view-'+path.replace(/[^a-zA-Z0-9-]/g,'_')+'.png',fullPage:true});
+            }catch(e){report.push({path,error:String(e)})}
+          }
+          await fs.writeFile('evidence/browser.json',JSON.stringify(report,null,2));await b.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-integrity-evidence
+          path: evidence
