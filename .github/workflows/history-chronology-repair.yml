@@ -1,0 +1,51 @@
+name: Historical chronology reconciliation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-chronology-repair.yml']
+  workflow_dispatch:
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request
+          api='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/988109b4-e6db-4521-856d-5e173669f235/query'
+          def q(sql,params=[]):
+              req=urllib.request.Request(api,data=json.dumps({'sql':sql,'params':params}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+              assert d['success'],d.get('errors')
+              return d['result'][0]['results']
+          # Only dates supported by the actual item, printed program, existing title, or source.
+          dates={'ITM006001':'2022 (centennial year; exact publication date unverified)','ITM006002':'June 12, 2022','ITM029001':'circa 1979','ITM030001':'circa 1979','ITM034001':'April 1980'}
+          for iid,date in dates.items():
+              q("UPDATE items SET date_label=? WHERE item_id=? AND (date_label IS NULL OR trim(date_label)='')",[date,iid])
+              assert q("SELECT date_label FROM items WHERE item_id=?",[iid])[0]['date_label']==date
+              print(iid,date)
+          for aid,date in [('CTI-006','2022 (centennial year; exact publication date unverified)'),('CTI-041','November 20–21, 2026')]:
+              q("UPDATE item_collections SET date_label=? WHERE collection_id=? AND (date_label IS NULL OR trim(date_label)='')",[date,aid])
+              assert q("SELECT date_label FROM item_collections WHERE collection_id=?",[aid])[0]['date_label']==date
+              print(aid,date)
+          # Standalone captions copied only from source metadata after visual comparison,
+          # not from other documents associated with the same legacy record.
+          captions={
+            'ITM002001':'Congregants preparing for the High Holidays in September 1983.',
+            'ITM004001':'Morris Gibeley and Victor Havian recognized for 30 years of service, with president Joseph Gibely.',
+            'ITM005001':'Congregation Tifereth Israel at 8 Pierpont Street, Peabody, Massachusetts.',
+            'ITM008001':'Congregants gathered around a menorah; date and identities unverified.',
+            'ITM010001':'Group photograph from the joint Ladies Auxiliary brunch with Temple Emanu-El of Marblehead, April 7, 2024.',
+            'ITM011001':'A historical tribute to early religious leaders Joseph Havien, David Leon, and Ralph Bencangey.',
+            'ITM013001':'Installation of Ladies’ Auxiliary officers at the Proctor House on Lowell Street.',
+            'ITM034001':'The Congregation Tifereth Israel building in April 1980.',
+            'ITM039001':'Robert Hasday, a CTI founder, with his wife, Fannie Havian.'
+          }
+          for iid,caption in captions.items():
+              q("UPDATE items SET caption=? WHERE item_id=? AND (caption IS NULL OR trim(caption)='')",[caption,iid])
+              assert q("SELECT caption FROM items WHERE item_id=?",[iid])[0]['caption']==caption
+          q("UPDATE history_cache_revision SET revision=revision+1 WHERE id=1")
+          print('Confirmed',len(dates)+2,'dates and',len(captions),'captions; history cache revision advanced')
+          PY
