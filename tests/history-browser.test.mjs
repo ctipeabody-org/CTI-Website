@@ -21,7 +21,23 @@ try{
     const blob=await historyThumbnail(new Blob([pdf],{type:'application/pdf'}));
     const img=await createImageBitmap(blob);const result={width:img.width,height:img.height,type:blob.type};img.close();return result;
    });
-   assert.deepEqual(dimensions,{width:800,height:600,type:'image/jpeg'});
+   assert.deepEqual(dimensions,{width:600,height:800,type:'image/jpeg'});
+   const images=await page.evaluate(async()=>{
+    const {historyThumbnail}=await import('/assets/history-thumbnail.js');
+    const results=[];
+    for(const [w,h] of [[300,600],[600,300]]){
+     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+     const ctx=canvas.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(0,0,w,h);
+     const source=await new Promise(r=>canvas.toBlob(r,'image/png'));
+     const thumb=await historyThumbnail(source),image=await createImageBitmap(thumb);
+     const check=document.createElement('canvas');check.width=image.width;check.height=image.height;
+     const c=check.getContext('2d');c.drawImage(image,0,0);
+     const mid=Array.from(c.getImageData(Math.floor(check.width/2),Math.floor(check.height/2),1,1).data);
+     const corner=Array.from(c.getImageData(0,0,1,1).data);
+     results.push({width:check.width,height:check.height,red:mid[0]>200&&mid[1]<50,padding:corner[1]>200});image.close();
+    }return results;
+   });
+   assert.deepEqual(images,[{width:600,height:800,red:true,padding:true},{width:800,height:600,red:true,padding:true}]);
   }
   await page.screenshot({path:'history-editor-'+width+'.png',fullPage:true});
   await page.close();
