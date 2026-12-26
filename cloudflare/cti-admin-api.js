@@ -327,7 +327,7 @@ if(url.pathname==='/public/error-report-contact'&&request.method==='GET'){
 }
 if(url.pathname==='/public/history-person'&&request.method==='GET'){
  const id=url.searchParams.get('id');
- const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND p.public_biography IS NOT NULL AND trim(p.public_biography)<>''").bind(id).first();
+ const person=await env.CTI_V2_DB.prepare("SELECT p.person_id AS id,p.display_name AS name,CASE WHEN p.membership_status='Meldatho' AND p.memorial_active=1 THEN 'deceased' ELSE 'living' END AS lifeStatus,p.public_biography AS biography,p.public_portrait AS photo,p.public_link_url AS linkUrl,p.public_link_label AS linkLabel FROM persons p WHERE p.person_id=? AND ((p.public_biography IS NOT NULL AND trim(p.public_biography)<>'') OR (p.membership_status='Meldatho' AND p.memorial_active=1))").bind(id).first();
  if(!person)return respond({error:'Biography unavailable'},404);
  const history=await cachedHistory(env);
  const items=history.items.filter(i=>i.identifications.some(p=>p.person_id===id));
@@ -494,7 +494,7 @@ if(url.pathname.startsWith('/v2/history-editor/')){
  const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
  try{
   if(request.method==='GET'){
-   if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
+   if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name,public_portrait FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
    if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
    if(action==='workspace')return respond({name:session.name,role:actor.role,...await contributionWorkspace(db,actor)});
    if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
