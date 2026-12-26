@@ -10,12 +10,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: operational-v2-assets
       - env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
           import os,json,urllib.request,subprocess as sp,hashlib,pathlib,shutil
@@ -27,36 +25,43 @@ jobs:
               except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()) from e
               assert d['success'],d.get('errors')
               return d['result'][0]['results']
-          def run(*args): return sp.check_output(args,text=True).strip()
-          def stat(p):
-              b=pathlib.Path(p).read_bytes();return hashlib.sha256(b).hexdigest(),len(b)
+          repo='ctipeabody-org/CTI-Website';branch='operational-v2-assets';base='repos/'+repo+'/git/'
+          def gh(path,method='GET',data=None):
+              cmd=['gh','api',base+path,'--method',method]
+              if data is not None:cmd+=['--input','-']
+              return json.loads(sp.check_output(cmd,input=json.dumps(data) if data is not None else None,text=True))
+          def raw(p,ref=branch):
+              with urllib.request.urlopen('https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+p,timeout=60) as r:return r.read()
+          def stat(p,ref=branch):
+              b=raw(p,ref);return hashlib.sha256(b).hexdigest(),len(b)
+          def commit_tree(entries,message):
+              head=gh('ref/heads/'+branch)['object']['sha']
+              tree=gh('commits/'+head)['tree']['sha']
+              newtree=gh('trees','POST',{'base_tree':tree,'tree':entries})['sha']
+              commit=gh('commits','POST',{'message':message,'tree':newtree,'parents':[head]})['sha']
+              gh('refs/heads/'+branch,'PATCH',{'sha':commit,'force':False})
+              return commit
           iid='ITM015001'
           if not q("SELECT 1 FROM item_files WHERE item_id=? AND role='original'",[iid]):
               source='assets/heritage/CTI-015/CTI-015-ORG-1.jpg'
               old=q("SELECT * FROM item_files WHERE item_id=? AND role='enhanced'",[iid])[0]
-              # The legacy original and the mislabeled enhanced file have identical bytes.
+              # The preserved legacy original and mislabeled enhanced image are byte-identical.
               assert stat(source)==stat(old['github_path'])==(old['sha256'],old['size_bytes'])
               dest='assets/originals/ITM015001-ORG-1.jpg'
-              shutil.copyfile(source,dest)
-              assert stat(dest)==stat(source)
-              run('git','config','user.name','CTI archive maintenance')
-              run('git','config','user.email','cti-archive-maintenance@users.noreply.github.com')
-              run('git','add',dest)
-              run('git','commit','-m','Register recovered 1976 newspaper source in canonical originals')
-              run('git','push','origin','HEAD:operational-v2-assets')
-              commit=run('git','rev-parse','HEAD')
-              with urllib.request.urlopen('https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/'+commit+'/'+dest,timeout=60) as r:b=r.read()
-              assert (hashlib.sha256(b).hexdigest(),len(b))==stat(source)
-              sha,size=stat(dest)
-              q("INSERT INTO item_files (item_id,role,sequence,github_path,source_path,sha256,size_bytes,revision,verification_status,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",[iid,'original',1,dest,source,sha,size,1,'verified','Recovered from preserved legacy original; bytes identical to incorrectly labeled enhanced file.'])
-              assert q("SELECT sha256 FROM item_files WHERE item_id=? AND role='original'",[iid])[0]['sha256']==sha
+              existing=json.loads(sp.check_output(['gh','api','repos/'+repo+'/contents/'+source+'?ref='+branch],text=True))
+              sha=existing['sha']
+              commit=commit_tree([{'path':dest,'mode':'100644','type':'blob','sha':sha}],'Register recovered 1976 newspaper source in canonical originals')
+              assert stat(dest,commit)==stat(source)
+              digest,size=stat(dest,commit)
+              # Another repair job may have registered the same verified original meanwhile.
+              if not q("SELECT 1 FROM item_files WHERE item_id=? AND role='original'",[iid]):
+                  q("INSERT INTO item_files (item_id,role,sequence,github_path,source_path,sha256,size_bytes,revision,verification_status,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",[iid,'original',1,dest,source,digest,size,1,'verified','Recovered from preserved legacy original; bytes identical to incorrectly labeled enhanced file.'])
+              assert q("SELECT sha256 FROM item_files WHERE item_id=? AND role='original'",[iid])[0]['sha256']==digest
               q("UPDATE items SET source_exception=NULL WHERE item_id=?",[iid])
               q("UPDATE item_files SET source_path=? WHERE item_id=? AND role='thumbnail'",[dest,iid])
-              q("DELETE FROM item_files WHERE item_id=? AND role='enhanced' AND sha256=?",[iid,sha])
+              q("DELETE FROM item_files WHERE item_id=? AND role='enhanced' AND sha256=?",[iid,digest])
               assert not q("SELECT 1 FROM item_files WHERE github_path=?",[old['github_path']])
-              run('git','rm',old['github_path'])
-              run('git','commit','-m','Remove duplicate mislabeled enhanced representation after original registration')
-              run('git','push','origin','HEAD:operational-v2-assets')
+              commit_tree([{'path':old['github_path'],'mode':'100644','type':'blob','sha':None}],'Remove duplicate mislabeled enhanced representation after original registration')
               print('1976 original verified and registered without changing source bytes')
           # These captions/types correspond to actual inspected images.
           for iid,kind in [('ITM001001','photograph'),('ITM002001','photograph'),('ITM003001','photograph'),('ITM004001','photograph'),('ITM005001','photograph'),('ITM008001','photograph'),('ITM010001','photograph'),('ITM011001','document'),('ITM013001','photograph')]:
