@@ -90,14 +90,32 @@ async function transcripts(item,parent){
 async function render(){
  const {archives,items,memberships}=await browserHistory();
  const byId=new Map(items.map(i=>[i.item_id,i]));
- const date=x=>(String(x.date_label||'').match(/(?:18|19|20)\d{2}/)||[])[0]||'';
- const sort=(a,b)=>date(b).localeCompare(date(a))||a.title.localeCompare(b.title);
+ // Dates are historical labels, not necessarily complete calendar dates.  Sort
+ // using the available precision; never manufacture a display date.
+ const date=x=>{
+  const label=String(x.date_label||'').trim(),year=label.match(/\b(?:18|19|20)\d{2}\b/);
+  if(!year)return null;
+  const iso=label.match(/\b((?:18|19|20)\d{2})-(\d{2})(?:-(\d{2}))?\b/);
+  if(iso)return Number(year[0])*10000+Number(iso[2])*100+Number(iso[3]||0);
+  const months=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const month=label.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s*(\d{1,2})?(?!\d)/i);
+  let m=month?months.findIndex(n=>n.startsWith(month[1].toLowerCase().slice(0,3)))+1:0;
+  const day=month&&Number(month[2])<=31?Number(month[2]||0):0;
+  if(!m){const season=label.match(/\b(spring|summer|fall|autumn|winter)\b/i);if(season)m={spring:3,summer:6,fall:9,autumn:9,winter:12}[season[1].toLowerCase()]}
+  return Number(year[0])*10000+m*100+day;
+ };
+ const compare=(a,b,ascending=false)=>{
+  const ad=date(a),bd=date(b);
+  if(ad===null||bd===null){if(ad!==bd)return ad===null?1:-1}
+  else if(ad!==bd)return ascending?ad-bd:bd-ad;
+  return a.title.localeCompare(b.title)||String(a.archive_id||a.item_id).localeCompare(String(b.archive_id||b.item_id));
+ };
  const id=new URLSearchParams(location.search).get('id');
  root.replaceChildren();
  if(mode==='collections'||mode==='timeline'){
   const rows=archives.filter(a=>!a.obituary_person_id).filter(a=>mode!=='timeline'||Number(a.appear_on_timeline)===1).map(a=>({x:a,kind:'archive',cover:byId.get(a.cover_item_id)}));
   if(mode==='collections')rows.push(...items.filter(i=>i.standalone).map(i=>({x:i,kind:'item',cover:i})));
-  rows.sort((a,b)=>mode==='timeline'?sort(b.x,a.x):sort(a.x,b.x));
+  rows.sort((a,b)=>compare(a.x,b.x,mode==='timeline'));
   const grid=el('div',null,mode==='timeline'?'history-timeline':'history-grid');
   for(const row of rows)grid.append(mode==='timeline'?timelineRow(row.x):card(row.x,row.kind,row.cover));
   root.append(grid);if(!rows.length)root.append(el('p','No published records are available.'));return;
@@ -106,7 +124,7 @@ async function render(){
  if(!x){root.append(el('p','Record unavailable.'));return}
  document.title=x.title+' | CTI History';const heading=el('h2',x.title);root.append(heading,el('p',x.date_label),el('p',x.description));
  if(mode==='archive'){
-  const ordered=archives.filter(a=>x.obituary_person_id? a.obituary_person_id===x.obituary_person_id:!a.obituary_person_id).sort((a,b)=>sort(b,a));
+  const ordered=archives.filter(a=>x.obituary_person_id? a.obituary_person_id===x.obituary_person_id:!a.obituary_person_id).sort((a,b)=>compare(a,b,true));
   const position=ordered.findIndex(a=>a.archive_id===id);
   const nav=el('nav',null,'history-archive-nav');nav.setAttribute('aria-label','Browse Archives');
   for(const [offset,label,symbol] of [[-1,'Previous Archive','◀'],[1,'Next Archive','▶']]){
