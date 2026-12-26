@@ -35,7 +35,12 @@ function timelineRow(x){
 function card(x,kind,cover){
  const a=el('a',null,'history-card');a.href=href(kind,kind==='archive'?x.archive_id:x.item_id);
  const src=kind==='archive'?coverUrl(x.cover_image):file(cover,'thumbnail')||file(cover,'enhanced')||file(cover,'original');if(src){const img=el('img');img.src=src;img.alt='';img.loading='lazy';a.append(img)}
- a.append(el('h3',x.title),el('p',x.date_label||'Date unknown'),el('p',kind==='archive'?(x.collection_type==='album'?'Album':'Archive'):x.item_type));return a;
+ a.append(el('h3',x.title));
+ const date=String(x.date_label||'').trim();
+ if(date&&!/^(date unknown|unknown|undated|n\/a)$/i.test(date))a.append(el('p',date));
+ const caption=String((kind==='archive'?x.description:x.caption||x.description)||'').trim();
+ if(caption&&caption!==x.title){const p=el('p',caption,'history-card-caption');p.style.cssText='display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden';a.append(p)}
+ return a;
 }
 function photoViewer(images,parent){
  if(!images.length)return;
