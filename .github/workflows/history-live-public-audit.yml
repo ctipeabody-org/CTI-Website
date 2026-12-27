@@ -1,0 +1,22 @@
+name: Public History image and relationship verification
+on:
+  push:
+    branches: [main]
+    paths: ['tests/history-live-public-audit.mjs', '.github/workflows/history-live-public-audit.yml']
+  workflow_run:
+    workflows: ['Deploy public History API']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/history-live-public-audit.mjs
