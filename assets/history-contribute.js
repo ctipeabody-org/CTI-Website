@@ -32,6 +32,7 @@ $('new-archive').onclick=()=>archiveForm(null);
 $('new-item').onclick=()=>itemForm(null);
 function archiveForm(a){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',a?'Edit Archive or Album':'Create Archive or Album',p);
+ if(a?.publication_status==='published'&&!['rabbi','secretary'].includes(role)){node('p','This Archive is published. Published changes require administrative review.',p);node('h4',a.title,p);node('p',a.description||'',p);for(const m of a.members||[])node('p',m.title,p);return}
  const type=field(p,'Type',a?.collection_type||'archive',[['archive','Historical Archive'],['album','Album']]);
  const title=field(p,'Title',a?.title),desc=field(p,'Description',a?.description,null,true),date=field(p,'Date or date range',a?.date_label);
  const flag=node('label','Obituary ',p),obit=node('input',undefined,flag);obit.type='checkbox';obit.checked=!!a?.obituary_person_id;
@@ -59,15 +60,20 @@ function archiveForm(a){
   if(type.value==='archive'){const k=field(selectors,'Key Item',keyItem,opts);k.onchange=()=>keyItem=k.value}else keyItem='';
  }
  type.onchange=draw;draw();
- const save=async()=>{if(obit.checked&&!subject)throw Error('Select the deceased Person');const r=await api(prefix+'archive',{archive_id:a?.archive_id,obituary_person_id:obit.checked?subject.person_id:null,publication_status:publication?.value,appear_on_timeline:timeline?.value==='yes',collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:Array.from(new Map([...(a?.coverPersons||[]),...(obit.checked&&subject?.public_portrait?[subject]:[])].map(p=>[p.person_id,p])).values()).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
+ const save=async()=>{if(obit.checked&&!subject)throw Error('Select the deceased Person');const r=await api(prefix+'archive',{archive_id:a?.archive_id,expected_version:a?.version,obituary_person_id:obit.checked?subject.person_id:null,publication_status:publication?.value,appear_on_timeline:timeline?.value==='yes',collection_type:type.value,title:title.value,description:desc.value,date_label:date.value,item_ids:members.map(m=>m.item_id),cover_item_id:members.some(m=>m.item_id===cover)?cover:null,cover_person_id:Array.from(new Map([...(a?.coverPersons||[]),...(obit.checked&&subject?.public_portrait?[subject]:[])].map(p=>[p.person_id,p])).values()).some(p=>p.person_id===cover)?cover:null,key_item_id:keyItem||null});a=r.archive;await workspace();return a};
  button(p,admin?'Save Archive':'Save Archive draft',async()=>{archiveForm(await save());status('Archive saved and verified.')});
  const search=field(p,'Find existing Items'),results=node('div',undefined,p);
- button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.push(m);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
+ const insertAt=field(p,'Insert selected Item at position',String(members.length+1));insertAt.type='number';insertAt.min='1';insertAt.step='1';
+ function insertionIndex(){const n=Number(insertAt.value);if(!Number.isInteger(n)||n<1||n>members.length+1)throw Error('Enter an insertion position from 1 to '+(members.length+1));return n-1}
+
+ button(p,'Search Items',async()=>{const r=await api(prefix+'search?q='+encodeURIComponent(search.value));results.replaceChildren();for(const m of r.items){const b=button(results,m.title,()=>{if(!members.some(x=>x.item_id===m.item_id)){members.splice(insertionIndex(),0,m);insertAt.value=String(members.length+1);draw()}b.dataset.selected='true';b.disabled=true});b.disabled=members.some(x=>x.item_id===m.item_id)}});
  if(a?.archive_id){
   node('h4','Archive creators',p);
   const creators=node('div',undefined,p);for(const c of a.creators||[])node('p',c.display_name,creators);
+  if(a.publication_status==='draft'){
   const person=field(p,'Find a congregant to add as co-creator'),matches=node('div',undefined,p);
   button(p,'Search congregants',async()=>{const r=await api(prefix+'co-creators?id='+encodeURIComponent(a.archive_id)+'&q='+encodeURIComponent(person.value));matches.replaceChildren();if(!r.persons.length)node('p','No matching eligible congregants.',matches);for(const c of r.persons)button(matches,'Add '+c.display_name,async()=>{await save();const r=await api(prefix+'co-creators?id='+encodeURIComponent(a.archive_id),{person_id:c.person_id});archiveForm(r.archive);status('Co-creator added and verified.')})});
+  }
  }
  button(p,'Create new Item in this Archive',async()=>{const saved=await save();itemForm(null,saved)});
  const upload=field(p,'Add multiple photographs');upload.type='file';upload.multiple=true;upload.accept='image/jpeg,image/png,image/webp,image/gif';
@@ -111,12 +117,69 @@ function itemForm(item,archive=null){
  const original=field(p,'Original image or PDF');original.type='file';original.accept='image/jpeg,image/png,image/webp,image/gif,application/pdf';original.disabled=!!item;
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  const admin=['rabbi','secretary'].includes(role);
+ const locked=item?.publication_status==='published'&&!admin;
+ if(locked){node('p','This Item is published. Published changes require administrative review.',p);title.disabled=true;for(const e of Object.values(fields))e.disabled=true}
  const publication=admin?field(p,'Publication',item?.publication_status||'draft',[['draft','Draft'],['published','Published']]):null;
- button(p,admin?'Save Item':'Save Item draft',async()=>{
+ if(!locked)button(p,admin?'Save Item':'Save Item draft',async()=>{
   if(!item){if(!title.value.trim())throw Error('Enter an Item title');if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
   const values={title:title.value,...Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value||null]))};
   const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values,publication_status:publication?.value});item=r.item;await workspace();itemForm(item,archive);status('Item saved and verified.');
  });
+ if(item)identificationPanel(p,item.item_id);
  if(archive)button(p,'Return to Archive',async()=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(archive.archive_id))).archive));
 }
+
+function identificationPanel(parent,id){
+ const section=node('section',undefined,parent);
+ node('h4','People in this Item',section);
+ const controls=node('div',undefined,section);
+ button(controls,'Load identifications',async()=>{
+  let data=await api(prefix+'identifications?id='+encodeURIComponent(id));
+  let rows=data.positions.map(p=>({...p}));controls.replaceChildren();
+  node('p','Arrange positions from left to right. Use Unknown for a person not yet identified.',controls);
+  if(!data.editable)node('p','These identifications are read-only until administrative review is available.',controls);
+  const positions=node('div',undefined,controls);
+  function draw(){
+   positions.replaceChildren();
+   if(!rows.length)node('p','No people identified yet.',positions);
+   for(const [i,row] of rows.entries()){
+    const line=node('div',undefined,positions);line.className='history-identification-position';
+    node('h4',(i+1)+'. '+(row.display_name||'Unknown'),line);
+    if(row.kind==='person'){
+     const choices=[['confirmed','Confirmed'],['tentative','Tentative'],['identified','Identified (existing)'],['caption_supported','Caption supported (existing)']];
+     if(!choices.some(([v])=>v===row.identification_status))choices.push([row.identification_status,row.identification_status]);
+     const st=field(line,'Identification status',row.identification_status,choices);st.disabled=!data.editable;st.onchange=()=>row.identification_status=st.value;
+    }else if(row.row_label){node('p','Row: '+row.row_label,line)}
+    const note=field(line,'Identification notes',row.notes,null,true);note.disabled=!data.editable;note.oninput=()=>row.notes=note.value;
+    if(data.editable){
+     const actions=node('div',undefined,line);actions.className='history-actions';
+     const up=button(actions,'Move left',()=>{[rows[i-1],rows[i]]=[rows[i],rows[i-1]];draw()});up.disabled=i===0;
+     const down=button(actions,'Move right',()=>{[rows[i+1],rows[i]]=[rows[i],rows[i+1]];draw()});down.disabled=i===rows.length-1;
+     button(actions,'Remove position',()=>{rows.splice(i,1);draw()});
+    }
+   }
+  }
+  draw();
+  if(!data.editable)return;
+  button(controls,'Add Unknown position',()=>{rows.push({kind:'unknown',row_label:'',notes:null});draw()});
+  const query=field(controls,'Find Person by name'),matches=node('div',undefined,controls);
+  const replace=field(controls,'Replace Unknown position (optional)','');replace.type='number';replace.min='1';replace.step='1';
+  button(controls,'Search Persons',async()=>{
+   const r=await api(prefix+'identification-persons?id='+encodeURIComponent(id)+'&q='+encodeURIComponent(query.value));matches.replaceChildren();
+   if(!r.persons.length)node('p','No matching Persons.',matches);
+   for(const person of r.persons)button(matches,person.display_name,()=>{
+    if(rows.some(p=>p.person_id===person.person_id))throw Error('Person is already identified in this Item');
+    const row={kind:'person',...person,identification_status:'tentative',notes:null};
+    if(replace.value){const i=Number(replace.value)-1;if(!Number.isInteger(i)||rows[i]?.kind!=='unknown')throw Error('Enter an existing Unknown position');row.notes=rows[i].notes;rows[i]=row;replace.value=''}else rows.push(row);
+    matches.replaceChildren();draw();
+   });
+  });
+  button(controls,'Save identifications',async()=>{
+   data=await api(prefix+'identifications?id='+encodeURIComponent(id),{expected_version:data.version,positions:rows});
+   rows=data.positions.map(p=>({...p}));draw();status('Identifications saved and verified.');
+  });
+ });
+}
+
 if(token)workspace().catch(()=>{sessionStorage.removeItem(key);token='';status('Please authenticate to continue.')});
+

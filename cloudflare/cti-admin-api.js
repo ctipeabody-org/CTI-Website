@@ -1,3 +1,4 @@
+import {readIdentifications,saveIdentifications,searchIdentificationPersons} from './history-identification-editor.js';
 import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
 import {historyGithubStorage} from './history-github-storage.js';
 import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
@@ -495,6 +496,8 @@ if(url.pathname.startsWith('/v2/history-editor/')){
  try{
   if(request.method==='GET'){
    if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name,public_portrait FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
+   if(action==='identifications')return respond(await readIdentifications(db,actor,id));
+   if(action==='identification-persons')return respond({persons:await searchIdentificationPersons(db,actor,id,url.searchParams.get('q'))});
    if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
    if(action==='workspace')return respond({name:session.name,role:actor.role,...await contributionWorkspace(db,actor)});
    if(action==='archive')return respond({archive:await archiveDetail(db,actor,id)});
@@ -514,6 +517,7 @@ if(url.pathname.startsWith('/v2/history-editor/')){
     return respond(await finishHistoryIntake(db,subs,actor,String(form.get('ticket')),bytes,storage));
    }
    const b=await request.json();
+   if(action==='identifications')return respond(await saveIdentifications(db,actor,id,b));
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
    if(action==='co-creators')return respond({archive:await addCoCreator(db,actor,id,b.person_id)});
    if(action==='item')return respond({item:await saveItemMetadata(db,actor,id,b)});

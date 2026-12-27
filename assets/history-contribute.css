@@ -17,3 +17,8 @@
 #history-workspace #history-status{overflow-wrap:anywhere}
 #history-workspace .history-member span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){#history-workspace .history-workspace-columns{grid-template-columns:minmax(0,1fr)}#history-workspace #history-edit-panel{padding:12px}}
+
+#history-workspace .history-identification-position{border:1px solid var(--line);background:var(--site-card-background);border-radius:8px;padding:12px;margin:12px 0;min-width:0;overflow-wrap:anywhere}
+#history-workspace .history-identification-position h4{margin-top:0}
+#history-workspace .history-identification-position textarea{min-height:72px}
+#history-workspace .history-identification-position .history-actions{margin:4px 0}
