@@ -1,3 +1,5 @@
+import {beginEnhancement,finishEnhancement,enhancementStatus} from './history-enhancement.js';
+import {historyPrivateStorage,publishedPrivateAsset,replicatePublishedAssets,editorHistoryAsset} from './history-private-storage.js';
 import {readIdentifications,saveIdentifications,searchIdentificationPersons} from './history-identification-editor.js';
 import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
 import {historyGithubStorage} from './history-github-storage.js';
@@ -338,6 +340,13 @@ if(url.pathname==='/public/history-person'&&request.method==='GET'){
  const obituaryItems=new Set(history.memberships.filter(m=>obituaries.some(a=>a.archive_id===m.archive_id)).map(m=>m.item_id));
  return respond({person,items:items.filter(i=>!obituaryItems.has(i.item_id)),archives,obituaries});
 }
+if(url.pathname.startsWith('/public/history-asset/')&&request.method==='GET'){
+ const path=url.pathname.slice('/public/history-asset/'.length);
+ const file=await publishedPrivateAsset(env.CTI_V2_DB,path);
+ if(!file)return respond({error:'Asset unavailable'},404);
+ if(file.redirectPath)return new Response(null,{status:302,headers:{...headers,Location:'https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+file.redirectPath,'Cache-Control':'no-store'}});
+ return new Response(file.bytes,{headers:{...headers,'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+}
 if(url.pathname==='/public/history'&&request.method==='GET'&&url.searchParams.get('revision')==='1'){
  const row=await env.CTI_V2_DB.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first();
  return respond({revision:String(row.revision)});
@@ -497,6 +506,18 @@ if(url.pathname.startsWith('/v2/history-editor/')){
   if(request.method==='GET'){
    if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name,public_portrait FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
    if(action==='identifications')return respond(await readIdentifications(db,actor,id));
+   if(action==='enhancement')return respond(await enhancementStatus(db,actor,id));
+   if(action==='asset'){
+    const file=await editorHistoryAsset(db,actor,id,url.searchParams.get('path'));
+    if(!file)return respond({error:'Asset unavailable'},404);
+    if(file.redirectPath){
+     const source='https://raw.githubusercontent.com/ctipeabody-org/CTI-Website/operational-v2-assets/'+file.redirectPath.split('/').map(encodeURIComponent).join('/');
+     const remote=await fetch(source);
+     if(!remote.ok)return respond({error:'Asset unavailable'},404);
+     return new Response(remote.body,{headers:{...headers,'Content-Type':remote.headers.get('Content-Type')||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    }
+    return new Response(file.bytes,{headers:{...headers,'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+   }
    if(action==='identification-persons')return respond({persons:await searchIdentificationPersons(db,actor,id,url.searchParams.get('q'))});
    if(action==='co-creators')return respond({persons:await searchCoCreators(db,actor,id,url.searchParams.get('q'))});
    if(action==='workspace')return respond({name:session.name,role:actor.role,...await contributionWorkspace(db,actor)});
@@ -505,14 +526,27 @@ if(url.pathname.startsWith('/v2/history-editor/')){
    if(action==='search')return respond({items:await selectableItems(db,actor,url.searchParams.get('q')||'')});
   }
   if(request.method==='POST'){
-   if(action==='upload-original'||action==='upload-thumbnail'){
+   if(['upload-original','upload-thumbnail','upload-enhanced','upload-enhanced-thumbnail'].includes(action)){
     if(Number(request.headers.get('Content-Length')||0)>23*1024*1024)return respond({error:'Upload too large'},413);
     const form=await request.formData(),file=form.get('file');
-    if(!(file instanceof File)||file.size>(action==='upload-original'?20:2)*1024*1024)return respond({error:'Invalid upload'},400);
-    const bytes=new Uint8Array(await file.arrayBuffer()),storage=historyGithubStorage(env);
+    if(!(file instanceof File)||file.size>(['upload-original','upload-enhanced'].includes(action)?20:2)*1024*1024)return respond({error:'Invalid upload'},400);
+    const bytes=new Uint8Array(await file.arrayBuffer()),storage=historyPrivateStorage(db,actor);
     if(action==='upload-original'){
      const r=await beginHistoryIntake(db,subs,actor,JSON.parse(form.get('metadata')),bytes,storage);
      return respond({ticket:r.ticket,item_id:r.item_id,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+    }
+    if(action==='upload-enhanced'){
+     const r=await beginEnhancement(db,subs,actor,id,bytes,storage);
+     return respond({ticket:r.ticket,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+    }
+    if(action==='upload-enhanced-thumbnail'){
+     const result=await finishEnhancement(db,subs,actor,String(form.get('ticket')),bytes,storage);
+     let replication_pending=false;
+     if(result.publication_status==='published'){
+      try{await replicatePublishedAssets(db,actor,result.item_id,historyGithubStorage(env))}
+      catch(e){replication_pending=true;console.error('Published enhancement replication pending',e.message)}
+     }
+     return respond({...result,replication_pending});
     }
     return respond(await finishHistoryIntake(db,subs,actor,String(form.get('ticket')),bytes,storage));
    }
@@ -520,7 +554,15 @@ if(url.pathname.startsWith('/v2/history-editor/')){
    if(action==='identifications')return respond(await saveIdentifications(db,actor,id,b));
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
    if(action==='co-creators')return respond({archive:await addCoCreator(db,actor,id,b.person_id)});
-   if(action==='item')return respond({item:await saveItemMetadata(db,actor,id,b)});
+   if(action==='item'){
+    const item=await saveItemMetadata(db,actor,id,b);
+    let replication_pending=false;
+    if(item.publication_status==='published'&&['rabbi','secretary'].includes(actor.role)){
+     try{await replicatePublishedAssets(db,actor,id,historyGithubStorage(env))}
+     catch(e){replication_pending=true;console.error('Published asset replication pending',e.message)}
+    }
+    return respond({item,replication_pending});
+   }
   }
   return respond({error:'Unknown editor action'},404);
  }catch(e){console.error('History editor',e.message);return respond({error:'Unable to complete editor request. '+(e.message.includes('reload')?'Reload before retrying.':'Check your selections and permissions.')},400)}
@@ -1935,3 +1977,4 @@ const legacy=new Set(),addresses=new Map(),missing=new Map();
   const linked=new Set(rows.filter(r=>valid(norm(r.email))).map(r=>r.person_id));
  return {result,missing,linked,legacy};
 }
+

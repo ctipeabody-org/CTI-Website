@@ -12,7 +12,8 @@ window.CTIHistoricalItems=async function(parent,id,provided){
  for(const item of records){
  const a=document.createElement('a');a.style.cssText=scroll?'flex:0 0 160px;min-width:0;scroll-snap-align:start;text-decoration:none':'display:flex;align-items:center;gap:16px;padding:12px;border:1px solid #b89a61;border-radius:8px;text-decoration:none';
  a.href=(item.archive_id?'history-archive.html?id=':'history-item.html?id=')+encodeURIComponent(item.archive_id||item.item_id);
- const path=item.cover_image||item.files?.find(f=>f.role==='thumbnail')?.github_path;
+ const thumbnail=item.files?.find(f=>f.role==='thumbnail');
+ const path=item.cover_image||thumbnail?.asset_url||thumbnail?.github_path;
  if(path){const img=document.createElement('img');img.src=image(path);img.alt='';img.loading='lazy';img.style.cssText=(scroll?'width:100%':'width:100px')+';aspect-ratio:4/3;object-fit:contain;border-radius:8px';a.append(img)}
  const label=document.createElement('span');label.textContent=item.title;label.style.cssText=scroll?'display:block;font-size:14px;margin-top:6px':'font-size:18px;font-weight:600';a.append(label);grid.append(a)}
  section.append(grid);parent.append(section);
@@ -21,3 +22,4 @@ window.CTIHistoricalItems=async function(parent,id,provided){
  render('Historical Items & Archives',[...(data.archives||[]),...(data.items||[])],true);
  }catch(e){console.warn('Historical links unavailable',e)}
 };
+

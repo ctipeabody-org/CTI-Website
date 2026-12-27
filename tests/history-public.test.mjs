@@ -34,6 +34,15 @@ test('public history visibility, order and asset selection without changing sour
  assert.equal(data.memberships.length,2);
  assert.equal(data.archives.find(a=>a.archive_id==='COL1').key_item_id,'ID000001');
  assert.deepEqual(sql.prepare('SELECT * FROM items ORDER BY item_id').all(),before);
+ // Draft paths never enter public output, and approval-gated asset URLs are used
+ // only for public Items with staged bytes.
+ sql.exec(readFileSync(new URL('../cloudflare/history-private-assets.sql',import.meta.url),'utf8'));
+ sql.exec("INSERT INTO persons VALUES('P1'); INSERT INTO history_private_assets(path,sha256,size_bytes,created_by_person_id,state) VALUES('assets/new.jpg',printf('%064d',0),1,'P1','ready'),('assets/private.jpg',printf('%064d',0),1,'P1','ready')");
+ const privateData=await readHistory(db);
+ assert.ok(privateData.items.find(i=>i.item_id==='ID000001').files[0].asset_url.endsWith('/assets/new.jpg'));
+ assert.ok(!JSON.stringify(privateData).includes('assets/private.jpg'));
+ sql.exec("DELETE FROM history_private_assets");
+
  sql.exec(readFileSync(new URL('../cloudflare/history-cache-revision.sql',import.meta.url),'utf8'));
  let reads=0;
  const cache=new Map();
@@ -50,3 +59,4 @@ test('public history visibility, order and asset selection without changing sour
  assert.equal(cache.size,2);
  sql.close();
 });
+

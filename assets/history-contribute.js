@@ -98,7 +98,7 @@ async function uploadOriginal(metadata,file){
   const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
  };
  const form=new FormData();form.append('file',file);form.append('metadata',JSON.stringify(metadata));
- status('Uploading and verifying original in GitHub…');
+ status('Uploading and verifying original privately…');
  const first=await send('upload-original',form);
  const bytes=Uint8Array.from(atob(first.verified),c=>c.charCodeAt(0));
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -110,6 +110,21 @@ async function uploadOriginal(metadata,file){
  status('Verifying thumbnail and registering Item…');
  return send('upload-thumbnail',next);
 }
+async function uploadEnhancement(id,file){
+ const send=async(action,form)=>{
+  const r=await fetch(base+prefix+action+'?id='+encodeURIComponent(id),{method:'POST',headers:{Authorization:'Bearer '+token,...staffHeaders},body:form});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Enhancement upload failed');return data;
+ };
+ const form=new FormData();form.append('file',file);
+ status('Uploading and verifying enhanced version privately…');
+ const first=await send('upload-enhanced',form),bytes=Uint8Array.from(atob(first.verified),c=>c.charCodeAt(0));
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+ if(digest!==first.sha256)throw Error('Verified enhanced file transfer differs');
+ status('Generating thumbnail from verified enhanced file…');
+ const thumb=await historyThumbnail(new Blob([bytes],{type:first.path.endsWith('.pdf')?'application/pdf':file.type}));
+ const next=new FormData();next.append('file',thumb,'thumbnail.jpg');next.append('ticket',first.ticket);
+ return send('upload-enhanced-thumbnail',next);
+}
 function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
@@ -118,14 +133,41 @@ function itemForm(item,archive=null){
  const fields={};for(const [k,l] of [['caption','Caption'],['description','Description'],['date_label','Date'],['provenance','Source / provenance'],['transcript','Transcript']])fields[k]=field(p,l,item?.[k],null,k!=='date_label');
  const admin=['rabbi','secretary'].includes(role);
  const locked=item?.publication_status==='published'&&!admin;
+ const enhancement=field(p,'Optional enhanced image or PDF');enhancement.type='file';enhancement.accept=original.accept;enhancement.disabled=!!locked;
+ node('p','The original stays unchanged. An enhanced version supplies a new automatic thumbnail.',p);
  if(locked){node('p','This Item is published. Published changes require administrative review.',p);title.disabled=true;for(const e of Object.values(fields))e.disabled=true}
  const publication=admin?field(p,'Publication',item?.publication_status||'draft',[['draft','Draft'],['published','Published']]):null;
  if(!locked)button(p,admin?'Save Item':'Save Item draft',async()=>{
   if(!item){if(!title.value.trim())throw Error('Enter an Item title');if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
   const values={title:title.value,...Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.value||null]))};
-  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values,publication_status:publication?.value});item=r.item;await workspace();itemForm(item,archive);status('Item saved and verified.');
+  const r=await api(prefix+'item?id='+encodeURIComponent(item.item_id),{expected:item,values,publication_status:publication?.value});item=r.item;
+  let enhancementResult=null;
+  if(enhancement.files[0]){
+   try{enhancementResult=await uploadEnhancement(item.item_id,enhancement.files[0])}
+   catch(e){status('Item metadata and original are saved. Enhanced version not completed: '+e.message);return}
+  }
+  await workspace();itemForm(item,archive);status((r.replication_pending||enhancementResult?.replication_pending)?'Item published and verified; public GitHub replication pending. Save again to retry.':'Item saved and verified.');
  });
- if(item)identificationPanel(p,item.item_id);
+ if(item){
+  const list=node('div',undefined,p);
+  button(p,'View registered image versions',async()=>{
+   const r=await api(prefix+'enhancement?id='+encodeURIComponent(item.item_id));
+   list.replaceChildren();node('h4','Registered files',list);
+   const preview=node('div',undefined,list);let objectUrl;
+   for(const f of r.files){
+    const label=f.role+' · version '+f.revision+' · '+(f.width&&f.height?f.width+' × '+f.height+' · ':'')+f.verification_status;
+    if(f.github_path&&f.verification_status==='verified')button(list,label,async()=>{
+     const response=await fetch(base+prefix+'asset?id='+encodeURIComponent(item.item_id)+'&path='+encodeURIComponent(f.github_path),{headers:{Authorization:'Bearer '+token,...staffHeaders}});
+     if(!response.ok)throw Error('Verified file unavailable');
+     if(objectUrl)URL.revokeObjectURL(objectUrl);const blob=await response.blob();objectUrl=URL.createObjectURL(blob);preview.replaceChildren();
+     if(blob.type.startsWith('image/')){const img=node('img',undefined,preview);img.src=objectUrl;img.alt=label;img.style.cssText='max-width:100%;max-height:460px;object-fit:contain'}
+     else{const a=node('a','Open verified document',preview);a.href=objectUrl;a.target='_blank';a.rel='noopener noreferrer'}
+    });else node('p',label,list);
+   }
+   if(!r.editable)node('p','Enhancement requires one verified original and editing permission.',list);
+  });
+  identificationPanel(p,item.item_id);
+ }
  if(archive)button(p,'Return to Archive',async()=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(archive.archive_id))).archive));
 }
 

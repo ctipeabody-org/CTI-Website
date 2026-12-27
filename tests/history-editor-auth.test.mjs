@@ -55,3 +55,32 @@ test('draft metadata save is verified, audited and rejects stale or unauthorized
  assert.equal(sql.prepare('SELECT count(*) AS n FROM items').get().n,2);
  sql.close();
 });
+
+
+
+test('published Archive Key Item transcript and membership cannot be invalidated by Item edits',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(`PRAGMA foreign_keys=ON;
+ CREATE TABLE persons(person_id TEXT PRIMARY KEY); INSERT INTO persons VALUES ('P1');
+ CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,publication_status TEXT,intake_status TEXT,caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT);
+ CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,date_label TEXT,appear_on_timeline INTEGER,key_item_id TEXT,presentation_type TEXT,publication_status TEXT);
+ CREATE TABLE item_collection_memberships(collection_id TEXT,item_id TEXT);
+ INSERT INTO items(item_id,title,item_type,publication_status,intake_status,transcript) VALUES('ITM000001','Article','article','published','complete','Verbatim transcript');
+ INSERT INTO item_collections VALUES('CTI-A','1922',1,'ITM000001','archive','published');
+ INSERT INTO item_collection_memberships VALUES('CTI-A','ITM000001');
+ `);
+ sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
+ let race=null;
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),execute:()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})})}),batch:async statements=>{if(race){race();race=null}sql.exec('BEGIN');try{const r=statements.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
+ const actor={personId:'P1',role:'rabbi'},id='ITM000001',before=await readEditableItem(db,actor,id);
+ const values={title:'Article',caption:null,description:null,date_label:null,provenance:null,transcript:null};
+ await assert.rejects(()=>saveItemMetadata(db,actor,id,{expected:before,values}),/Key Item transcript/);
+ await assert.rejects(()=>saveItemMetadata(db,actor,id,{expected:before,values:{...values,transcript:before.transcript},publication_status:'draft'}),/published Archives/);
+ sql.exec("UPDATE item_collections SET publication_status='draft'");
+ race=()=>sql.exec("UPDATE item_collections SET publication_status='published'");
+ await assert.rejects(()=>saveItemMetadata(db,actor,id,{expected:before,values}),/reload/);
+ assert.equal((await readEditableItem(db,actor,id)).transcript,'Verbatim transcript');
+ assert.equal(sql.prepare('SELECT count(*) n FROM change_history').get().n,0);
+ sql.close();
+});

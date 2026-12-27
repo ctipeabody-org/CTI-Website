@@ -25,11 +25,20 @@ export async function saveItemMetadata(db,actor,id,input){
   const used=await db.prepare("SELECT 1 FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE m.item_id=? AND a.publication_status='published'").bind(id).first();
   if(used)throw Error('Remove Item from published Archives before unpublishing');
  }
+ if(publication==='published'&&!values[fields.indexOf('transcript')]?.trim()){
+  const keyUsed=await db.prepare("SELECT 1 FROM item_collections WHERE key_item_id=? AND publication_status='published' AND presentation_type='archive'").bind(id).first();
+  if(keyUsed)throw Error('A published Archive requires the Key Item transcript');
+ }
  const after={...before,publication_status:publication,...Object.fromEntries(fields.map((k,i)=>[k,values[i]]))};
  // Guard the update and audit insert together; a stale update cannot create an audit row.
  const auditId=crypto.randomUUID();
+ // Repeat dependencies inside the write transaction, not just in preliminary reads.
+ const extra=[];
+ if(publication==='published'&&before.publication_status!=='published')extra.push("intake_status='complete'");
+ if(publication==='draft'&&before.publication_status==='published'){extra.push("NOT EXISTS(SELECT 1 FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE m.item_id=items.item_id AND a.publication_status='published')")}
+ if(publication==='published'&&!values[fields.indexOf('transcript')]?.trim())extra.push("NOT EXISTS(SELECT 1 FROM item_collections a WHERE a.key_item_id=items.item_id AND a.publication_status='published' AND a.presentation_type='archive')");
  const result=await db.batch([
-  db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+',publication_status=? WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')).bind(...values,publication,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k])),
+  db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+',publication_status=? WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')+(extra.length?' AND '+extra.join(' AND '):'')).bind(...values,publication,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k])),
   db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary) SELECT ?,?,?,?,?,?,'update',?,'history-editor','Update historical Item' WHERE changes()=1").bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after),actor.role||'congregant')
  ]);
  if(result[0].meta.changes!==1||result[1].meta.changes!==1)throw Error('Item changed; reload before saving');
@@ -60,3 +69,4 @@ export async function createDraftItem(db,actor,input){
  }
  throw Error('Unable to allocate unique Item ID');
 }
+
