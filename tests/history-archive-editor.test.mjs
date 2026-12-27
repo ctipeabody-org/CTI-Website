@@ -62,6 +62,11 @@ test('archive membership changes respect live guards and preserve shared items',
  assert.equal(withPhoto.cover_item_id,'ITM000002');
  assert.equal(withPhoto.cover_person_id,null);
  await assert.rejects(()=>saveArchive(db,actor,{...obit,obituary_person_id:'P2'}),/deceased Person/);
+ const count=sql.prepare('SELECT count(*) n FROM item_collections').get().n;
+ race=()=>sql.exec("UPDATE items SET publication_status='draft' WHERE item_id='ITM000001'");
+ await assert.rejects(()=>saveArchive(db,{personId:'P1',role:'rabbi'},{...input,publication_status:'published'}),/reload/);
+ assert.equal(sql.prepare('SELECT count(*) n FROM item_collections').get().n,count,'concurrent unpublication must not create an invalid public Archive');
+
  sql.close();
 });
 

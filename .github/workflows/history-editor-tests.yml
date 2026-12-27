@@ -18,7 +18,7 @@ jobs:
           node --check assets/history-contribute.js
           node --check cloudflare/cti-admin-api.js
           node --check cloudflare/history-staged-intake.js
-      - run: node --experimental-sqlite --test tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs
+      - run: node --experimental-sqlite --test tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs tests/history-worker-integration.test.mjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: |

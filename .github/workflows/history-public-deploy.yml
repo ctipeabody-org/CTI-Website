@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tests/worker-simulation.mjs && node --experimental-sqlite --test tests/history-public.test.mjs tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs
+      - run: node tests/worker-simulation.mjs && node --experimental-sqlite --test tests/history-public.test.mjs tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs tests/history-worker-integration.test.mjs
       - name: Verify shared editor browser workflows before deployment
         run: |
           npm install --no-save --package-lock=false playwright
@@ -25,6 +25,7 @@ jobs:
           python3 -m http.server 8765 >/tmp/history-http.log 2>&1 &
           node tests/history-identification-browser.test.mjs
           node tests/history-enhancement-browser.test.mjs
+          node tests/history-browser.mjs
       - name: Apply additive private draft storage schema after tests
         working-directory: cloudflare
         env:

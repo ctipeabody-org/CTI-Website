@@ -1,11 +1,12 @@
+import {undoHistoryMetadata} from './history-undo.js';
 import {beginEnhancement,finishEnhancement,enhancementStatus} from './history-enhancement.js';
 import {historyPrivateStorage,publishedPrivateAsset,replicatePublishedAssets,editorHistoryAsset} from './history-private-storage.js';
 import {readIdentifications,saveIdentifications,searchIdentificationPersons} from './history-identification-editor.js';
 import {beginHistoryIntake,finishHistoryIntake} from './history-staged-intake.js';
 import {historyGithubStorage} from './history-github-storage.js';
-import { contributionWorkspace, selectableItems, createArchiveItem } from './history-contribution.js';
+import { contributionWorkspace, selectableItems } from './history-contribution.js';
 import { archiveDetail, saveArchive, searchCoCreators, addCoCreator } from './history-archive-editor.js';
-import { createDraftItem, readEditableItem, saveItemMetadata } from './history-item-editor.js';
+import { readEditableItem, saveItemMetadata } from './history-item-editor.js';
 import { cachedHistory } from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
 // Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
@@ -824,6 +825,10 @@ if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
  const db=env.CTI_V2_DB;
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
+ if(original&&['item','archive'].includes(original.entity_type)){
+  if(!['rabbi','secretary'].includes(role))return respond({error:'Historical Undo requires Rabbi or Secretary'},403);
+  try{return respond({ok:true,...await undoHistoryMetadata(db,{personId:actor.personId,role},original)})}catch(e){return respond({error:e.message},409)}
+ }
  if(!original||original.entity_type!=='Person'||!['update','undo','delete'].includes(original.operation))return respond({error:'This change cannot be restored'},400);
  if(await db.prepare('SELECT change_id FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())return respond({error:'This change has already been undone'},409);
  if(original.operation==='delete'){try{return respond(await restoreDeletedPerson(db,original,actor.personId,role))}catch(e){return respond({error:e.message},409)}}

@@ -29,8 +29,9 @@ export function validateArchive(a){
  if(a.publication_status==='published'&&(!(a.cover_item_id||a.cover_person_id)||!a.description?.trim()||(a.collection_type==='archive'&&!a.key_item_id)))throw Error('Complete Archive metadata before publication');
 }
 
-export async function saveArchive(db,actor,input){
+export async function saveArchive(db,actor,input,undoOf=null){
  const admin=historyAdmin(actor);
+ if(undoOf&&(!admin||!input.archive_id))throw Error('Administrative Undo permission required');
  const existing=input.archive_id?await archiveDetail(db,actor,input.archive_id):null;
  if(input.archive_id&&!existing)throw Error('Archive not found or access denied');
  if(existing&&input.expected_version!==existing.version)throw Error('Archive changed; reload before saving');
@@ -63,8 +64,8 @@ export async function saveArchive(db,actor,input){
  }
  const id=existing?.archive_id||'CTI-'+crypto.randomUUID();
  const statements=[],auditId=crypto.randomUUID();
- const auditSql="INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary)";
- const auditArgs=[auditId,id,actor.personId,existing?JSON.stringify(existing):'null',JSON.stringify(a),existing?'update':'create',actor.role||'congregant'];
+ const auditSql="INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary,undo_of_change_id)";
+ const auditArgs=[auditId,id,actor.personId,existing?JSON.stringify(existing):'null',JSON.stringify(a),undoOf?'undo':existing?'update':'create',actor.role||'congregant',undoOf?'Restore historical Archive metadata':'Save historical Archive',undoOf];
  const marker="EXISTS(SELECT 1 FROM change_history WHERE change_id=?)";
  if(existing){
   // Acquire an optimistic write guard INSIDE the D1 batch transaction. All dependent
@@ -74,12 +75,15 @@ export async function saveArchive(db,actor,input){
   const permission=admin?'1':"publication_status='draft' AND EXISTS(SELECT 1 FROM archive_creators c WHERE c.collection_id=item_collections.collection_id AND c.person_id=?)";
   const available="NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN items i ON i.item_id=j.value WHERE i.item_id IS NULL OR (?='published' AND i.publication_status<>'published') "+(admin?'':"OR (i.publication_status<>'published' AND i.creator_person_id IS NOT ? AND NOT EXISTS(SELECT 1 FROM item_collection_memberships m WHERE m.collection_id=item_collections.collection_id AND m.item_id=i.item_id))")+")";
   const transcriptGuard="(?<>'published' OR ?<>'archive' OR EXISTS(SELECT 1 FROM items WHERE item_id=? AND length(trim(coalesce(transcript,'')))>0))";
-  statements.push(db.prepare(auditSql+" SELECT ?,'archive',?,?,?,?,?,?,'history-editor','Save historical Archive' FROM item_collections WHERE collection_id=? AND "+scalar+" AND "+memberGuard+" AND "+permission+" AND "+available+" AND "+transcriptGuard).bind(...auditArgs,id,...archiveFields.map(k=>existing[k]),id,snapshot,id,snapshot,...(admin?[]:[actor.personId]),JSON.stringify(a.item_ids),a.publication_status,...(admin?[]:[actor.personId]),a.publication_status,a.collection_type,a.key_item_id||null));
+  statements.push(db.prepare(auditSql+" SELECT ?,'archive',?,?,?,?,?,?,'history-editor',?,? FROM item_collections WHERE collection_id=? AND "+scalar+" AND "+memberGuard+" AND "+permission+" AND "+available+" AND "+transcriptGuard+(undoOf?" AND NOT EXISTS(SELECT 1 FROM change_history WHERE undo_of_change_id=?)":"")).bind(...auditArgs,id,...archiveFields.map(k=>existing[k]),id,snapshot,id,snapshot,...(admin?[]:[actor.personId]),JSON.stringify(a.item_ids),a.publication_status,...(admin?[]:[actor.personId]),a.publication_status,a.collection_type,a.key_item_id||null,...(undoOf?[undoOf]:[])));
   statements.push(db.prepare("UPDATE item_collections SET key_item_id=NULL,cover_item_id=NULL,cover_person_id=NULL WHERE collection_id=? AND "+marker).bind(id,auditId));
  }else{
-  statements.push(db.prepare("INSERT INTO item_collections(collection_id,collection_type,presentation_type,title,publication_status,original_creator_person_id) VALUES(?,'archive',?,?,'draft',?)").bind(id,a.collection_type,a.title.trim(),actor.personId));
-  statements.push(db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) VALUES(?,?,?)").bind(id,actor.personId,actor.personId));
-  statements.push(db.prepare(auditSql+" VALUES(?,'archive',?,?,?,?,?,?,'history-editor','Save historical Archive')").bind(...auditArgs));
+  // New Archives receive the same transaction-time availability/publication check.
+  const available="NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN items i ON i.item_id=j.value WHERE i.item_id IS NULL OR (?='published' AND i.publication_status<>'published') "+(admin?'':"OR (i.publication_status<>'published' AND i.creator_person_id IS NOT ?)")+")";
+  const transcriptGuard="(?<>'published' OR ?<>'archive' OR EXISTS(SELECT 1 FROM items WHERE item_id=? AND length(trim(coalesce(transcript,'')))>0))";
+  statements.push(db.prepare(auditSql+" SELECT ?,'archive',?,?,?,?,?,?,'history-editor',?,? WHERE "+available+" AND "+transcriptGuard).bind(...auditArgs,JSON.stringify(a.item_ids),a.publication_status,...(admin?[]:[actor.personId]),a.publication_status,a.collection_type,a.key_item_id||null));
+  statements.push(db.prepare("INSERT INTO item_collections(collection_id,collection_type,presentation_type,title,publication_status,original_creator_person_id) SELECT ?,'archive',?,?,'draft',? WHERE "+marker).bind(id,a.collection_type,a.title.trim(),actor.personId,auditId));
+  statements.push(db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) SELECT ?,?,? WHERE "+marker).bind(id,actor.personId,actor.personId,auditId));
  }
  for(const m of existing?.members||[])if(!a.item_ids.includes(m.item_id))statements.push(db.prepare("DELETE FROM item_collection_memberships WHERE collection_id=? AND item_id=? AND "+marker).bind(id,m.item_id,auditId));
  for(const [i,itemId] of a.item_ids.entries())statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order) SELECT ?,?,? WHERE "+marker+" ON CONFLICT(collection_id,item_id) DO UPDATE SET display_order=excluded.display_order").bind(id,itemId,i+1,auditId));

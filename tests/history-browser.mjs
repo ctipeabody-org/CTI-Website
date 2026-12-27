@@ -20,6 +20,7 @@ data.items[0].transcript='Founding transcript';
 data.items.push({item_id:'ID000003',title:'Second archive document',item_type:'document',standalone:false,transcript:'Second transcript',files:[]});
 data.memberships.push({archive_id:'COL1',item_id:'ID000003',display_order:2});
 const person={id:'P00061',name:'Example Person',biography:'Public biography fixture'};
+data.items[1].files=[{role:'thumbnail',github_path:'assets/thumbnails/ITM000002-THM-1.jpg',asset_url:'https://cti-admin-api.congregation-tifereth-israel.workers.dev/public/history-asset/assets/thumbnails/ITM000002-THM-1.jpg'}];
 data.items[0].identifications=[{person_id:person.id,display_name:person.name}];
 data.items[1].identifications=[{person_id:person.id,display_name:person.name}];
 try{
@@ -35,14 +36,15 @@ try{
    await page.locator('#history-content').getByText(expected,{exact:true}).first().waitFor();
    assert.equal(await page.locator('.history-home-tabs a').count(),4);
    if(name==='timeline'){assert.equal(await page.locator('.history-row').count(),1);assert.equal(await page.locator('.history-thumb').getAttribute('href'),'history-archive.html?id=COL1')}
-   if(name==='collections'){assert.equal(await page.locator('.history-card').count(),3);for(const a of data.archives){const img=page.locator('.history-card[href="history-archive.html?id='+a.archive_id+'"] img');assert.ok((await img.getAttribute('src')).endsWith(a.cover_image));assert.equal(await img.evaluate(i=>getComputedStyle(i).objectFit),'contain')}}
+   if(name==='collections'){assert.equal(await page.locator('.history-card').count(),3);assert.equal(await page.locator('.history-card[href="history-item.html?id=ID000002"] img').getAttribute('src'),data.items[1].files[0].asset_url);for(const a of data.archives){const img=page.locator('.history-card[href="history-archive.html?id='+a.archive_id+'"] img');assert.ok((await img.getAttribute('src')).endsWith(a.cover_image));assert.equal(await img.evaluate(i=>getComputedStyle(i).objectFit),'contain')}}
    if(name==='archive'){
     assert.match(await page.locator('.history-main-image img').getAttribute('src'),/ENH-1\.png$/);
     await page.getByText('Founding transcript',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Next Item'}).click();
     await page.getByText('Second transcript',{exact:true}).waitFor();
     assert.equal(await page.locator('.history-main-image').getAttribute('href'),'history-item.html?id=ID000003');
-    assert.equal(await page.locator('.history-thumbnail-strip button').count(),2);
+    assert.equal(await page.locator('.history-thumbnail-strip button').count(),1,'Key Item is not repeated in the thumbnail strip');
+     assert.equal(await page.locator('.history-thumbnail-strip button[aria-label="Founding document"]').count(),0);
     assert.equal(await page.locator('.history-thumbnail-strip button[aria-pressed=true]').getAttribute('aria-label'),'Second archive document');
     await page.getByRole('button',{name:'Previous Item'}).click();
     await page.getByText('Founding transcript',{exact:true}).waitFor();
@@ -84,3 +86,4 @@ try{
   await page.close();
  }
 }finally{await browser.close();server.close()}
+
