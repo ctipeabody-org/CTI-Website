@@ -221,6 +221,21 @@
       "status": "published"
     },
     {
+      "book": 1,
+      "portion": 12,
+      "year": 2026,
+      "name": "Vayechi",
+      "date": "2026-12-25",
+      "description": "Yaakov’s blessings teach us about the ethics of rebuke, intergenerational responsibility, and giving our children the opportunity to learn from our mistakes.",
+      "title": "Blessing Future Generations",
+      "eyebrow": "D’var Torah · Vayechi · December 25, 2026",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "category": "weekly",
+      "podcast": null,
+      "legacyIds": [],
+      "status": "published"
+    },
+    {
       "holidayCode": "RH1",
       "year": 2026,
       "name": "Pakad",
