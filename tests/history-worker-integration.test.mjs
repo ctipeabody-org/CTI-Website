@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from '../cloudflare/cti-admin-api.js';
 
-test('real Worker sessions, co-creator, private intake, approval, and public visibility on an isolated database',async()=>{
+for(const withNotes of [false,true])test('real Worker sessions, co-creator, private intake, approval, and public visibility — '+(withNotes?'association notes fixture':'production association schema'),async()=>{
  const sql=new DatabaseSync(':memory:');
  sql.exec(`PRAGMA foreign_keys=ON;
  CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,life_status TEXT,membership_status TEXT,public_biography TEXT,public_portrait TEXT);
@@ -14,8 +14,8 @@ test('real Worker sessions, co-creator, private intake, approval, and public vis
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,caption TEXT,original_caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT,publication_status TEXT DEFAULT 'draft',intake_status TEXT DEFAULT 'incomplete');
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT,description TEXT,collection_type TEXT,presentation_type TEXT,date_label TEXT,cover_item_id TEXT,key_item_id TEXT,cover_person_id TEXT,obituary_person_id TEXT,publication_status TEXT,appear_on_timeline INTEGER DEFAULT 0);
  CREATE TABLE item_files(item_id TEXT REFERENCES items,role TEXT,sequence INTEGER,revision INTEGER DEFAULT 1,github_path TEXT,source_path TEXT,sha256 TEXT,size_bytes INTEGER,width INTEGER,height INTEGER,verification_status TEXT,PRIMARY KEY(item_id,role,sequence,revision));
- CREATE TABLE item_persons(item_id TEXT REFERENCES items,person_id TEXT REFERENCES persons,display_order INTEGER,identification_status TEXT,notes TEXT,PRIMARY KEY(item_id,person_id));
- CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,notes TEXT,PRIMARY KEY(collection_id,item_id));
+ CREATE TABLE item_persons(item_id TEXT NOT NULL REFERENCES items,person_id TEXT NOT NULL REFERENCES persons,role TEXT NOT NULL,display_order INTEGER,identification_status TEXT NOT NULL,notes TEXT,PRIMARY KEY(item_id,person_id,role));
+ CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER NOT NULL,${withNotes?'notes TEXT,':''}PRIMARY KEY(collection_id,item_id));
  CREATE TABLE item_sources(item_id TEXT,citation TEXT,acknowledgment TEXT);
  `);
  for(const p of ['history-archive-fields.sql','history-private-assets.sql','change-history-schema.sql','history-finalization.sql'])sql.exec(readFileSync(new URL('../cloudflare/'+p,import.meta.url),'utf8'));
@@ -69,7 +69,7 @@ test('real Worker sessions, co-creator, private intake, approval, and public vis
   assert.equal(preview.status,200);assert.deepEqual(new Uint8Array(await preview.arrayBuffer()),image);
   const identified=await ok(prefix+'identifications?id='+itemId,{token:owner});
   const withPeople=await ok(prefix+'identifications?id='+itemId,{token:owner,body:{expected_version:identified.version,positions:[{kind:'person',person_id:'P2',identification_status:'confirmed',notes:'Synthetic test',row_label:'Front'},{kind:'unknown',row_label:'Back',notes:'Unknown original'}]}});
-  assert.equal(withPeople.positions.length,2);
+  assert.equal(withPeople.positions.length,2);assert.equal(withPeople.positions[0].role,'pictured');
   assert.equal((await request(prefix+'identifications?id='+itemId,{token:co})).status,400);
   const enhanceForm=new FormData();enhanceForm.append('file',new Blob([image],{type:'image/jpeg'}),'enhanced.jpg');
   const enhance=await ok(prefix+'upload-enhanced?id='+itemId,{token:owner,body:enhanceForm});
@@ -146,14 +146,14 @@ test('real Worker sessions, co-creator, private intake, approval, and public vis
   assert.equal(sql.prepare('SELECT count(*) n FROM item_files').get().n,4);
   // Remove and restore an association with its existing private notes and display order.
   sql.prepare("INSERT INTO items(item_id,title,item_type,intake_status,publication_status) VALUES('ITM999999','Second test record','photograph','complete','published')").run();
-  sql.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order,notes) VALUES(?,'ITM999999',8,'Original association notes')").run(archive.archive_id);
+  sql.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order"+(withNotes?',notes':'')+") VALUES(?,'ITM999999',8"+(withNotes?",'Original association notes'":'')+")").run(archive.archive_id);
   const arRecord=(await ok(prefix+'proposal-record?kind=archive&id='+archive.archive_id,{token:co})).record;
   const ap=await ok(prefix+'proposals',{token:co,body:{kind:'archive',id:archive.archive_id,expected_public:arRecord,patch:{item_ids:[itemId]},reason:'Propose membership correction'}});
   const arApproved=await review(ap.proposal_id,'approve');
   assert.equal((await ok('/public/history')).memberships.length,1);
   await ok('/changes/undo',{token:staff,body:{changeId:arApproved.change_id,personSession:staffPerson}});
-  const restoredLink=sql.prepare("SELECT display_order,notes FROM item_collection_memberships WHERE collection_id=? AND item_id='ITM999999'").get(archive.archive_id);
-  assert.equal(restoredLink.display_order,8);assert.equal(restoredLink.notes,'Original association notes');
+  const restoredLink=sql.prepare("SELECT display_order,"+(withNotes?"notes":"NULL AS notes")+" FROM item_collection_memberships WHERE collection_id=? AND item_id='ITM999999'").get(archive.archive_id);
+  assert.equal(restoredLink.display_order,8);assert.equal(restoredLink.notes,withNotes?'Original association notes':null);
 
 
  }finally{globalThis.fetch=actualFetch;sql.close()}

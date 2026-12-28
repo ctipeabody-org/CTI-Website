@@ -9,10 +9,10 @@ test('ordered known and unknown positions, retained metadata, scope and stale-wr
  CREATE TABLE persons(person_id TEXT PRIMARY KEY,display_name TEXT,life_status TEXT,membership_status TEXT,public_biography TEXT,public_portrait TEXT);
  CREATE TABLE items(item_id TEXT PRIMARY KEY,item_type TEXT,publication_status TEXT,title TEXT,caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT);
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY);
- CREATE TABLE item_persons(item_id TEXT REFERENCES items,person_id TEXT REFERENCES persons,display_order INTEGER,identification_status TEXT,notes TEXT,extra_metadata TEXT,PRIMARY KEY(item_id,person_id));
+ CREATE TABLE item_persons(item_id TEXT REFERENCES items,person_id TEXT NOT NULL REFERENCES persons,role TEXT NOT NULL,display_order INTEGER,identification_status TEXT NOT NULL,notes TEXT,extra_metadata TEXT,PRIMARY KEY(item_id,person_id,role));
  INSERT INTO persons VALUES('P1','Owner','living','Current',NULL,NULL),('P2','Known Person','deceased','Meldatho',NULL,NULL),('P3','Other Person','living','Current',NULL,NULL),('P4','Private Person','living','Other',NULL,NULL);
  INSERT INTO items(item_id,item_type,publication_status,title) VALUES('ITM000001','photograph','draft','Photo');
- INSERT INTO item_persons VALUES('ITM000001','P2',1,'caption_supported','Source caption','preserve me');
+ INSERT INTO item_persons VALUES('ITM000001','P2','named_on_plaque',1,'caption_supported','Source caption','preserve me');
  `);
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
@@ -28,7 +28,7 @@ test('ordered known and unknown positions, retained metadata, scope and stale-wr
  const positions=[{kind:'person',person_id:'P3',identification_status:'tentative'},...before.positions];
  const saved=await saveIdentifications(db,actor,id,{expected_version:before.version,positions});
  assert.deepEqual(saved.positions.map(p=>[p.person_id,p.display_order]),[['P3',1],['P2',2],[null,3]]);
- assert.equal(sql.prepare("SELECT extra_metadata FROM item_persons WHERE person_id='P2'").get().extra_metadata,'preserve me');
+ assert.equal(sql.prepare("SELECT extra_metadata FROM item_persons WHERE person_id='P2'").get().extra_metadata,'preserve me');assert.equal(sql.prepare("SELECT role FROM item_persons WHERE person_id='P2'").get().role,'named_on_plaque');assert.equal(sql.prepare("SELECT role FROM item_persons WHERE person_id='P3'").get().role,'pictured');
  assert.equal(sql.prepare("SELECT changed_by_person_id FROM change_history").get().changed_by_person_id,'P1');
  await assert.rejects(()=>saveIdentifications(db,actor,id,{expected_version:before.version,positions}),/reload/);
  await assert.rejects(()=>saveIdentifications(db,actor,id,{expected_version:saved.version,positions:[...positions,positions[0]]}),/at most once/);

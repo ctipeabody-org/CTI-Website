@@ -3,7 +3,8 @@ import {approvalPredicate,approvalWrites,verifyApproval} from './history-review-
 import {requireHistoryActor,historyAdmin} from './history-editor-auth.js';
 const archiveFields=['collection_type','title','description','date_label','cover_item_id','cover_person_id','key_item_id','publication_status','appear_on_timeline','obituary_person_id'];
 const version=a=>JSON.stringify([archiveFields.map(k=>a[k]),a.members.map(m=>[m.item_id,m.display_order,m.notes??null])]);
-const memberGuard="(SELECT count(*) FROM item_collection_memberships WHERE collection_id=?)=json_array_length(?) AND NOT EXISTS(SELECT 1 FROM item_collection_memberships m WHERE m.collection_id=? AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE json_extract(j.value,'$[0]')=m.item_id AND json_extract(j.value,'$[1]') IS m.display_order AND json_extract(j.value,'$[2]') IS m.notes))";
+export async function membershipHasNotes(db){return (await db.prepare("PRAGMA table_info(item_collection_memberships)").all()).results.some(c=>c.name==='notes')}
+const memberGuard=hasNotes=>"(SELECT count(*) FROM item_collection_memberships WHERE collection_id=?)=json_array_length(?) AND NOT EXISTS(SELECT 1 FROM item_collection_memberships m WHERE m.collection_id=? AND NOT EXISTS(SELECT 1 FROM json_each(?) j WHERE json_extract(j.value,'$[0]')=m.item_id AND json_extract(j.value,'$[1]') IS m.display_order AND json_extract(j.value,'$[2]') IS "+(hasNotes?'m.notes':'NULL')+"))";
 
 export async function listArchives(db,actor){
  const admin=historyAdmin(actor);
@@ -14,7 +15,8 @@ export async function listArchives(db,actor){
 export async function archiveDetail(db,actor,id){
  const a=(await listArchives(db,actor)).find(x=>x.archive_id===id);
  if(!a)return null;
- const members=(await db.prepare("SELECT m.item_id,m.display_order,m.notes,i.title,i.item_type,i.publication_status FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order,m.item_id").bind(id).all()).results;
+ const hasNotes=await membershipHasNotes(db);
+ const members=(await db.prepare("SELECT m.item_id,m.display_order,"+(hasNotes?"m.notes":"NULL AS notes")+",i.title,i.item_type,i.publication_status FROM item_collection_memberships m JOIN items i ON i.item_id=m.item_id WHERE m.collection_id=? ORDER BY m.display_order,m.item_id").bind(id).all()).results;
  const creators=(await db.prepare("SELECT c.person_id,p.display_name FROM archive_creators c JOIN persons p ON p.person_id=c.person_id WHERE c.collection_id=? ORDER BY c.created_at,c.person_id").bind(id).all()).results;
  const coverPersons=(await db.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p WHERE (p.person_id=? OR EXISTS(SELECT 1 FROM item_persons ip JOIN item_collection_memberships m ON m.item_id=ip.item_id WHERE m.collection_id=? AND ip.person_id=p.person_id)) AND p.public_portrait IS NOT NULL AND trim(p.public_portrait)<>'' ORDER BY p.display_name").bind(a.cover_person_id,id).all()).results;
  const obituaryPerson=a.obituary_person_id?await db.prepare('SELECT person_id,display_name,public_portrait FROM persons WHERE person_id=?').bind(a.obituary_person_id).first():null;
@@ -65,7 +67,7 @@ export async function saveArchive(db,actor,input,undoOf=null,options={}){
   if(!t)throw Error('Verified Key Item transcript required');
  }
  const id=existing?.archive_id||'CTI-'+crypto.randomUUID();
- const statements=[],auditId=crypto.randomUUID();
+ const statements=[],auditId=crypto.randomUUID(),hasNotes=await membershipHasNotes(db);
  const membership_snapshot=a.item_ids.map((item_id,i)=>{
   const prior=restore?.find(m=>m.item_id===item_id)||existing?.members.find(m=>m.item_id===item_id);
   return {item_id,display_order:restore?prior.display_order:i+1,notes:prior?.notes??null};
@@ -82,7 +84,7 @@ export async function saveArchive(db,actor,input,undoOf=null,options={}){
   const permission=admin?'1':"publication_status='draft' AND EXISTS(SELECT 1 FROM archive_creators c WHERE c.collection_id=item_collections.collection_id AND c.person_id=?)";
   const available="NOT EXISTS(SELECT 1 FROM json_each(?) j LEFT JOIN items i ON i.item_id=j.value WHERE i.item_id IS NULL OR (?='published' AND i.publication_status<>'published') "+(admin?'':"OR (i.publication_status<>'published' AND i.creator_person_id IS NOT ? AND NOT EXISTS(SELECT 1 FROM item_collection_memberships m WHERE m.collection_id=item_collections.collection_id AND m.item_id=i.item_id))")+")";
   const transcriptGuard="(?<>'published' OR ?<>'archive' OR EXISTS(SELECT 1 FROM items WHERE item_id=? AND length(trim(coalesce(transcript,'')))>0))";
-  statements.push(db.prepare(auditSql+" SELECT ?,'archive',?,?,?,?,?,?,'history-editor',?,? FROM item_collections WHERE collection_id=? AND "+scalar+" AND "+memberGuard+" AND "+permission+" AND "+available+" AND "+transcriptGuard+(undoOf?" AND NOT EXISTS(SELECT 1 FROM change_history WHERE undo_of_change_id=?)":"")+(proposal?" AND "+approvalPredicate:"")).bind(...auditArgs,id,...archiveFields.map(k=>existing[k]),id,snapshot,id,snapshot,...(admin?[]:[actor.personId]),JSON.stringify(a.item_ids),a.publication_status,...(admin?[]:[actor.personId]),a.publication_status,a.collection_type,a.key_item_id||null,...(undoOf?[undoOf]:[]),...(proposal?[proposal.id]:[])));
+  statements.push(db.prepare(auditSql+" SELECT ?,'archive',?,?,?,?,?,?,'history-editor',?,? FROM item_collections WHERE collection_id=? AND "+scalar+" AND "+memberGuard(hasNotes)+" AND "+permission+" AND "+available+" AND "+transcriptGuard+(undoOf?" AND NOT EXISTS(SELECT 1 FROM change_history WHERE undo_of_change_id=?)":"")+(proposal?" AND "+approvalPredicate:"")).bind(...auditArgs,id,...archiveFields.map(k=>existing[k]),id,snapshot,id,snapshot,...(admin?[]:[actor.personId]),JSON.stringify(a.item_ids),a.publication_status,...(admin?[]:[actor.personId]),a.publication_status,a.collection_type,a.key_item_id||null,...(undoOf?[undoOf]:[]),...(proposal?[proposal.id]:[])));
   statements.push(db.prepare("UPDATE item_collections SET key_item_id=NULL,cover_item_id=NULL,cover_person_id=NULL WHERE collection_id=? AND "+marker).bind(id,auditId));
  }else{
   // New Archives receive the same transaction-time availability/publication check.
@@ -93,7 +95,10 @@ export async function saveArchive(db,actor,input,undoOf=null,options={}){
   statements.push(db.prepare("INSERT INTO archive_creators(collection_id,person_id,added_by_person_id) SELECT ?,?,? WHERE "+marker).bind(id,actor.personId,actor.personId,auditId));
  }
  for(const m of existing?.members||[])if(!a.item_ids.includes(m.item_id))statements.push(db.prepare("DELETE FROM item_collection_memberships WHERE collection_id=? AND item_id=? AND "+marker).bind(id,m.item_id,auditId));
- for(const m of membership_snapshot)statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order,notes) SELECT ?,?,?,? WHERE "+marker+" ON CONFLICT(collection_id,item_id) DO UPDATE SET display_order=excluded.display_order,notes=excluded.notes").bind(id,m.item_id,m.display_order,m.notes,auditId));
+ for(const m of membership_snapshot){
+  if(!hasNotes&&m.notes!=null)throw Error('Association notes cannot be restored to this schema');
+  statements.push(db.prepare("INSERT INTO item_collection_memberships(collection_id,item_id,display_order"+(hasNotes?",notes":"")+") SELECT ?,?,?"+(hasNotes?",?":"")+" WHERE "+marker+" ON CONFLICT(collection_id,item_id) DO UPDATE SET display_order=excluded.display_order"+(hasNotes?",notes=excluded.notes":"")).bind(id,m.item_id,m.display_order,...(hasNotes?[m.notes]:[]),auditId));
+ }
  statements.push(db.prepare("UPDATE item_collections SET presentation_type=?,title=?,description=?,date_label=?,cover_item_id=?,cover_person_id=?,key_item_id=?,publication_status=?,appear_on_timeline=?,obituary_person_id=? WHERE collection_id=? AND "+marker).bind(a.collection_type,a.title.trim(),a.description||null,a.date_label||null,a.cover_item_id||null,a.cover_person_id||null,a.key_item_id||null,a.publication_status,a.appear_on_timeline,a.obituary_person_id||null,id,auditId));
  statements.push(...approvalWrites(db,actor,proposal,auditId));
  await db.batch(statements);

@@ -1,7 +1,7 @@
 import {requireHistoryActor,historyAdmin} from './history-editor-auth.js';
 import {readHistory} from './history-public.js';
 import {readEditableItem,saveItemMetadata} from './history-item-editor.js';
-import {archiveDetail,saveArchive,validateArchive} from './history-archive-editor.js';
+import {archiveDetail,saveArchive,validateArchive,membershipHasNotes} from './history-archive-editor.js';
 import {identificationSnapshot,readIdentifications,saveIdentifications} from './history-identification-editor.js';
 const itemFields=['title','caption','description','date_label','transcript'];
 const archiveFields=['title','description','date_label','cover_item_id','key_item_id','item_ids'];
@@ -24,7 +24,7 @@ async function canonicalExpected(db,kind,id){
  if(kind==='item')return db.prepare('SELECT '+fullItemFields.join(',')+' FROM items WHERE item_id=?').bind(id).first();
  if(kind==='identification')return identificationSnapshot(db,id);
  const scalar=await db.prepare("SELECT collection_id,presentation_type,title,description,date_label,cover_item_id,cover_person_id,key_item_id,publication_status,appear_on_timeline,obituary_person_id FROM item_collections WHERE collection_id=?").bind(id).first();
- return {scalar,members:await all(db,'SELECT item_id,display_order,notes FROM item_collection_memberships WHERE collection_id=? ORDER BY display_order,item_id',id)};
+ return {scalar,members:await all(db,'SELECT item_id,display_order,'+(await membershipHasNotes(db)?'notes':'NULL AS notes')+' FROM item_collection_memberships WHERE collection_id=? ORDER BY display_order,item_id',id)};
 }
 export async function proposalRecord(db,actor,kind,id){requireHistoryActor(actor);return publicRecord(db,kind,id)}
 export async function submitProposal(db,actor,input){
