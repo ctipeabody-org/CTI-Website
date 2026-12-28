@@ -1,0 +1,18 @@
+name: History numeric Archive identity inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/history-archive-id-inventory.yml', 'scripts/history-archive-id-audit.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory canonical numeric identities, database references and repository uses
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python scripts/history-archive-id-audit.py
