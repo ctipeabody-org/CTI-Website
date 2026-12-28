@@ -41,8 +41,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          test ! -e ../admin/archives.html
+          test ! -e ../admin/timeline-editor.html
+          test ! -e ../admin/timeline-editor.js
           git -C .. grep -l -E 'timeline-editor\.html|archives\.html|/master/(list|save|timeline|upload|create)|collection-records\.json' -- '*.html' '*.js' '*.mjs' '*.yml' || true
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --command="SELECT (SELECT count(*) FROM item_collections WHERE collection_id GLOB 'CTI-[0-9][0-9][0-9]') AS legacy_numeric_archive_ids,(SELECT count(*) FROM history_private_assets a WHERE a.state!='replicated' AND NOT EXISTS(SELECT 1 FROM item_files f WHERE f.github_path=a.path) AND NOT EXISTS(SELECT 1 FROM history_upload_recovery r WHERE r.asset_path=a.path OR (r.state='pending' AND a.path LIKE 'assets/thumbnails/'||r.item_id||'-THM-%'))) AS unregistered_private_assets,(SELECT count(*) FROM history_upload_recovery WHERE state='pending') AS resumable_uploads"
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --command="SELECT (SELECT count(*) FROM item_collections WHERE collection_id GLOB 'CTI-[0-9][0-9][0-9]') AS legacy_numeric_archive_ids,(SELECT count(*) FROM history_private_assets a WHERE a.state!='replicated' AND NOT EXISTS(SELECT 1 FROM item_files f WHERE f.github_path=a.path) AND NOT EXISTS(SELECT 1 FROM history_upload_recovery r WHERE r.asset_path=a.path OR (r.state='pending' AND a.path LIKE 'assets/thumbnails/'||r.item_id||'-THM-%'))) AS unregistered_private_assets,(SELECT count(*) FROM history_upload_recovery WHERE state='pending') AS resumable_uploads,(SELECT count(*) FROM item_files f JOIN items i ON i.item_id=f.item_id WHERE i.publication_status!='published' AND f.github_path IS NOT NULL AND NOT EXISTS(SELECT 1 FROM history_private_assets p WHERE p.path=f.github_path AND p.state='ready')) AS nonpublic_legacy_file_references"
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --command="SELECT name,type,[notnull],dflt_value FROM pragma_table_info('item_persons'); SELECT name,type,[notnull],dflt_value FROM pragma_table_info('item_collection_memberships')"
       - name: Deploy API without changing configured environment variables
         working-directory: cloudflare
         env:

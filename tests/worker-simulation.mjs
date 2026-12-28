@@ -85,8 +85,7 @@ assert.equal((await request('/congregation/zoom',{password:'wrong'})).status,401
 const zr=await request('/congregation/zoom',{password:'fixture-congregation'});assert.equal(zr.status,200);assert.equal((await zr.json()).url,'https://zoom.us/j/12345678901');
 console.log('PASS five password separation, private Zoom read/write permissions and URL validation');
 
-const master='content/collection-records.json', services='content/services.json';
-files.set(master,{sha:'master-fixture',text:JSON.stringify({items:[{id:'CTI-999',title:'Fixture',collection:'archive',status:'unapproved'}]})});
+const services='content/services.json';
 files.set(services,{sha:'services-fixture',text:'{"services":[]}'});
 const publish={path:services,content:'{"services":[],"overrides":[]}',expectedSha:'services-fixture'};
 for(const role of ['board','congregant'])assert.equal((await request('/publish',publish,sessions[role])).status,403);
@@ -94,31 +93,14 @@ assert.equal((await request('/publish',{...publish,expectedSha:'stale'},sessions
 assert.equal((await request('/publish',publish,sessions.secretary)).status,200);
 assert.equal(files.get(services).text,publish.content);
 assert.equal((await request('/publish',publish,sessions.rabbi)).status,409);
-const edit={id:'CTI-999',changes:{title:'Edited fixture'}};
-assert.equal((await request('/master/save',edit,sessions.congregant)).status,403);
-assert.equal((await request('/master/save',edit,sessions.board)).status,200);
-assert.equal((await request('/master/save',{id:edit.id,changes:{status:'active'}},sessions.board)).status,403);
-assert.equal((await request('/master/save',{id:edit.id,changes:{status:'active'}},sessions.secretary)).status,200);
-const upload={id:edit.id,slot:'originalImage',name:'fixture.png',data:'iVBORw0KGgo=',originalCaption:'Fixture caption'};
-assert.equal((await request('/master/upload',upload,sessions.congregant)).status,403);
-assert.equal((await request('/master/upload',{...upload,name:'fixture.exe'},sessions.rabbi)).status,400);
-assert.equal((await request('/master/upload',upload,sessions.rabbi)).status,200);
-assert.equal((await request('/master/upload',upload,sessions.rabbi)).status,409);
-const record=JSON.parse(files.get(master).text).items[0];
-assert.equal(record.title,'Edited fixture');assert.equal(record.status,'active');
-assert.equal(record.originalImage,'assets/collections/CTI-999-ORG-1.png');
-assert.equal(record.originalImageCaption,'Fixture caption');
-assert.ok(files.has(record.originalImage));
-console.log('PASS schedule writes, stale revision rejection, archive editing and approval roles, upload registration and original preservation');
-
-const state=JSON.parse(files.get(master).text);state.nextRecordNumber=1000;files.set(master,{sha:'creation-fixture',text:JSON.stringify(state)});
-assert.equal((await request('/master/create',{collection:'archive'},sessions.congregant)).status,403);
-assert.equal((await request('/master/create',{collection:'invalid'},sessions.rabbi)).status,400);
-for(const [collection,role,id] of [['archive','board','CTI-1000'],['gallery','secretary','CTI-1001']]){
- const res=await request('/master/create',{collection},sessions[role]);assert.equal(res.status,200);assert.equal((await res.json()).id,id);
- const doc=JSON.parse(files.get(master).text);const created=doc.items.find(x=>x.id===id);assert.equal(created.status,'unapproved');assert.equal(created.collection,collection);assert.equal(created.thumbnailSpecification.aspectRatio,'4:3');
+// Retired JSON history editors must not read, allocate or upload historical records.
+const retiredWrites=writes.length;
+for(const role of ['rabbi','secretary','board','congregant']){
+ for(const action of ['list','save','upload','create','timeline'])assert.equal((await request('/master/'+action,action==='list'?undefined:{},sessions[role])).status,404);
+ for(const action of ['list','edit','status','submit'])assert.equal((await request('/collections/'+action,action==='list'?undefined:{},sessions[role])).status,404);
 }
-assert.equal(JSON.parse(files.get(master).text).nextRecordNumber,1002);
+assert.equal(writes.length,retiredWrites);
+console.log('PASS schedule writes, stale revision rejection and retired historical JSON routes');
 const mail=new Map([['congregation',JSON.stringify(['one@example.invalid','ONE@example.invalid','two@example.invalid','invalid'])],['unsubscribed:two@example.invalid','true']]);
 env.CTI_MAILING_LISTS={async get(k){return mail.get(k)||null},async put(){throw Error('Unexpected mailing list write')}};
 env.RESEND_API_KEY='fixture-only';
@@ -129,7 +111,7 @@ for(const role of ['rabbi','secretary']){
 }
 assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing unsubscribe</div>'},sessions.rabbi)).status,400);
 assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
-console.log('PASS archive creation and numbering, email preflight, deduplication, suppression and delivery lock');
+console.log('PASS email preflight, deduplication, suppression and delivery lock');
 
 const events='content/events.json';
 const memorialFields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_biography','public_link_url','public_link_label'];
