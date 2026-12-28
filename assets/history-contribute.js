@@ -21,7 +21,7 @@ function field(parent,label,value='',options=null,multi=false){
  el.value=value??'';return el;
 }
 async function workspace(){
- const w=await api(prefix+'workspace');role=w.role||'congregant';$('history-login').hidden=true;$('history-editor').hidden=false;$('history-actor').textContent='Editing as '+w.name;
+ const w=await api(prefix+'workspace');role=w.role||'congregant';$('history-admin-back').hidden=!['rabbi','secretary'].includes(role);$('history-proposals').textContent=['rabbi','secretary'].includes(role)?'Review corrections':'My submitted corrections';$('history-login').hidden=true;$('history-editor').hidden=false;$('history-actor').textContent='Editing as '+w.name;
  for(const [id,records,open] of [['my-archives',w.archives,async a=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(a.archive_id))).archive)],['my-items',w.items,async i=>itemForm((await api(prefix+'item?id='+encodeURIComponent(i.item_id))).item)]]){
   const root=$(id);root.replaceChildren();if(!records.length)node('p','No records yet.',root);
   for(const record of records)button(root,record.title+' ('+record.publication_status+')',()=>open(record));
@@ -32,7 +32,7 @@ $('new-archive').onclick=()=>archiveForm(null);
 $('new-item').onclick=()=>itemForm(null);
 function archiveForm(a){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',a?'Edit Archive or Album':'Create Archive or Album',p);
- if(a?.publication_status==='published'&&!['rabbi','secretary'].includes(role)){node('p','This Archive is published. Published changes require administrative review.',p);node('h4',a.title,p);node('p',a.description||'',p);for(const m of a.members||[])node('p',m.title,p);return}
+ if(a?.publication_status==='published'&&!['rabbi','secretary'].includes(role)){node('p','This Archive is published. Published changes require administrative review.',p);node('h4',a.title,p);node('p',a.description||'',p);for(const m of a.members||[])node('p',m.title,p);button(p,'Suggest correction',()=>correctionForm('archive',a.archive_id));return}
  const type=field(p,'Type',a?.collection_type||'archive',[['archive','Historical Archive'],['album','Album']]);
  const title=field(p,'Title',a?.title),desc=field(p,'Description',a?.description,null,true),date=field(p,'Date or date range',a?.date_label);
  const flag=node('label','Obituary ',p),obit=node('input',undefined,flag);obit.type='checkbox';obit.checked=!!a?.obituary_person_id;
@@ -92,38 +92,40 @@ function archiveForm(a){
   status(count+' of '+files.length+' photographs uploaded. '+failures.join('; '));
  });
 }
-async function uploadOriginal(metadata,file){
- const send=async(action,form)=>{
-  const r=await fetch(base+prefix+action,{method:'POST',headers:{Authorization:'Bearer '+token,...staffHeaders},body:form});
-  const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
- };
- const form=new FormData();form.append('file',file);form.append('metadata',JSON.stringify(metadata));
- status('Uploading and verifying original privately…');
- const first=await send('upload-original',form);
+async function sendUpload(action,form,id=''){
+ const r=await fetch(base+prefix+action+(id?'?id='+encodeURIComponent(id):''),{method:'POST',headers:{Authorization:'Bearer '+token,...staffHeaders},body:form});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Upload failed');return data;
+}
+function uploadKey(type,metadata,file){
+ const key='history-upload:'+JSON.stringify([type,metadata,file.name,file.size,file.lastModified]);
+ let value=sessionStorage.getItem(key);if(!value){value=crypto.randomUUID();sessionStorage.setItem(key,value)}return {key,value};
+}
+async function finishVerifiedUpload(type,first,id=''){
+ if(first.completed)return type==='original'?{item:{item_id:first.item_id}}:{item_id:first.item_id};
  const bytes=Uint8Array.from(atob(first.verified),c=>c.charCodeAt(0));
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
- if(hash!==first.sha256)throw Error('Verified original transfer differs');
- status('Generating thumbnail from verified original…');
- const mime=first.path.endsWith('.pdf')?'application/pdf':file.type;
+ if(hash!==first.sha256)throw Error('Verified file transfer differs');
+ status('Generating thumbnail from verified stored file…');
+ const ext=first.path.split('.').pop().toLowerCase(),mime=({pdf:'application/pdf',png:'image/png',gif:'image/gif',webp:'image/webp',jpg:'image/jpeg',jpeg:'image/jpeg'})[ext];
+ if(!mime)throw Error('Unsupported stored file type');
  const thumb=await historyThumbnail(new Blob([bytes],{type:mime}));
  const next=new FormData();next.append('file',thumb,'thumbnail.jpg');next.append('ticket',first.ticket);
- status('Verifying thumbnail and registering Item…');
- return send('upload-thumbnail',next);
+ status('Verifying thumbnail and saving…');
+ return sendUpload(type==='original'?'upload-thumbnail':'upload-enhanced-thumbnail',next,id);
 }
-async function uploadEnhancement(id,file){
- const send=async(action,form)=>{
-  const r=await fetch(base+prefix+action+'?id='+encodeURIComponent(id),{method:'POST',headers:{Authorization:'Bearer '+token,...staffHeaders},body:form});
-  const data=await r.json();if(!r.ok)throw Error(data.error||'Enhancement upload failed');return data;
- };
- const form=new FormData();form.append('file',file);
+async function uploadOriginal(metadata,file,recoveryKey=null){
+ const k=recoveryKey?{value:recoveryKey}:uploadKey('original',metadata,file);
+ const form=new FormData();form.append('file',file);form.append('metadata',JSON.stringify({...metadata,client_key:k.value}));
+ status('Uploading and verifying original privately…');
+ const r=await finishVerifiedUpload('original',await sendUpload('upload-original',form));
+ if(k.key)sessionStorage.removeItem(k.key);return r;
+}
+async function uploadEnhancement(id,file,recoveryKey=null){
+ const k=recoveryKey?{value:recoveryKey}:uploadKey('enhancement',id,file);
+ const form=new FormData();form.append('file',file);form.append('client_key',k.value);
  status('Uploading and verifying enhanced version privately…');
- const first=await send('upload-enhanced',form),bytes=Uint8Array.from(atob(first.verified),c=>c.charCodeAt(0));
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
- if(digest!==first.sha256)throw Error('Verified enhanced file transfer differs');
- status('Generating thumbnail from verified enhanced file…');
- const thumb=await historyThumbnail(new Blob([bytes],{type:first.path.endsWith('.pdf')?'application/pdf':file.type}));
- const next=new FormData();next.append('file',thumb,'thumbnail.jpg');next.append('ticket',first.ticket);
- return send('upload-enhanced-thumbnail',next);
+ const r=await finishVerifiedUpload('enhancement',await sendUpload('upload-enhanced',form,id),id);
+ if(k.key)sessionStorage.removeItem(k.key);return r;
 }
 function itemForm(item,archive=null){
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
@@ -135,7 +137,7 @@ function itemForm(item,archive=null){
  const locked=item?.publication_status==='published'&&!admin;
  const enhancement=field(p,'Optional enhanced image or PDF');enhancement.type='file';enhancement.accept=original.accept;enhancement.disabled=!!locked;
  node('p','The original stays unchanged. An enhanced version supplies a new automatic thumbnail.',p);
- if(locked){node('p','This Item is published. Published changes require administrative review.',p);title.disabled=true;for(const e of Object.values(fields))e.disabled=true}
+ if(locked){node('p','This Item is published. Published changes require administrative review.',p);title.disabled=true;for(const e of Object.values(fields))e.disabled=true;button(p,'Suggest correction',()=>correctionForm('item',item.item_id));button(p,'Suggest a Person identification',()=>correctionForm('identification',item.item_id))}
  const publication=admin?field(p,'Publication',item?.publication_status||'draft',[['draft','Draft'],['published','Published']]):null;
  if(!locked)button(p,admin?'Save Item':'Save Item draft',async()=>{
   if(!item){if(!title.value.trim())throw Error('Enter an Item title');if(!original.files[0])throw Error('Select an original file');const r=await uploadOriginal({title:title.value,item_type:type.value,archive_id:archive?.archive_id},original.files[0]);item=(await api(prefix+'item?id='+encodeURIComponent(r.item.item_id))).item;}
@@ -155,7 +157,7 @@ function itemForm(item,archive=null){
    list.replaceChildren();node('h4','Registered files',list);
    const preview=node('div',undefined,list);let objectUrl;
    for(const f of r.files){
-    const label=f.role+' · version '+f.revision+' · '+(f.width&&f.height?f.width+' × '+f.height+' · ':'')+f.verification_status;
+    const label=f.role+' · version '+f.revision+' · '+(f.width&&f.height?f.width+' × '+f.height+' · ':'')+f.verification_status+(f.withdrawn?' (withdrawn)':'');
     if(f.github_path&&f.verification_status==='verified')button(list,label,async()=>{
      const response=await fetch(base+prefix+'asset?id='+encodeURIComponent(item.item_id)+'&path='+encodeURIComponent(f.github_path),{headers:{Authorization:'Bearer '+token,...staffHeaders}});
      if(!response.ok)throw Error('Verified file unavailable');
@@ -178,7 +180,7 @@ function identificationPanel(parent,id){
  button(controls,'Load identifications',async()=>{
   let data=await api(prefix+'identifications?id='+encodeURIComponent(id));
   let rows=data.positions.map(p=>({...p}));controls.replaceChildren();
-  node('p','Arrange positions from left to right. Use Unknown for a person not yet identified.',controls);
+  node('p','Arrange left to right within each row, starting with the front row. Label rows when needed. Use Unknown for an unidentified person.',controls);
   if(!data.editable)node('p','These identifications are read-only until administrative review is available.',controls);
   const positions=node('div',undefined,controls);
   function draw(){
@@ -191,7 +193,8 @@ function identificationPanel(parent,id){
      const choices=[['confirmed','Confirmed'],['tentative','Tentative'],['identified','Identified (existing)'],['caption_supported','Caption supported (existing)']];
      if(!choices.some(([v])=>v===row.identification_status))choices.push([row.identification_status,row.identification_status]);
      const st=field(line,'Identification status',row.identification_status,choices);st.disabled=!data.editable;st.onchange=()=>row.identification_status=st.value;
-    }else if(row.row_label){node('p','Row: '+row.row_label,line)}
+    }
+    const rowField=field(line,'Photograph row (optional)',row.row_label||'');rowField.disabled=!data.editable;rowField.oninput=()=>row.row_label=rowField.value;
     const note=field(line,'Identification notes',row.notes,null,true);note.disabled=!data.editable;note.oninput=()=>row.notes=note.value;
     if(data.editable){
      const actions=node('div',undefined,line);actions.className='history-actions';
@@ -212,7 +215,7 @@ function identificationPanel(parent,id){
    for(const person of r.persons)button(matches,person.display_name,()=>{
     if(rows.some(p=>p.person_id===person.person_id))throw Error('Person is already identified in this Item');
     const row={kind:'person',...person,identification_status:'tentative',notes:null};
-    if(replace.value){const i=Number(replace.value)-1;if(!Number.isInteger(i)||rows[i]?.kind!=='unknown')throw Error('Enter an existing Unknown position');row.notes=rows[i].notes;rows[i]=row;replace.value=''}else rows.push(row);
+    if(replace.value){const i=Number(replace.value)-1;if(!Number.isInteger(i)||rows[i]?.kind!=='unknown')throw Error('Enter an existing Unknown position');row.notes=rows[i].notes;row.row_label=rows[i].row_label||'';rows[i]=row;replace.value=''}else rows.push(row);
     matches.replaceChildren();draw();
    });
   });
@@ -223,5 +226,82 @@ function identificationPanel(parent,id){
  });
 }
 
+async function publishedHistory(){
+ const r=await fetch(base+'/public/history',{cache:'no-store'});if(!r.ok)throw Error('Published records unavailable');return r.json();
+}
+async function correctionSearch(){
+ const p=$('history-edit-panel');p.replaceChildren();node('h3','Find a published record',p);
+ const h=await publishedHistory(),q=field(p,'Search by title or reference'),matches=node('div',undefined,p);
+ const kind=field(p,'Correction type','item',[['item','Item details'],['archive','Archive or Album'],['identification','Identify a person in an Item']]);
+ function draw(){matches.replaceChildren();const k=kind.value,records=k==='archive'?h.archives:h.items;
+  for(const r of records.filter(r=>(r.title+' '+(r.archive_id||r.item_id)).toLowerCase().includes(q.value.trim().toLowerCase())))button(matches,r.title,()=>correctionForm(k,r.archive_id||r.item_id,h));
+  if(!matches.children.length)node('p','No matching published records.',matches);
+ }
+ q.oninput=draw;kind.onchange=draw;draw();
+}
+async function correctionForm(kind,id,history=null){
+ const p=$('history-edit-panel');p.replaceChildren();node('h3','Propose a correction',p);
+ const {record}=await api(prefix+'proposal-record?kind='+kind+'&id='+encodeURIComponent(id));
+ node('h4',record.title,p);node('p','Your proposed correction remains private until approved by the Rabbi or Secretary.',p);
+ let build;
+ if(kind==='identification'){
+  let person=null;const q=field(p,'Find Person by name'),matches=node('div',undefined,p),selected=node('p','No Person selected',p);
+  for(const row of record.identifications||[])node('p','Position '+(row.display_order??'?')+': '+row.display_name,p);
+  button(p,'Search Persons',async()=>{const r=await api(prefix+'proposal-persons?q='+encodeURIComponent(q.value));matches.replaceChildren();for(const personOption of r.persons)button(matches,personOption.display_name,()=>{person=personOption;selected.textContent=person.display_name;matches.replaceChildren()})});
+  const position=field(p,'Position, left to right (optional)');position.type='number';position.min='1';position.step='1';
+  const row=field(p,'Photograph row (optional)');
+  build=()=>{if(!person)throw Error('Select a Person');return {person_id:person.person_id,position:position.value?Number(position.value):null,row_label:row.value}};
+ }else{
+  const fields={};for(const [k,l] of (kind==='item'?[['title','Title'],['caption','Short caption'],['description','Description'],['date_label','Date'],['transcript','Transcript']]:[['title','Title'],['description','Description'],['date_label','Date']]))fields[k]=field(p,l,record[k],null,!['date_label','title'].includes(k));
+  let members=[...(record.members||[])],cover=record.cover_item_id||'',keyItem=record.key_item_id||'';
+  if(kind==='archive'){
+   const list=node('div',undefined,p),selectors=node('div',undefined,p);
+   function draw(){
+    list.replaceChildren();selectors.replaceChildren();node('h4','Proposed Item display order',list);
+    members.forEach((m,i)=>{const line=node('div',undefined,list);line.className='history-member';node('span',m.title,line);
+     button(line,'Move up',()=>{[members[i-1],members[i]]=[members[i],members[i-1]];draw()}).disabled=i===0;
+     button(line,'Move down',()=>{[members[i],members[i+1]]=[members[i+1],members[i]];draw()}).disabled=i===members.length-1;
+     button(line,'Remove',()=>{members.splice(i,1);if(cover===m.item_id)cover='';if(keyItem===m.item_id)keyItem='';draw()});
+    });
+    const opts=[['','Not selected'],...members.map(m=>[m.item_id,m.title])];const c=field(selectors,'Cover Item',cover,opts);c.onchange=()=>cover=c.value;
+    if(record.cover_person_id&&!cover)node('p','Existing portrait cover will be retained unless another Cover Item is selected.',selectors);
+    if(record.collection_type==='archive'){const k=field(selectors,'Key Item',keyItem,opts);k.onchange=()=>keyItem=k.value}
+   }
+   draw();const h=history||await publishedHistory(),search=field(p,'Find published Items to add'),matches=node('div',undefined,p);
+   button(p,'Search Items',()=>{matches.replaceChildren();for(const m of h.items.filter(m=>!members.some(x=>x.item_id===m.item_id)&&m.title.toLowerCase().includes(search.value.toLowerCase())))button(matches,m.title,()=>{members.push({item_id:m.item_id,title:m.title});matches.replaceChildren();draw()})});
+  }
+  build=()=>{const patch={};for(const [k,f] of Object.entries(fields)){const value=f.value.trim()||null;if(value!==(record[k]??null))patch[k]=value}
+   if(kind==='archive'){const ids=members.map(m=>m.item_id);if(JSON.stringify(ids)!==JSON.stringify(record.item_ids))patch.item_ids=ids;if((cover||null)!==record.cover_item_id)patch.cover_item_id=cover||null;if((keyItem||null)!==record.key_item_id)patch.key_item_id=keyItem||null}
+   return patch;
+  };
+ }
+ const reason=field(p,'Reason and supporting evidence','',null,true);
+ button(p,'Submit correction for review',async()=>{if(!reason.value.trim())throw Error('Explain why the correction is needed');const patch=build();if(!Object.keys(patch).length)throw Error('Change at least one field');await api(prefix+'proposals',{kind,id,expected_public:record,patch,reason:reason.value});await correctionQueue();status('Correction submitted and verified. The public record is unchanged.')});
+}
+async function correctionQueue(){
+ const p=$('history-edit-panel');p.replaceChildren();const admin=['rabbi','secretary'].includes(role);
+ node('h3',admin?'Review corrections':'My submitted corrections',p);
+ const {proposals}=await api(prefix+'proposals');if(!proposals.length)node('p','No submitted corrections.',p);
+ for(const q of proposals){const card=node('article',undefined,p);card.className='history-identification-position';node('h4',q.before.title+' — '+q.status,card);node('p','Submitted by '+q.submitted_by+' · '+q.submitted_at,card);node('p',q.reason,card);
+  for(const [k,v] of Object.entries(q.patch)){node('h4',k.replaceAll('_',' '),card);node('p','Previous: '+(q.before[k]==null?'Not recorded':JSON.stringify(q.before[k])),card);node('p','Proposed: '+(k==='person_id'&&q.proposed_person_name?q.proposed_person_name:v==null?'Remove value':JSON.stringify(v)),card)}
+  if(q.review_note)node('p','Review note: '+q.review_note,card);
+  if(admin&&q.status==='pending'){const note=field(card,'Review note','',null,true);for(const [decision,label] of [['approve','Approve and apply'],['reject','Reject correction']])button(card,label,async()=>{if(!confirm(decision==='approve'?'Apply this correction to the published record?':'Reject this correction?'))return;await api(prefix+'review-proposal?id='+encodeURIComponent(q.proposal_id),{decision,note:note.value});await correctionQueue();status('Correction '+(decision==='approve'?'approved and applied':'rejected')+' and verified.')})}
+ }
+}
+async function recoveryScreen(){
+ const p=$('history-edit-panel');p.replaceChildren();node('h3','Resume interrupted uploads',p);const {uploads}=await api(prefix+'upload-recovery');
+ if(!uploads.length)node('p','No pending uploads.',p);
+ for(const u of uploads){const card=node('article',undefined,p);card.className='history-identification-position';node('h4',u.title+' — '+u.upload_type,card);node('p',u.asset_state==='ready'?'Original file verified and stored.':'Reselect the same file to finish storing the bytes.',card);
+  const finish=async r=>{await workspace();const id=r.item?.item_id||r.item_id||u.item_id;itemForm((await api(prefix+'item?id='+encodeURIComponent(id))).item);status(r.replication_pending?'Upload verified; public replication pending.':'Upload completed and verified.')};
+  if(u.asset_state==='ready')button(card,'Resume verified file',async()=>finish(await finishVerifiedUpload(u.upload_type,await api(prefix+'resume-upload?type='+u.upload_type+'&id='+encodeURIComponent(u.ticket)),u.item_id)));
+  else{const file=field(card,'Reselect the same file');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/gif,application/pdf';
+   button(card,'Resume selected file',async()=>{if(!file.files[0])throw Error('Select the original upload file');await finish(u.upload_type==='original'?await uploadOriginal({title:u.title,item_type:u.item_type,archive_id:u.archive_id},file.files[0],u.client_key):await uploadEnhancement(u.item_id,file.files[0],u.client_key))});
+  }
+  if(u.upload_type==='original'&&u.archive_id)button(card,'Finish as standalone Item',async()=>{if(!confirm('Remove the pending upload from its original Archive?'))return;await api(prefix+'detach-upload?id='+encodeURIComponent(u.ticket),{});await recoveryScreen();status('Archive association removed from pending upload. Resume to finish.')});
+ }
+}
+$('history-correction').onclick=()=>run(correctionSearch,$('history-correction'));
+$('history-proposals').onclick=()=>run(correctionQueue,$('history-proposals'));
+$('history-recovery').onclick=()=>run(recoveryScreen,$('history-recovery'));
 if(token)workspace().catch(()=>{sessionStorage.removeItem(key);token='';status('Please authenticate to continue.')});
 

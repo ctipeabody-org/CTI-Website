@@ -9,7 +9,7 @@ const file=(i,role)=>versionedAsset(i?.files?.find(f=>f.role===role));
 const coverUrl=p=>typeof p==='string'&&(/^https:\/\//i.test(p)||/^assets\/portraits\/[a-zA-Z0-9_.-]+$/.test(p))?p:asset(p);
 const isImage=url=>/\.(jpg|jpeg|png|webp|gif)$/i.test(url.split('?')[0]);
 async function browserHistory(){
- const base=CTI_REPO.apiBase,key='cti-public-history:v6:'+base;
+ const base=CTI_REPO.apiBase,key='cti-public-history:v7:'+base;
  const get=async path=>{const r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error('History unavailable');return r.json()};
  let cached;try{cached=JSON.parse(localStorage.getItem(key))}catch{}
  for(let attempt=0;attempt<3;attempt++){

@@ -1,3 +1,5 @@
+import {undoIdentification} from './history-identification-editor.js';
+import {undoEnhancement} from './history-enhancement-undo.js';
 import {historyAdmin} from './history-editor-auth.js';
 import {readEditableItem,saveItemMetadata} from './history-item-editor.js';
 import {archiveDetail,saveArchive} from './history-archive-editor.js';
@@ -8,6 +10,8 @@ const normalized=a=>({collection_type:a.collection_type,title:a.title?.trim(),de
 export async function undoHistoryMetadata(db,actor,original){
  if(!historyAdmin(actor)||!original||!['update','undo'].includes(original.operation)||original.source!=='history-editor')throw Error('Historical metadata Undo requires Rabbi or Secretary');
  if(await db.prepare('SELECT 1 FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())throw Error('This change has already been undone');
+ if(original.entity_type==='item_identifications')return undoIdentification(db,actor,original);
+ if(original.entity_type==='item_files')return undoEnhancement(db,actor,original);
  const previous=JSON.parse(original.before_json),after=JSON.parse(original.after_json),id=original.entity_id;
  if(original.entity_type==='item'&&['Update historical Item','Restore historical Item metadata'].includes(original.summary)){
   const current=await readEditableItem(db,actor,id);
@@ -21,8 +25,11 @@ export async function undoHistoryMetadata(db,actor,original){
   const beforeIds=previous.members.map(m=>m.item_id);
   // Older audit snapshots do not capture removed association notes. Restore metadata
   // and order only if the membership set is unchanged; never guess missing links.
-  if(!jsonEqual([...beforeIds].sort(),[...after.item_ids].sort()))throw Error('Membership additions/removals require administrative review');
-  const archive=await saveArchive(db,actor,{archive_id:id,expected_version:current.version,...Object.fromEntries(archiveFields.map(k=>[k,previous[k]])),appear_on_timeline:!!previous.appear_on_timeline,item_ids:beforeIds},original.change_id);
+  const exact=Array.isArray(after.membership_snapshot)&&previous.members.every(m=>Object.hasOwn(m,'notes'));
+  const memberRows=a=>a.members.map(m=>({item_id:m.item_id,display_order:m.display_order,notes:m.notes??null}));
+  if(exact&&!jsonEqual(memberRows(current),after.membership_snapshot))throw Error('Archive membership changed since this edit');
+  if(!exact&&!jsonEqual([...beforeIds].sort(),[...after.item_ids].sort()))throw Error('Older membership addition/removal lacks a complete snapshot; review it manually');
+  const archive=await saveArchive(db,actor,{archive_id:id,expected_version:current.version,...Object.fromEntries(archiveFields.map(k=>[k,previous[k]])),appear_on_timeline:!!previous.appear_on_timeline,item_ids:beforeIds},original.change_id,{restore:exact?memberRows(previous):null});
   return {verified:true,archive};
  }
  throw Error('This historical change requires administrative review; no assets or links were removed');

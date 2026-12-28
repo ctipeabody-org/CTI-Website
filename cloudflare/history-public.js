@@ -18,7 +18,9 @@ export async function readHistory(db) {
     AND f.role IN ('original','enhanced','thumbnail','transcription') ORDER BY CASE WHEN f.role='thumbnail' AND ((f.width=800 AND f.height=600) OR (f.width=600 AND f.height=800)) THEN 0 ELSE 1 END,f.sequence,f.revision DESC`);
   // Keep distinct sequences, but only the current public derivative revision
   // for each sequence. Older revisions remain registered and immutable in D1/GitHub.
+  const withdrawn=(await all("SELECT name FROM sqlite_master WHERE type='table' AND name='history_withdrawn_derivatives'")).length?new Set((await all('SELECT item_id,github_path FROM history_withdrawn_derivatives')).map(f=>f.item_id+':'+f.github_path)):new Set();
   const seen=new Set(),files=allFiles.filter(f=>{
+   if(withdrawn.has(f.item_id+':'+f.github_path))return false;
    if(!['enhanced','thumbnail'].includes(f.role))return true;
    const key=[f.item_id,f.role,f.sequence].join(':');if(seen.has(key))return false;seen.add(key);return true;
   });
@@ -46,7 +48,7 @@ export async function cachedHistory(env) {
  if(!kv) return readHistory(db);
  const revision=async()=>Number((await db.prepare('SELECT revision FROM history_cache_revision WHERE id=1').first()).revision);
  for(let attempt=0;attempt<3;attempt++){
-  const version=await revision(),key='public-history:v6:'+version;
+  const version=await revision(),key='public-history:v7:'+version;
   let cached;
   try{cached=await kv.get(key,'json')}catch(e){console.warn('History cache read failed',String(e))}
   if(cached&&cached.revision===version&&cached.data&&await revision()===version)return cached.data;

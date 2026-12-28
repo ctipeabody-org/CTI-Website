@@ -1,3 +1,6 @@
+import {recoveryList,resumeUpload,detachRecoveryArchive} from './history-upload-recovery.js';
+import {proposalRecord,submitProposal,listProposals,reviewProposal} from './history-proposals.js';
+import {searchPublicIdentificationPersons} from './history-identification-editor.js';
 import {undoHistoryMetadata} from './history-undo.js';
 import {beginEnhancement,finishEnhancement,enhancementStatus} from './history-enhancement.js';
 import {historyPrivateStorage,publishedPrivateAsset,replicatePublishedAssets,editorHistoryAsset} from './history-private-storage.js';
@@ -506,6 +509,14 @@ if(url.pathname.startsWith('/v2/history-editor/')){
  try{
   if(request.method==='GET'){
    if(action==='obituary-persons'){const q=String(url.searchParams.get('q')||'').trim();return respond({persons:q.length<2?[]:(await db.prepare("SELECT person_id,display_name,public_portrait FROM persons WHERE life_status='deceased' AND instr(lower(display_name),lower(?))>0 ORDER BY display_name LIMIT 30").bind(q).all()).results});}
+   if(action==='proposals')return respond({proposals:await listProposals(db,actor)});
+   if(action==='upload-recovery')return respond({uploads:await recoveryList(db,actor)});
+   if(action==='resume-upload'){
+    const r=await resumeUpload(db,actor,url.searchParams.get('type'),id,historyPrivateStorage(db,actor));
+    return respond(r.completed?r:{...r,verified:githubBase64(r.verified)});
+   }
+   if(action==='proposal-record')return respond({record:await proposalRecord(db,actor,url.searchParams.get('kind'),id)});
+   if(action==='proposal-persons')return respond({persons:await searchPublicIdentificationPersons(db,actor,url.searchParams.get('q'))});
    if(action==='identifications')return respond(await readIdentifications(db,actor,id));
    if(action==='enhancement')return respond(await enhancementStatus(db,actor,id));
    if(action==='asset'){
@@ -533,12 +544,13 @@ if(url.pathname.startsWith('/v2/history-editor/')){
     if(!(file instanceof File)||file.size>(['upload-original','upload-enhanced'].includes(action)?20:2)*1024*1024)return respond({error:'Invalid upload'},400);
     const bytes=new Uint8Array(await file.arrayBuffer()),storage=historyPrivateStorage(db,actor);
     if(action==='upload-original'){
-     const r=await beginHistoryIntake(db,subs,actor,JSON.parse(form.get('metadata')),bytes,storage);
-     return respond({ticket:r.ticket,item_id:r.item_id,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+     const metadata=JSON.parse(form.get('metadata'));metadata.client_key||=crypto.randomUUID();
+     const r=await beginHistoryIntake(db,subs,actor,metadata,bytes,storage);
+     return respond(r.completed?r:{...r,verified:githubBase64(r.verified)});
     }
     if(action==='upload-enhanced'){
-     const r=await beginEnhancement(db,subs,actor,id,bytes,storage);
-     return respond({ticket:r.ticket,path:r.path,sha256:r.sha256,verified:githubBase64(r.verified)});
+     const r=await beginEnhancement(db,subs,actor,id,bytes,storage,String(form.get('client_key')||crypto.randomUUID()));
+     return respond(r.completed?r:{...r,verified:githubBase64(r.verified)});
     }
     if(action==='upload-enhanced-thumbnail'){
      const result=await finishEnhancement(db,subs,actor,String(form.get('ticket')),bytes,storage);
@@ -552,6 +564,9 @@ if(url.pathname.startsWith('/v2/history-editor/')){
     return respond(await finishHistoryIntake(db,subs,actor,String(form.get('ticket')),bytes,storage));
    }
    const b=await request.json();
+   if(action==='detach-upload')return respond(await detachRecoveryArchive(db,actor,id));
+   if(action==='proposals')return respond(await submitProposal(db,actor,b));
+   if(action==='review-proposal')return respond(await reviewProposal(db,actor,id,b));
    if(action==='identifications')return respond(await saveIdentifications(db,actor,id,b));
    if(action==='archive')return respond({archive:await saveArchive(db,actor,b)});
    if(action==='co-creators')return respond({archive:await addCoCreator(db,actor,id,b.person_id)});
@@ -825,7 +840,7 @@ if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
  const db=env.CTI_V2_DB;
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
- if(original&&['item','archive'].includes(original.entity_type)){
+ if(original&&['item','archive','item_identifications','item_files'].includes(original.entity_type)){
   if(!['rabbi','secretary'].includes(role))return respond({error:'Historical Undo requires Rabbi or Secretary'},403);
   try{return respond({ok:true,...await undoHistoryMetadata(db,{personId:actor.personId,role},original)})}catch(e){return respond({error:e.message},409)}
  }

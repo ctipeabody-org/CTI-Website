@@ -1,3 +1,4 @@
+import {approvalPredicate,approvalWrites,verifyApproval} from './history-review-guard.js';
 import {requireHistoryActor,canEditHistoryItem,historyAdmin} from './history-editor-auth.js';
 const fields=['title','caption','description','date_label','provenance','transcript'];
 export async function readEditableItem(db,actor,id){
@@ -5,8 +6,8 @@ export async function readEditableItem(db,actor,id){
  if(!await canEditHistoryItem(db,actor,id))throw Error('Item not found or access denied');
  return db.prepare('SELECT item_id,item_type,publication_status,creator_person_id,'+fields.join(',')+' FROM items WHERE item_id=?').bind(id).first();
 }
-export async function saveItemMetadata(db,actor,id,input,undoOf=null){
- if(undoOf&&!historyAdmin(actor))throw Error('Administrative Undo permission required');
+export async function saveItemMetadata(db,actor,id,input,undoOf=null,proposal=null){
+ if((undoOf||proposal)&&!historyAdmin(actor))throw Error('Administrative Undo permission required');
  const before=await readEditableItem(db,actor,id);
  if(!historyAdmin(actor)&&before.publication_status!=='draft')throw Error('Only draft metadata may be edited until review is implemented');
  if(JSON.stringify(input.expected)!==JSON.stringify(before))throw Error('Item changed; reload before saving');
@@ -35,15 +36,18 @@ export async function saveItemMetadata(db,actor,id,input,undoOf=null){
  const auditId=crypto.randomUUID();
  // Repeat dependencies inside the write transaction, not just in preliminary reads.
  const extra=[],extraArgs=[];
+ if(proposal){extra.push(approvalPredicate);extraArgs.push(proposal.id)}
  if(undoOf){extra.push("NOT EXISTS(SELECT 1 FROM change_history WHERE undo_of_change_id=?)");extraArgs.push(undoOf)}
  if(publication==='published'&&before.publication_status!=='published')extra.push("intake_status='complete'");
  if(publication==='draft'&&before.publication_status==='published'){extra.push("NOT EXISTS(SELECT 1 FROM item_collection_memberships m JOIN item_collections a ON a.collection_id=m.collection_id WHERE m.item_id=items.item_id AND a.publication_status='published')")}
  if(publication==='published'&&!values[fields.indexOf('transcript')]?.trim())extra.push("NOT EXISTS(SELECT 1 FROM item_collections a WHERE a.key_item_id=items.item_id AND a.publication_status='published' AND a.presentation_type='archive')");
  const result=await db.batch([
   db.prepare('UPDATE items SET '+fields.map(k=>k+'=?').join(',')+',publication_status=? WHERE item_id=? AND publication_status=? AND creator_person_id IS ? AND '+fields.map(k=>k+' IS ?').join(' AND ')+(extra.length?' AND '+extra.join(' AND '):'')).bind(...values,publication,id,before.publication_status,before.creator_person_id,...fields.map(k=>before[k]),...extraArgs),
-  db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary,undo_of_change_id) SELECT ?,?,?,?,?,?,?,?,'history-editor',?,? WHERE changes()=1").bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after),undoOf?'undo':'update',actor.role||'congregant',undoOf?'Restore historical Item metadata':'Update historical Item',undoOf)
+  db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,changed_by_person_id,before_json,after_json,operation,changed_by_role,source,summary,undo_of_change_id) SELECT ?,?,?,?,?,?,?,?,'history-editor',?,? WHERE changes()=1").bind(auditId,'item',id,actor.personId,JSON.stringify(before),JSON.stringify(after),undoOf?'undo':'update',actor.role||'congregant',undoOf?'Restore historical Item metadata':'Update historical Item',undoOf),
+  ...approvalWrites(db,actor,proposal,auditId)
  ]);
  if(result[0].meta.changes!==1||result[1].meta.changes!==1)throw Error('Item changed; reload before saving');
+ await verifyApproval(db,proposal,auditId);
  const saved=await readEditableItem(db,actor,id);
  if(JSON.stringify(saved)!==JSON.stringify(after))throw Error('Saved Item differs from requested values');
  return saved;

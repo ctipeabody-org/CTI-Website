@@ -43,7 +43,7 @@ test('verified files commit canonical Item, audit and Album association in a rea
  CREATE TABLE archive_creators(collection_id TEXT,person_id TEXT,created_at TEXT);
  INSERT INTO archive_creators VALUES('CTI-TEST','P123','2026-12-25');
  CREATE TABLE item_persons(item_id TEXT,person_id TEXT);
- CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,PRIMARY KEY(collection_id,item_id));
+ CREATE TABLE item_collection_memberships(collection_id TEXT REFERENCES item_collections,item_id TEXT REFERENCES items,display_order INTEGER,notes TEXT,PRIMARY KEY(collection_id,item_id));
  CREATE TABLE change_history(change_id TEXT PRIMARY KEY,entity_type TEXT,entity_id TEXT,changed_by_person_id TEXT,before_json TEXT,after_json TEXT,operation TEXT,changed_by_role TEXT,source TEXT,summary TEXT);
  CREATE TRIGGER complete_guard BEFORE UPDATE OF intake_status ON items WHEN NEW.intake_status='complete' AND (NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='original' AND verification_status='verified') OR NOT EXISTS(SELECT 1 FROM item_files WHERE item_id=NEW.item_id AND role='thumbnail' AND ((width=800 AND height=600) OR (width=600 AND height=800)) AND verification_status='verified')) BEGIN SELECT RAISE(ABORT,'Incomplete files'); END;
  `);

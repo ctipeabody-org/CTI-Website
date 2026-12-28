@@ -41,6 +41,11 @@ export function historyPrivateStorage(db,actor){
    await db.prepare("UPDATE history_private_assets SET state='ready' WHERE path=? AND state='writing' AND sha256=? AND created_by_person_id=?").bind(path,sha,actor.personId).run();
    if((await metadata(db,path))?.state!=='ready')throw Error('Private asset registration failed');
   },
+  async readExisting(path){
+   const m=await metadata(db,path);
+   if(!m||m.created_by_person_id!==actor.personId||m.state!=='ready')return null;
+   return readBytes(db,m);
+  },
   async readVerified(path,sha){
    const m=await metadata(db,path);
    if(!m||m.state!=='ready'||m.sha256!==sha||m.created_by_person_id!==actor.personId)throw Error('Private asset unavailable');
@@ -52,6 +57,8 @@ export function historyPrivateStorage(db,actor){
 // never because someone guessed a storage path or has an unconfirmed draft ticket.
 export async function publishedPrivateAsset(db,path){
  if(!validPath(path))return null;
+ const withdrawn=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='history_withdrawn_derivatives'").bind().first();
+ if(withdrawn&&await db.prepare('SELECT 1 FROM history_withdrawn_derivatives WHERE github_path=?').bind(path).first())return null;
  const m=await db.prepare("SELECT a.path,a.sha256,a.size_bytes,a.created_by_person_id,a.state FROM history_private_assets a JOIN item_files f ON f.github_path=a.path JOIN items i ON i.item_id=f.item_id WHERE a.path=? AND a.state IN ('ready','replicated') AND f.verification_status='verified' AND i.publication_status='published'").bind(path).first();
  if(!m)return null;
  let data;
@@ -62,6 +69,7 @@ export async function publishedPrivateAsset(db,path){
  }
  // Recheck publication after reading all chunks.
  if(!await db.prepare("SELECT 1 FROM item_files f JOIN items i ON i.item_id=f.item_id WHERE f.github_path=? AND f.verification_status='verified' AND i.publication_status='published'").bind(path).first())return null;
+ if(withdrawn&&await db.prepare('SELECT 1 FROM history_withdrawn_derivatives WHERE github_path=?').bind(path).first())return null;
  if(!data)return {redirectPath:path,sha256:m.sha256};
  return {bytes:data,sha256:m.sha256,mime:mimeFor(path)};
 }
@@ -84,7 +92,8 @@ export async function editorHistoryAsset(db,actor,id,path){
 // deletes the verified private copy: the publication-gated route is the fallback.
 export async function replicatePublishedAssets(db,actor,id,publicStorage){
  if(!historyAdmin(actor))throw Error('Administrative publication permission required');
- const rows=(await db.prepare("SELECT a.path,a.sha256,a.size_bytes,a.created_by_person_id,a.state FROM history_private_assets a JOIN item_files f ON f.github_path=a.path JOIN items i ON i.item_id=f.item_id WHERE i.item_id=? AND i.publication_status='published' AND a.state='ready' AND f.verification_status='verified'").bind(id).all()).results;
+ const installed=await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='history_withdrawn_derivatives'").bind().first();
+ const rows=(await db.prepare("SELECT a.path,a.sha256,a.size_bytes,a.created_by_person_id,a.state FROM history_private_assets a JOIN item_files f ON f.github_path=a.path JOIN items i ON i.item_id=f.item_id WHERE i.item_id=? AND i.publication_status='published' AND a.state='ready' AND f.verification_status='verified'"+(installed?" AND NOT EXISTS(SELECT 1 FROM history_withdrawn_derivatives w WHERE w.item_id=i.item_id AND w.github_path=a.path)":"")).bind(id).all()).results;
  for(const m of rows){
   const file=await publishedPrivateAsset(db,m.path);
   if(!file)throw Error('Publication changed before replication');

@@ -16,6 +16,7 @@ test('ordered known and unknown positions, retained metadata, scope and stale-wr
  `);
  sql.exec(readFileSync(new URL('../cloudflare/history-archive-fields.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/history-finalization.sql',import.meta.url),'utf8'));
  sql.exec("UPDATE items SET creator_person_id='P1'; INSERT INTO item_unknown_positions VALUES('ITM000001','',2,'Unknown');");
  let race=null;
  const db={prepare:q=>{const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),execute:()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})});return {...bind(),bind}},batch:async ss=>{if(race){race();race=null}sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
