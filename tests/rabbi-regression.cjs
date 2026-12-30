@@ -43,14 +43,15 @@ test('Canonical inventory derives weekly book and portion from folder',()=>{
 test('Unified Rabbi composer uses shared layout and role gate',()=>{const s=read('admin/email.html');assert.match(read('admin/rabbinical-email.html'),/email\.html\?mode=rabbi/);assert.ok(s.includes("session.role!=='rabbi'"));assert.ok(s.includes("CTIEmailLayout.render"));assert.ok(s.includes("rabbi@ctipeabody.org"));assert.ok(s.includes("readOnly=true"));assert.ok(s.includes("/rabbinical-email-templates"));});
 test('Rabbi navigation includes both tools',()=>{assert.match(read('admin/admin-shell.js'),/"Rabbi":\[\["Torah Studio"[^\]]+\],\["Rabbinical Communications"/)});
 test('Active Rabbi script DOM IDs exist',()=>{const h=read('admin/torah-studio.html');for(const m of read('admin/torah-publisher.js').matchAll(/\$\('([\w-]+)'\)/g))assert.ok(h.includes('id="'+m[1]+'"'),'Torah Studio missing '+m[1]);const email=read('admin/email.html'),framework=read('templates/email/framework.html');for(const id of ['subject','message','reply-to','recipient-mode','send-email','email-framework'])assert.ok(email.includes('id="'+id+'"'),id);for(const id of ['preview-heading','preview-message','preview-extra','preview-closing'])assert.ok(framework.includes('id="'+id+'"'),id)});
-test('Podcast matching prefers exact Apple episode and rejects ambiguous or wrong-year matches',()=>{
+test('Podcast matching uses the numbered episode, not the title',()=>{
  vm.runInNewContext(read('assets/podcast-match.js'),sandbox);
- const P=sandbox.window.CTIPodcast,item={title:'Fixture sermon',year:2027};
- const ep={title:item.title,published:'2027-01-15',appleUrl:'https://podcasts.apple.com/us/podcast/test/id123?i=456',url:'https://rss.com/podcasts/test/456'};
+ const P=sandbox.window.CTIPodcast,item={book:1,portion:12,date:'2026-12-25',title:'Blessing Future Generations',year:2026};
+ const ep={title:'A Different Title',season:1,episode:12,episodeType:'full',appleUrl:'https://podcasts.apple.com/us/podcast/test/id123?i=456',url:'https://rss.com/podcasts/test/456'};
  assert.equal(P.match(item,[ep]),ep.appleUrl);
  assert.equal(P.match(item,[{...ep,appleUrl:null}]),ep.url);
  assert.equal(P.match(item,[{...ep,appleUrl:null,url:null}]),null);
- assert.equal(P.match(item,[{...ep,published:'2026-01-15'}]),null);
+ assert.equal(P.match(item,[{...ep,season:2}]),null);
+ assert.equal(P.match(item,[{...ep,episodeType:'bonus'}]),null);
  assert.equal(P.match(item,[ep,{...ep,url:'https://example.invalid/other'}]),null);
 });
 test('Eastern winter and summer publication conversion',()=>{
@@ -62,3 +63,4 @@ test('Eastern winter and summer publication conversion',()=>{
  assert.equal(convert('2027-07-16','21:30'),'2027-07-17T01:30:00.000Z');
 });
 console.log('Rabbi regression: '+pass+' passed, '+fail+' failed');process.exitCode=fail?1:0;
+

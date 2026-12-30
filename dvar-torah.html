@@ -10,7 +10,7 @@
 <main id="main"><section class="page-hero"><div class="wrap torah-header"><div class="eyebrow" id="eyebrow">D’var Torah</div><h1 id="title">Loading D’var Torah…</h1><p class="lead" id="byline"></p></div></section>
 <section><div class="wrap"><div class="torah-actions"><a class="btn" href="html/rabbi/torah.html">← All D’vrei Torah</a><a id="podcast" class="btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Listen to podcast ↗</a></div><article id="reading" class="content torah-reading" aria-live="polite"></article></div></section></main>
 <footer><div class="wrap"><p>Congregation Tifereth Israel · 8 Pierpont Street · Peabody, MA 01960</p></div></footer>
-<script src="assets/site.js"></script><script src="assets/torah-files.js"></script><script src="assets/torah-markdown.js"></script><script>
+<script src="assets/site.js"></script><script src="assets/torah-files.js"></script><script src="assets/torah-markdown.js"></script><script src="assets/podcast-match.js?v=20261230-identity"></script><script>
 (async function(){
  const title=document.getElementById('title'),reading=document.getElementById('reading');
  try{
@@ -29,7 +29,7 @@
  document.getElementById('byline').textContent=record.byline||'Rabbi Phillip Blue';
  // The title is displayed in the page heading; do not duplicate its Markdown H1.
  reading.innerHTML=CTITorahMarkdown.render(markdown.replace(/^\s*#\s+[^\n]+\n/, '').trim());
- const link=record.podcast;
+ const link=await CTIPodcast.link(record);
  if(typeof link==='string'&&/^https:\/\//.test(link)){const a=document.getElementById('podcast');a.href=link;a.hidden=false;}
  }catch(e){title.textContent='D’var Torah unavailable';reading.textContent=e.message;console.error(e)}
 })();

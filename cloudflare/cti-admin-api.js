@@ -1,3 +1,4 @@
+import '../assets/podcast-match.js';
 import {recoveryList,resumeUpload,detachRecoveryArchive} from './history-upload-recovery.js';
 import {proposalRecord,submitProposal,listProposals,reviewProposal} from './history-proposals.js';
 import {searchPublicIdentificationPersons} from './history-identification-editor.js';
@@ -217,7 +218,7 @@ if(source&&current.sourceSha&&source.sha!==current.sourceSha&&new TextDecoder().
 if(!source||new TextDecoder().decode(un64(source.content.replace(/\s/g,'')))!==current.content)await save(env,path,current.content,source?.sha,'Release scheduled CTI Reader: '+item.recordId);
 if(entry.status!=='published'||entry.published===false){
 if(!entry.date){entry.date=current.date||new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(current.releaseAt));const display=new Date(entry.date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'});entry.eyebrow=(entry.category==='holiday'?'High Holiday Sermon':'D’var Torah · '+entry.name)+' · '+display;}
-let match=null;try{const podcast=torahDecode(await gh(env,'content/podcast-episodes.json'));const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'');const name=norm(entry.name),year=Number(entry.year);const candidates=(podcast.episodes||[]).filter(ep=>{const description=String(ep.description||'').replace(/<[^>]*>/g,' ');const body=norm(ep.title+' '+description);if(!name||!(body.includes('parashat'+name)||body.includes('parashah'+name)||norm(ep.title)===norm(entry.title)))return false;const published=ep.published||ep.pubDate||ep.date;if(!published)return false;return new Date(published).getFullYear()===year&&/^https:\/\//.test(ep.url||'')});if(candidates.length===1)match=candidates[0].appleUrl||candidates[0].url}catch(e){console.warn('Reader podcast lookup skipped',e.message)}
+let match=null;try{const podcast=torahDecode(await gh(env,'content/podcast-episodes.json'));match=globalThis.CTIPodcast.match(entry,podcast.episodes||[])}catch(e){console.warn('Reader podcast lookup skipped',e.message)}
 if(match&&!entry.podcast)entry.podcast=match;entry.status='published';delete entry.published;await save(env,'content/dvar-torah/index.json',JSON.stringify(catalog,null,2)+'\n',idx.sha,'Publish scheduled CTI Reader index: '+item.recordId)}
 await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'published',publishedAt:new Date().toISOString(),content:undefined}));
 }catch(e){await kv.put('reader:'+item.recordId,JSON.stringify({...current,status:'failed',error:e.message,failedAt:new Date().toISOString()}));throw e}}

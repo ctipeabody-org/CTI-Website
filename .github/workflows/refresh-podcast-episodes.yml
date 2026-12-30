@@ -6,6 +6,9 @@ on:
   push:
     paths:
       - scripts/update_podcast_episodes.py
+      - assets/podcast-match.js
+      - tests/podcast-identity.cjs
+      - tests/test_podcast_catalog.py
       - .github/workflows/refresh-podcast-episodes.yml
 permissions:
   contents: write
@@ -22,7 +25,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python tests/test_podcast_catalog.py && node tests/podcast-identity.cjs
       - run: python scripts/update_podcast_episodes.py
+      - run: node tests/podcast-identity.cjs
       - name: Publish refreshed catalog
         run: |
           git config user.name "github-actions[bot]"
@@ -33,3 +38,4 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+
