@@ -23,14 +23,30 @@ function field(parent,label,value='',options=null,multi=false){
 async function workspace(){
  const w=await api(prefix+'workspace');role=w.role||'congregant';$('history-admin-back').hidden=!['rabbi','secretary'].includes(role);$('history-proposals').textContent=['rabbi','secretary'].includes(role)?'Review corrections':'My submitted corrections';$('history-login').hidden=true;$('history-editor').hidden=false;$('history-actor').textContent='Editing as '+w.name;
  for(const [id,records,open] of [['my-archives',w.archives,async a=>archiveForm((await api(prefix+'archive?id='+encodeURIComponent(a.archive_id))).archive)],['my-items',w.items,async i=>itemForm((await api(prefix+'item?id='+encodeURIComponent(i.item_id))).item)]]){
-  const root=$(id);root.replaceChildren();if(!records.length)node('p','No records yet.',root);
-  for(const record of records)button(root,record.title+' ('+record.publication_status+')',()=>open(record));
+  const root=$(id);root.replaceChildren();
+  const select=node('select','',root);
+  select.setAttribute('aria-label',id==='my-archives'?'My Archives':'My Items');
+  select.style.cssText='background:var(--deep);color:white;font-weight:650;box-sizing:border-box;cursor:pointer';
+  const key=id==='my-archives'?'archive_id':'item_id';
+  select.add(new Option(records.length?(id==='my-archives'?'Select an Archive or Album':'Select an Item'):'No records yet.',''));
+  for(const record of [...records].sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'})))select.add(new Option(record.title+' ('+record.publication_status+')',record[key]));
+  select.disabled=!records.length;
+  select.onchange=async()=>{
+   const record=records.find(r=>String(r[key])===select.value);if(!record)return;
+   if($('history-edit-panel').children.length&&!confirm('Switch records? Any unsaved edits in the open editor will be lost.')){select.value=select.dataset.current||'';return}
+   const other=$(id==='my-archives'?'my-items':'my-archives').querySelector('select');
+   select.disabled=true;if(other)other.disabled=true;
+   try{status('');await open(record);select.dataset.current=select.value;if(other){other.value='';other.dataset.current=''}}
+   catch(e){select.value=select.dataset.current||'';status(e.message)}
+   finally{select.disabled=!records.length;if(other)other.disabled=other.options.length<=1}
+  };
  }
 }
 $('history-login').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);const r=await shared.authenticate({email:f.get('email'),passcode:f.get('passcode')});token=r.token;await workspace();e.target.reset()})};
 $('new-archive').onclick=()=>archiveForm(null);
 $('new-item').onclick=()=>itemForm(null);
 function archiveForm(a){
+ for(const id of ['my-archives','my-items']){const select=$(id).querySelector('select');if(select){select.value=id==='my-archives'?(a?.archive_id||''):'';select.dataset.current=select.value}}
  const p=$('history-edit-panel');p.replaceChildren();node('h3',a?'Edit Archive or Album':'Create Archive or Album',p);
  if(a?.publication_status==='published'&&!['rabbi','secretary'].includes(role)){node('p','This Archive is published. Published changes require administrative review.',p);node('h4',a.title,p);node('p',a.description||'',p);for(const m of a.members||[])node('p',m.title,p);button(p,'Suggest correction',()=>correctionForm('archive',a.archive_id));return}
  const type=field(p,'Type',a?.collection_type||'archive',[['archive','Historical Archive'],['album','Album']]);
@@ -128,6 +144,7 @@ async function uploadEnhancement(id,file,recoveryKey=null){
  if(k.key)sessionStorage.removeItem(k.key);return r;
 }
 function itemForm(item,archive=null){
+ for(const id of ['my-archives','my-items']){const select=$(id).querySelector('select');if(select){select.value=id==='my-items'?(item?.item_id||''):'';select.dataset.current=select.value}}
  const p=$('history-edit-panel');p.replaceChildren();node('h3',item?'Edit Item':'Create Item',p);
  const title=field(p,'Title',item?.title);
  const type=field(p,'Item type',item?.item_type||'photograph',[['photograph','Photograph'],['article','Article'],['document','Document'],['object','Object']]);type.disabled=!!item;
