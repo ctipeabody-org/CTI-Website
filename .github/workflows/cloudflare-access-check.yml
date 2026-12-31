@@ -14,6 +14,7 @@ jobs:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      - uses: actions/checkout@v4
       - name: Verify read-only Cloudflare access
         shell: bash
         run: |
@@ -34,8 +35,13 @@ jobs:
                   raise SystemExit(label+' failed')
               print(label+': PASS')
               return data['result']
-          db='/d1/database/9e48f330-f3f3-4ca6-8975-51f8468cc050'
-          call('Database metadata',db)
-          call('Database read query',db+'/query',{'sql':'SELECT COUNT(*) AS n FROM persons'})
-          call('Worker settings','/workers/scripts/cti-admin-api/settings')
+          with open('cloudflare/wrangler.jsonc') as f:
+              config=json.load(f)
+          binding=next(b for b in config['d1_databases'] if b['binding']=='CTI_V2_DB')
+          assert binding['database_name']=='cti-v2', 'Unexpected canonical database'
+          db='/d1/database/'+binding['database_id']
+          metadata=call('V2 database metadata',db)
+          assert metadata['name']==binding['database_name'], 'Database name mismatch'
+          call('V2 database read query',db+'/query',{'sql':'SELECT COUNT(*) AS n FROM persons'})
+          call('Worker settings','/workers/scripts/'+config['name']+'/settings')
           PY
