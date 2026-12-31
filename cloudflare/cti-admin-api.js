@@ -15,7 +15,7 @@ import { archiveDetail, saveArchive, searchCoCreators, addCoCreator } from './hi
 import { readEditableItem, saveItemMetadata } from './history-item-editor.js';
 import { cachedHistory } from './history-public.js';
 // CTI administration API — Cloudflare Worker (module syntax).
-// Secrets: ADMIN_PASSWORD, MELDADOS_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
+// Secrets: ADMIN_PASSWORD, CONGREGATION_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
 // Passwords and GitHub token are NEVER exposed to the browser.
 // SITE_ORIGIN must explicitly identify the approved website.
 // Configure GITHUB_REPOSITORY as a Worker environment variable.
@@ -147,7 +147,7 @@ const hmac=async(secret,msg)=>{const key=await crypto.subtle.importKey('raw',enc
 async function passwordCheck(input,secret){if(!secret)return false;const digest=await hmac(secret,'CTI password check');const candidate=await hmac(input,'CTI password check');return eq(digest,candidate)}
 async function issue(role,secret){const payload=b64(enc.encode(JSON.stringify({role,exp:Date.now()+8*3600e3,nonce:crypto.randomUUID()})));return payload+'.'+b64(await hmac(secret,payload))}
 const ADMIN_SESSION_KEY='auth:active-admin-session';
-const permitted=(role,area)=>({torah:['rabbi'],email:['rabbi','secretary'],schedule:['rabbi','secretary'],history:['rabbi','secretary','board'],meldados:['rabbi','secretary','board','congregant']})[area]?.includes(role)||false;
+const permitted=(role,area)=>({torah:['rabbi'],email:['rabbi','secretary'],schedule:['rabbi','secretary'],history:['rabbi','secretary','board'],meldados:['rabbi','secretary','board']})[area]?.includes(role)||false;
 const routeArea=path=>path==='/newsletter/upload'?'history':path.startsWith('/torah/')?'torah':path.startsWith('/newsletter/')||path==='/announcements/email'||path.startsWith('/congregational-email')||path==='/mailing-list'||path.startsWith('/unsubscribe/')||path.startsWith('/meldathos/reminder-')||path==='/meldathos/subscribers'?'email':path.startsWith('/events/')?'schedule':path.startsWith('/leadership/')?'history':path.startsWith('/meldados/')?'meldados':null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function verify(req,env){
@@ -158,7 +158,7 @@ async function verify(req,env){
  try{
   if(!eq(un64(s),await hmac(env.SESSION_SECRET,p)))return null;
   data=JSON.parse(new TextDecoder().decode(un64(p)));
-  if(!(data.exp>Date.now()&&['rabbi','president','secretary','board','congregant'].includes(data.role)))return null;
+  if(!(data.exp>Date.now()&&['rabbi','president','secretary','board'].includes(data.role)))return null;
  }catch{return null}
  return data.role;
 }
@@ -490,7 +490,7 @@ if(url.pathname==='/relationships/review'){
  }
  return respond({error:'Method not allowed'},405);
 }
-if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(env.PRESIDENT_PASSWORD&&await passwordCheck(body.password,env.PRESIDENT_PASSWORD))role='president';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';else if(await passwordCheck(body.password,env.MELDADOS_PASSWORD))role='congregant';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
+if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(env.PRESIDENT_PASSWORD&&await passwordCheck(body.password,env.PRESIDENT_PASSWORD))role='president';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
  return respond({token:session,role,expiresIn:28800})}
 
 const subs=env.CTI_MELDATHO_SUBSCRIPTIONS;
@@ -502,25 +502,40 @@ const sendMail=async(to,subject,body)=>{
 };
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
-// Person-bound congregant sessions, separate from staff authorization.
-if(url.pathname==='/person-session'&&request.method==='POST'){
- if(!subs||!env.MELDADOS_PASSWORD)return respond({error:'Authentication is temporarily unavailable. Please try again.'},503);
- const ip=request.headers.get('CF-Connecting-IP')||'unknown';
- const bucket=Math.floor(Date.now()/900000);
- const attemptKey='person-auth-attempt:'+await subKey(ip)+':'+bucket;
+// One canonical site-wide Person session, independent of staff authorization.
+const memberSessionTtl=8*3600;
+const memberBearer=()=>request.headers.get('Authorization')?.replace(/^Bearer /i,'')||'';
+const personSession=async(value)=>{
+ if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;
+ const session=await subs.get('person-session:'+value,'json');
+ if(!session||session.version!==2)return null;
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(session.email).all()).results;
+ return matches.length===1&&matches[0].person_id===session.personId?{personId:session.personId,email:session.email,name:matches[0].display_name}:null;
+};
+if(url.pathname==='/person-session'){
+ if(request.method==='POST'&&url.searchParams.get('action')==='logout'){
+  const t=memberBearer();if(subs&&/^[a-f0-9-]{72}$/.test(t))await subs.delete('person-session:'+t);
+  return respond({ok:true});
+ }
+ if(url.searchParams.has('action'))return respond({error:'Unknown session action'},404);
+ if(request.method==='GET'){
+  const session=await personSession(memberBearer());
+  return session?respond({name:session.name,email:session.email}):respond({error:'Sign in to continue'},401);
+ }
+ if(request.method!=='POST')return respond({error:'Method not allowed'},405);
+ if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Authentication temporarily unavailable'},503);
+ const ip=request.headers.get('CF-Connecting-IP')||'unknown',attemptKey='person-auth-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
  const attempts=Number(await subs.get(attemptKey)||0);
- if(attempts>=10)return respond({error:'Too many identification attempts. Please try again in 15 minutes.'},429);
+ if(attempts>=10)return respond({error:'Too many sign-in attempts. Please try again in 15 minutes.'},429);
  await subs.put(attemptKey,String(attempts+1),{expirationTtl:1800});
-
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
- if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return respond({error:'Please enter a valid email address.'},400);
- if(typeof b.passcode!=='string'||!b.passcode.trim()||b.passcode.length>256)return respond({error:'Please enter the CTI passcode.'},400);
- if(!await passwordCheck(b.passcode,env.MELDADOS_PASSWORD))return respond({error:'The CTI passcode is incorrect.'},401);
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current'").bind(email).all()).results;
- if(matches.length!==1)return respond({error:'Your email address could not be uniquely matched to an eligible Person record. Please contact the synagogue office.'},409);
- const session=token();await subs.put('person-session:'+session,JSON.stringify({personId:matches[0].person_id,email,name:matches[0].display_name}),{expirationTtl:3600});return respond({ok:true,token:session,name:matches[0].display_name,expiresIn:3600});
+ if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof b.passcode!=='string'||b.passcode.length>256||!await passwordCheck(b.passcode,env.CONGREGATION_PASSWORD))return respond({error:'Invalid email or congregation password'},401);
+ const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(email).all()).results;
+ if(matches.length!==1)return respond({error:'Email could not be uniquely matched to a current member; contact the office'},409);
+ const session=token();
+ await subs.put('person-session:'+session,JSON.stringify({version:2,personId:matches[0].person_id,email}),{expirationTtl:memberSessionTtl});
+ return respond({token:session,name:matches[0].display_name,email,expiresIn:memberSessionTtl});
 }
-const personSession=async(value)=>{if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;const s=await subs.get('person-session:'+value,'json');if(!s)return null;const eligible=await env.CTI_V2_DB.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND p.membership_status='Current' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(s.personId,s.email).first();return eligible?s:null;};
 
 if(url.pathname.startsWith('/v2/history-editor/')){
  const session=await personSession(request.headers.get('Authorization')?.replace(/^Bearer /i,''));
@@ -609,20 +624,9 @@ if(url.pathname.startsWith('/v2/history-editor/')){
 }
 
 
-if(url.pathname==='/directory-session'&&request.method==='POST'){
- if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Directory authentication unavailable'},503);
- const ip=request.headers.get('CF-Connecting-IP')||'unknown',key='directory-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
- const attempts=Number(await subs.get(key)||0);if(attempts>=10)return respond({error:'Try again in 15 minutes'},429);
- await subs.put(key,String(attempts+1),{expirationTtl:1800});
- const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
- if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof b.password!=='string'||b.password.length>256||!await passwordCheck(b.password,env.CONGREGATION_PASSWORD))return respond({error:'Invalid email or congregation password'},401);
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(email).all()).results;
- if(matches.length!==1)return respond({error:'Email could not be uniquely matched; contact the office'},409);
- const session=token();await subs.put('directory-session:'+session,JSON.stringify({personId:matches[0].person_id,email}),{expirationTtl:3600});return respond({token:session});
-}
 if(['/directory/people','/directory/me'].includes(url.pathname)){
  const t=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');
- const session=/^[a-f0-9-]{72}$/.test(t)&&subs?await subs.get('directory-session:'+t,'json'):null;
+ const session=await personSession(t);
  if(!session)return respond({error:'Authenticate to continue'},401);
  const db=env.CTI_V2_DB,id=session.personId;
  if(!await db.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(id,session.email).first())return respond({error:'Session expired'},401);
@@ -631,7 +635,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  // Every Directory route has an explicit method. Only the unified save can
  // mutate relational records; portrait and session lifecycles are independent.
  if(url.searchParams.getAll('action').length>1)return respond({error:'Ambiguous Directory action'},400);
- const allowed=url.pathname==='/directory/people'?(action===null?['GET']:null):new Map([[null,['GET']],['groups',['GET']],['relationships',['GET']],['save',['POST']],['portrait',['GET','POST']],['portrait-recover',['POST']],['logout',['POST']]]).get(action);
+ const allowed=url.pathname==='/directory/people'?(action===null?['GET']:null):new Map([[null,['GET']],['groups',['GET']],['relationships',['GET']],['save',['POST']],['portrait',['GET','POST']],['portrait-recover',['POST']]]).get(action);
  if(!allowed)return respond({error:'Directory action not found'},404);
  if(!allowed.includes(request.method))return respond({error:'Method not allowed'},405);
  // Household identity and address fields come exclusively from canonical D1.
@@ -768,7 +772,6 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  }
 
 
- if(action==='logout'){await subs.delete('directory-session:'+t);return respond({ok:true})}
  if(action==='portrait'&&request.method==='GET'){
   try{const filename=url.searchParams.get('version');if(filename)return respond({photo:'data:image/jpeg;base64,'+githubBase64(await previousPortrait(db,id,filename))});return respond(await portraitState(db,id))}catch(e){return respond({error:e.message},409)}
  }

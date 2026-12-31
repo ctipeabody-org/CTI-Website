@@ -44,11 +44,12 @@ try{
  browser=await ({chromium,webkit})[process.env.CTI_BROWSER||'chromium'].launch();
  const page=await browser.newPage({viewport:{width:1200,height:900}});
  page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(({base,staffToken})=>{if(location.origin===base)sessionStorage.setItem('ctiInstitutionalAdminSession',staffToken)},{base,staffToken});
+ await page.addInitScript(({base,staffToken})=>{if(location.origin===base)localStorage.setItem('ctiInstitutionalAdminSession',staffToken)},{base,staffToken});
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===base)return route.continue();
   if(u.origin!==apiBase)return route.abort();
+  if(u.pathname==='/public/meldathos')return route.fulfill({json:{people:[{id:'P00004',englishName:'Fixture Memorial',hebrewName:'',hebrewDay:10,hebrewMonth:'Tevet',approved:true}]},headers:{'access-control-allow-origin':'*'}});
   const method=req.method(),body=req.postDataBuffer();
   if(method==='POST')calls.push({path:u.pathname,action:u.searchParams.get('action'),body:JSON.parse(body.toString())});
   const real=await worker.fetch(new Request(req.url(),{method,headers:await req.allHeaders(),...(body?{body}:{})}),env);
@@ -57,7 +58,7 @@ try{
  // Sort by stable row identity instead of physical rowid, since Undo reinserts exact original IDs.
  const logicalState=()=>JSON.stringify(['persons','contact_methods','households','household_members','person_groups','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences'].map(t=>rows('SELECT * FROM '+t).map(r=>JSON.stringify(r)).sort()));
  const original=logicalState();
- const identify=async()=>{await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel(/(?:CTI|Congregant) passcode/i).fill(env.MELDADOS_PASSWORD);await page.getByRole('button',{name:'Identify',exact:true}).click();await page.getByText('Identified as Fixture Relative',{exact:true}).waitFor()};
+ const identify=async()=>{await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel(/(?:CTI|Congregant) passcode/i).fill(env.CONGREGATION_PASSWORD);await page.getByRole('button',{name:'Identify',exact:true}).click();await page.getByText('Identified as Fixture Relative',{exact:true}).waitFor()};
  // Staff enables one Group via real staff UI and authenticated Person identity.
  await page.goto(base+'/admin/groups.html');
  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('G1');
@@ -72,6 +73,7 @@ try{
  assert.equal(rows("SELECT changed_by_person_id FROM change_history WHERE source='Groups'")[0].changed_by_person_id,'P00002');
  // Congregant browses private Directory and stages every category in one draft.
  await page.goto(base+'/directory.html');
+ await page.getByRole('button',{name:'Sign out'}).waitFor();await page.getByRole('button',{name:'Sign out'}).click();
  await page.getByLabel('Registered email').fill('p00001@example.test');
  await page.getByLabel('Congregation password').fill(env.CONGREGATION_PASSWORD);
  await page.getByRole('button',{name:'Authenticate',exact:true}).click();
@@ -127,8 +129,22 @@ try{
  await page.getByRole('button',{name:'Directory',exact:true}).click();
  await page.getByLabel('Search directory').waitFor();
  assert.deepEqual(await page.locator('.directory-member h3').allTextContents(),['Fixture Relative']);
+ const memberLoginCount=calls.filter(c=>c.path==='/person-session'&&c.action===null).length;
+ await page.goto(base+'/update-meldatho.html?id=P00004');
+ await page.getByText('Editing as Accepted Fixture Owner',{exact:true}).waitFor();
+ assert.equal(await page.locator('#person').inputValue(),'P00004');
+ assert.equal(await page.getByRole('button',{name:'Sign in',exact:true}).isVisible(),false);
+ await page.goto(base+'/subscribe-meldados.html');
+ await page.getByText('Editing as Accepted Fixture Owner',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Sign in',exact:true}).isVisible(),false);
+ await page.goto(base+'/directory.html');
+ await page.getByLabel('Search directory').waitFor();
+ assert.equal(calls.filter(c=>c.path==='/person-session'&&c.action===null).length,memberLoginCount,'Directory, Meldatho Update and Notifications reuse one sign-in');
  await page.getByRole('button',{name:'Sign out'}).click();
  await page.getByRole('button',{name:'Authenticate',exact:true}).waitFor();
+ await page.goto(base+'/update-meldatho.html?id=P00004');
+ await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
+ assert.equal(await page.locator('#editor').isVisible(),false);
  // Staff review and undo both saves, then the policy; existing rows are restored.
  await page.goto(base+'/admin/changes.html');
  await page.getByText('Change history loaded.',{exact:true}).waitFor();await identify();

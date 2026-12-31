@@ -20,7 +20,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    if(u.origin===base)return route.continue();
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
    const respond=(json,status=200)=>route.fulfill({json,status,headers});
-   if(u.pathname==='/directory-session')return respond({token:'fixture'});
+   if(u.pathname==='/person-session'&&u.searchParams.get('action')==='logout')return route.fulfill({json:{ok:true},headers});if(u.pathname==='/person-session')return respond({token:'fixture'});
    if(u.pathname==='/directory/people')return respond({people:[{display_name:person.display_name}]});
    if(u.pathname!=='/directory/me')return route.abort();
    const action=u.searchParams.get('action');

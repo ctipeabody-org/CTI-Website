@@ -28,7 +28,7 @@ try{
    else throw Error('Unexpected route '+action);
    await r.fulfill({json:data,headers});
   });
-  await page.addInitScript(()=>sessionStorage.setItem('ctiHistoryPersonSession','test'));
+  await page.addInitScript(()=>localStorage.setItem('ctiPersonSessionV2','test'));
   await page.goto('http://127.0.0.1:8765/history-contribute.html');
   await page.getByRole('button',{name:'Find published record to correct'}).click();
   await page.getByRole('button',{name:item.title,exact:true}).click();

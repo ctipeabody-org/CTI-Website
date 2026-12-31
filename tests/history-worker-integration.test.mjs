@@ -21,7 +21,7 @@ for(const withNotes of [false,true])test('real Worker sessions, co-creator, priv
  for(const p of ['history-archive-fields.sql','history-private-assets.sql','change-history-schema.sql','history-finalization.sql'])sql.exec(readFileSync(new URL('../cloudflare/'+p,import.meta.url),'utf8'));
  const db={prepare:q=>{const bind=(...args)=>{args=args.map(a=>a instanceof ArrayBuffer?new Uint8Array(a):a);return {first:async()=>sql.prepare(q).get(...args),all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),execute:()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}})}};return {...bind(),bind}},batch:async ss=>{sql.exec('BEGIN');try{const results=ss.map(s=>s.execute());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}};
  const map=new Map(),kv={get:async(k,t)=>t==='json'?JSON.parse(map.get(k)||'null'):map.get(k),put:async(k,v)=>map.set(k,v),delete:async k=>map.delete(k)};
- const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://example.test',MELDADOS_PASSWORD:'synthetic congregant passcode',ADMIN_PASSWORD:'synthetic staff passcode',SESSION_SECRET:'synthetic session secret',GITHUB_REPOSITORY:'test/fixture',GITHUB_TOKEN:'not-a-real-token'};
+ const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://example.test',CONGREGATION_PASSWORD:'synthetic congregant passcode',ADMIN_PASSWORD:'synthetic staff passcode',SESSION_SECRET:'synthetic session secret',GITHUB_REPOSITORY:'test/fixture',GITHUB_TOKEN:'not-a-real-token'};
  const publicFiles=new Map(),actualFetch=globalThis.fetch;
  globalThis.fetch=async(input,options={})=>{
   const url=new URL(input);assert.equal(url.origin,'https://api.github.com');assert.match(url.pathname,/^\/repos\/test\/fixture\/contents\//);
@@ -34,7 +34,7 @@ for(const withNotes of [false,true])test('real Worker sessions, co-creator, priv
  const prefix='/v2/history-editor/';
  try{
   assert.equal((await request(prefix+'workspace')).status,401);
-  const login=async email=>(await ok('/person-session',{body:{email,passcode:env.MELDADOS_PASSWORD}})).token;
+  const login=async email=>(await ok('/person-session',{body:{email,passcode:env.CONGREGATION_PASSWORD}})).token;
   const owner=await login('owner@example.test'),co=await login('co@example.test'),staffPerson=await login('reviewer@example.test');
   const admin=await ok('/login',{body:{password:env.ADMIN_PASSWORD}}),staff=admin.token;
   assert.ok(staff,'staff session issued');

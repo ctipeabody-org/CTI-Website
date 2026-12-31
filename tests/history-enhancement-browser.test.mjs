@@ -24,7 +24,7 @@ try{
    await route.fulfill({json:data,headers});
   });
   await page.addInitScript(()=>{
-   sessionStorage.setItem('ctiHistoryPersonSession','test');
+   localStorage.setItem('ctiPersonSessionV2','test');
    const original=window.fetch;
    window.fetch=async function(input,init){
     if(String(input).includes('/upload-enhanced-thumbnail')&&init?.body instanceof FormData){

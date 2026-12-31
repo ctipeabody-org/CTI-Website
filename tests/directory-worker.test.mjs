@@ -11,11 +11,11 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
  const request=(path,{token,body,method=body===undefined?'GET':'POST'}={})=>worker.fetch(new Request('https://fixture.test'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
  const ok=async(path,opts)=>{const r=await request(path,opts);assert.equal(r.status,200,path+' '+await r.clone().text());return r.json()};
  const status=async(path,opts,code)=>{const r=await request(path,opts);assert.equal(r.status,code,path+' '+await r.text())};
- const me='/directory/me',save=me+'?action=save',login='/directory-session';
+ const me='/directory/me',save=me+'?action=save',login='/person-session';
  try{
   await status('/directory/people',{},401);
-  await status(login,{body:{email:'p00005@example.test',password:env.CONGREGATION_PASSWORD}},409);
-  const {token}=await ok(login,{body:{email:'p00001@example.test',password:env.CONGREGATION_PASSWORD}});
+  await status(login,{body:{email:'p00005@example.test',passcode:env.CONGREGATION_PASSWORD}},409);
+  const {token}=await ok(login,{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const list=await ok('/directory/people',{token});
   assert.deepEqual(list.people.map(p=>p.display_name).sort(),['Fixture Owner','Fixture Relative']);
   assert.ok(list.people.every(p=>Object.keys(p).sort().join(',')==='display_name,public_portrait'));
@@ -26,7 +26,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
    const loginResult=await ok('/login',{body:{password:'fixture-'+role}});
    assert.equal(loginResult.role,role);staff[role]=loginResult.token;
   }
-  const {token:personSession}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.MELDADOS_PASSWORD}});
+  const {token:personSession}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const setting=(groupId,enabled,expected=false)=>({operation:'self-enrollment',groupId,enabled,expected,personSession});
   await status(groupAdmin,{token:staff.rabbi,body:{...setting('G1',true),personSession:undefined}},401);
   assert.deepEqual((await ok(groupRoute,{token})).groups,[],'Protected flags are never honored');
@@ -106,7 +106,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   ];
   for(const [path,body,code] of obsolete){await status(path,{token,body},code);assert.equal(legacyState(),unchanged,'Rejected obsolete route must not change or audit records')}
   for(const action of ['contact','not-a-route',''])await status(me+'?action='+action,{token},404);
-  for(const action of ['save','logout','portrait-recover'])await status(me+'?action='+action,{token},405);
+  for(const action of ['save','portrait-recover'])await status(me+'?action='+action,{token},405);
   await status('/directory/people',{token,body:{}},405);
   await status(me,{token,method:'PATCH',body:{}},405);
   assert.deepEqual(await ok(me,{token}),legacyMe);
@@ -198,7 +198,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal((await ok(me,{token})).households[0].street_address,null);
   assert.equal((await ok(me,{token})).households[0].household_id,selfHouse.household_id);
   // No automatic joining another household merely because the addresses match.
-  const {token:otherToken}=await ok(login,{body:{email:'p00003@example.test',password:env.CONGREGATION_PASSWORD}});
+  const {token:otherToken}=await ok(login,{body:{email:'p00003@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const otherMe=await ok(me,{token:otherToken});
   assert.deepEqual(otherMe.households.map(h=>h.household_id),['H2']);
   sql.exec("DELETE FROM household_members WHERE person_id='P00003'");
@@ -288,7 +288,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   // Staff Changes listing must expose the Group and Directory entries, with Undo links.
   const changes=await ok('/changes?type=Group',{token:staff.rabbi});
   assert.ok(changes.entries.some(e=>e.change_id===policy1&&e.undone));
-  await ok(me+'?action=logout',{token,body:{}});
+  await ok('/person-session?action=logout',{token,body:{}});
   await status(me,{token},401);
   assert.equal(rows("PRAGMA foreign_key_check").length,0);
  }finally{globalThis.fetch=previousFetch;sql.close()}
@@ -305,7 +305,7 @@ test('Directory saves work with D1 row keys in a different property order and no
   const wrap=stmt=>({...stmt,all:async()=>({results:(await stmt.all()).results.map(order)}),first:async()=>order(await stmt.first()),bind:(...args)=>wrap(stmt.bind(...args))});
   env.CTI_V2_DB={...db,prepare:q=>wrap(db.prepare(q))};
   const request=async(path,{token,body}={})=>worker.fetch(new Request('https://fixture.test'+path,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);
-  const login=await request('/directory-session',{body:{email:'p00001@example.test',password:env.CONGREGATION_PASSWORD}});
+  const login=await request('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   assert.equal(login.status,200);
   const {token}=await login.json(),r=await (await request('/directory/me',{token})).json();
   assert.equal(r.consent,null);
@@ -332,5 +332,29 @@ test('Directory saves work with D1 row keys in a different property order and no
   assert.equal(rows("SELECT count(*) AS n FROM person_group_memberships WHERE person_id='P00001' AND group_id='G-future'")[0].n,1);
   assert.equal(rows("SELECT count(*) AS n FROM relationships WHERE person_id_1='P00001' AND person_id_2='P00004'")[0].n,1);
 
+ }finally{sql.close()}
+});
+
+test('one member session works across Directory, Meldatho editing and preferences and revokes everywhere',async()=>{
+ const {sql,env}=createDirectoryFixture();
+ const request=(path,{token,body}={})=>worker.fetch(new Request('https://fixture.test'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})}),env);
+ try{
+  sql.exec("INSERT INTO relationships VALUES('R1','P00001','P00004','friend','confirmed',NULL,NULL)");
+  assert.equal((await request('/directory-session',{body:{email:'p00001@example.test',password:env.CONGREGATION_PASSWORD}})).status,401);
+  assert.equal((await request('/person-session',{body:{email:'p00001@example.test',passcode:env.MELDADOS_PASSWORD}})).status,401);
+  const login=await request('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
+  assert.equal(login.status,200);const {token,expiresIn}=await login.json();assert.equal(expiresIn,28800);
+  const identity=await (await request('/person-session',{token})).json();assert.equal(identity.name,'Fixture Owner');
+  assert.equal((await request('/directory/me',{token})).status,200);
+  const edit=await request('/meldathos/update-request',{body:{personSession:token,action:'list'}});
+  assert.equal(edit.status,200,await edit.clone().text());assert.deepEqual((await edit.json()).people.map(p=>p.id),['P00004']);
+  assert.equal((await request('/meldathos/preferences',{body:{personSession:token}})).status,200);
+  // A member's identity must never grant staff privileges.
+  assert.equal((await request('/groups-editor',{token})).status,403);
+  assert.equal((await request('/person-session?action=logout',{token,body:{}})).status,200);
+  assert.equal((await request('/person-session',{token})).status,401);
+  assert.equal((await request('/directory/me',{token})).status,401);
+  assert.equal((await request('/meldathos/update-request',{body:{personSession:token,action:'list'}})).status,401);
+  assert.equal((await request('/meldathos/preferences',{body:{personSession:token}})).status,401);
  }finally{sql.close()}
 });

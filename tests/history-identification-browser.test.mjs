@@ -25,7 +25,7 @@ try{
    }else throw Error('Unexpected route '+action);
    await route.fulfill({json:data,headers});
   });
-  await page.addInitScript(()=>sessionStorage.setItem('ctiHistoryPersonSession','test'));
+  await page.addInitScript(()=>localStorage.setItem('ctiPersonSessionV2','test'));
   await page.goto('http://127.0.0.1:8765/history-contribute.html');
   await page.getByRole('button',{name:'Test photograph (draft)'}).click();
   await page.getByRole('button',{name:'Load identifications'}).click();

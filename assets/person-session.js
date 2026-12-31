@@ -1,1 +1,25 @@
-window.CTIPersonSession=(()=>{let current=null;return {async authenticate(api,{name,email,passcode}){const normalized=email.trim().toLowerCase();if(!/^\S+@[^\s@]+\.[^\s@]+$/.test(normalized))throw Error('Please enter a valid email address.');if(!passcode||!passcode.trim())throw Error('Please enter the CTI passcode.');current=null;let res,data;try{res=await fetch(api+'/person-session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:normalized,passcode})});data=await res.json()}catch(e){throw Error('Authentication is temporarily unavailable. Please try again.')}if(!res.ok||!data.token)throw Error(data.error||'Authentication is temporarily unavailable. Please try again.');current={token:data.token,email:normalized,name:data.name,expires:Date.now()+data.expiresIn*1000};return current.token},clear(){current=null}}})();
+/* One CTI member identity for Directory, Meldathos, History and staff attribution. */
+window.CTIPersonSession=(()=>{
+ const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
+ const key='ctiPersonSessionV2',staffKey='ctiInstitutionalAdminSession';
+ const directory=new URL('../directory.html',document.currentScript.src),root=new URL('.',directory);
+ const token=()=>localStorage.getItem(key)||'';
+ const clear=()=>localStorage.removeItem(key);
+ async function call(path,body,credential=token()){
+  const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',authorization:'Bearer '+credential},body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await r.json();
+  if(!r.ok){if(r.status===401&&credential&&credential===token())clear();const e=Error(data.error||'Request failed');e.status=r.status;throw e}
+  return data;
+ }
+ async function authenticate({email,passcode}){
+  const previous=token(),r=await call('/person-session',{email:email.trim().toLowerCase(),passcode},'');
+  if(!r.token)throw Error('Sign-in could not be verified');
+  if(previous&&previous!==r.token){await call('/person-session?action=logout',{},previous);localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey)}
+  localStorage.setItem(key,r.token);return {...r,token:r.token};
+ }
+ async function current(){if(!token())return null;try{return {...await call('/person-session'),token:token()}}catch(e){if(e.status===401)return null;throw e}}
+ async function logout(){const t=token();if(t)await call('/person-session?action=logout',{},t);clear();localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey)}
+ function signIn(){const url=new URL(directory);url.searchParams.set('next',location.pathname+location.search+location.hash);location.assign(url)}
+ function returnAfterSignIn(){const next=new URLSearchParams(location.search).get('next');if(!next)return false;try{const u=new URL(next,root);if(u.origin!==root.origin||!u.pathname.startsWith(root.pathname)||u.pathname===directory.pathname||!u.pathname.endsWith('.html'))return false;location.replace(u);return true}catch{return false}}
+ return {token,current,authenticate,logout,clear,call,signIn,returnAfterSignIn,key};
+})();
