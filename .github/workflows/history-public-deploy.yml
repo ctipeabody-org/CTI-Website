@@ -3,7 +3,7 @@ name: Deploy public History API
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs']
+    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/change-history-schema.sql', 'cloudflare/directory-privacy-levels.sql', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs']
 concurrency:
   group: history-public-deploy
   cancel-in-progress: false
@@ -37,6 +37,21 @@ jobs:
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=history-finalization.sql
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=portrait-versions-schema.sql
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=directory-portrait-recovery.sql
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --file=change-history-schema.sql
+      - name: Widen directory privacy level constraint and reset legacy consent once
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --command="SELECT sql FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'" > /tmp/cti-directory-schema.json
+          state=$(python -c "import json,re; d=json.load(open('/tmp/cti-directory-schema.json')); assert len(d)==1 and d[0]['success']; r=d[0]['results']; assert len(r)==1; s=re.sub(r'\\s+','',r[0]['sql'].lower()); assert 'check(opted_inin(0,1))' in s or \"check(typeof(opted_in)='integer'andopted_in>=0)\" in s; print('legacy' if 'check(opted_inin(0,1))' in s else 'current')")
+          if [ "$state" = legacy ]; then
+            npx --yes wrangler@4 d1 execute cti-v2 --remote --file=directory-privacy-levels.sql
+          fi
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --command="SELECT sql FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'" > /tmp/cti-directory-schema-verified.json
+          python -c "import json,re; d=json.load(open('/tmp/cti-directory-schema-verified.json')); s=re.sub(r'\\s+','',d[0]['results'][0]['sql'].lower()); assert \"check(typeof(opted_in)='integer'andopted_in>=0)\" in s; print('Directory privacy constraint verified')"
+
       - name: Install canonical Group self-enrollment setting if absent
         working-directory: cloudflare
         env:

@@ -8,13 +8,14 @@ const guard=condition=>"SELECT CASE WHEN "+condition+" THEN 1 ELSE abs(-92233720
 const owner=id=>typeof id==='string'&&/^P[0-9]+$/.test(id);
 const normalizeIds=ids=>[...new Set(ids)].sort();
 
-export function directoryScope(id,{consent=false,contacts=false,relationships=false,householdIds=[],groupIds=[],relatedIds=[]}={}){
- if(!owner(id)||[householdIds,groupIds,relatedIds].some(a=>!Array.isArray(a)||a.length>100||a.some(v=>typeof v!=='string'||!v||v.length>150)))throw Error('Invalid history scope');
- return {personId:id,consent:!!consent,contacts:!!contacts,relationships:!!relationships,householdIds:normalizeIds(householdIds),groupIds:normalizeIds(groupIds),relatedIds:normalizeIds(relatedIds)};
+export function directoryScope(id,{consent=false,contacts=false,relationships=false,householdIds=[],groupIds=[],relatedIds=[],familyIds=[],privacyVersion}={}){
+ if(!owner(id)||[householdIds,groupIds,relatedIds,familyIds].some(a=>!Array.isArray(a)||a.length>100||a.some(v=>typeof v!=='string'||!v||v.length>150)))throw Error('Invalid history scope');
+ return {personId:id,consent:!!consent,contacts:!!contacts,relationships:!!relationships,householdIds:normalizeIds(householdIds),groupIds:normalizeIds(groupIds),relatedIds:normalizeIds(relatedIds),...(familyIds.length?{familyIds:normalizeIds(familyIds)}:{}),...(privacyVersion===1?{privacyVersion:1}:{})};
 }
 const tableSpecs=scope=>{
  const id=scope.personId,households=JSON.stringify(scope.householdIds),groups=JSON.stringify(scope.groupIds),related=JSON.stringify(scope.relatedIds);
  const specs=[{key:'person',table:'persons',keys:['person_id'],columns:['person_id','life_status','membership_status',...editable],where:'person_id=?',args:[id],person:true}];
+ if(scope.familyIds?.length)specs.push({key:'familyPersons',table:'persons',keys:['person_id'],where:'person_id IN (SELECT value FROM json_each(?))',args:[JSON.stringify(scope.familyIds)]});
  if(scope.consent)specs.push({key:'consent',table:'person_directory_preferences',keys:['person_id'],where:'person_id=?',args:[id]});
  if(scope.contacts)specs.push({key:'contacts',table:'contact_methods',keys:['contact_id'],where:'person_id=?',args:[id]});
  if(scope.householdIds.length){
@@ -80,6 +81,9 @@ export async function undoDirectoryChange(db,original,actor,role){
  if(original.entity_type!=='Person'||original.source!=='Directory'||original.operation!=='update'||original.summary!=='Directory information updated')throw Error('This Directory history cannot be undone');
  const id=original.entity_id,before=readAuditedSnapshot(original.before_json,id),after=readAuditedSnapshot(original.after_json,id);
  if(!same(before.scope,after.scope))throw Error('Inconsistent audit scopes');
+ // Never reinterpret consent to the old name/portrait checkbox as permission
+ // to disclose contacts; historical consent remains readable.
+ if(before.scope.privacyVersion!==1&&before.consent?.some(r=>r.opted_in===1)&&!same(before.consent,after.consent))throw Error('Prior directory consent cannot be restored under the new privacy levels');
  const plan=await snapshotPlan(db,before.scope),{specs,expression,args}=plan;
  const deletes=[],inserts=[],updates=[],extraGuards=[],ancestry=[];
  for(const sp of specs){
@@ -93,7 +97,7 @@ export async function undoDirectoryChange(db,original,actor,role){
   }
   const touched=(a,b)=>{
    for(const r of [a,b].filter(Boolean)){
-    if(sp.key==='contacts'&&r.person_id!==id||sp.key==='memberships'&&(r.person_id!==id||!before.scope.groupIds.includes(r.group_id))||sp.key==='notifications'&&r.subscriber_person_id!==id||sp.key==='relationships'&&r.person_id_1!==id&&r.person_id_2!==id||sp.key==='householdMembers'&&r.person_id!==id||sp.key==='households'&&!before.scope.householdIds.includes(r.household_id)||sp.key==='consent'&&r.person_id!==id)throw Error('History would affect another Person');
+    if(sp.key==='contacts'&&r.person_id!==id||sp.key==='memberships'&&(r.person_id!==id||!before.scope.groupIds.includes(r.group_id))||sp.key==='notifications'&&r.subscriber_person_id!==id||sp.key==='relationships'&&r.person_id_1!==id&&r.person_id_2!==id||sp.key==='householdMembers'&&r.person_id!==id&&!before.scope.familyIds?.includes(r.person_id)||sp.key==='households'&&!before.scope.householdIds.includes(r.household_id)||sp.key==='familyPersons'&&(!before.scope.familyIds?.includes(r.person_id)||r.person_id===id)||sp.key==='consent'&&r.person_id!==id)throw Error('History would affect another Person');
    }
    // Restoring email cannot create an ambiguous identity with another Person.
    if(a&&sp.key==='contacts'&&a.method_type==='email'&&a.normalized_value)extraGuards.push(db.prepare(guard("NOT EXISTS(SELECT 1 FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=lower(?) AND person_id<>?)")).bind(a.normalized_value,id));
@@ -104,12 +108,12 @@ export async function undoDirectoryChange(db,original,actor,role){
    const now=have.get(key);
    if(!now){touched(row,null);inserts.push({sp,stmt:insert(db,sp,row)});continue}
    const cols=sp.columns.filter(c=>!sp.keys.includes(c)&&!same(row[c],now[c]));
-   if(cols.length){touched(row,now);updates.push(update(db,sp,row,now,cols))}
+   if(cols.length){touched(row,now);if(sp.key==='familyPersons'&&cols.some(c=>c!=='membership_status'))throw Error('Family Person fields changed');updates.push(update(db,sp,row,now,cols))}
   }
  }
  // Dependency order: create households before member/contact links; delete
  // associations and contacts before deleting the household they referenced.
- const order=sp=>sp.key==='households'?0:sp.key==='householdMembers'?1:2;
+ const order=sp=>sp.key==='familyPersons'?-1:sp.key==='households'?0:sp.key==='householdMembers'?1:2;
  deletes.sort((a,b)=>order(b.sp)-order(a.sp));inserts.sort((a,b)=>order(a.sp)-order(b.sp));
  const changeId=crypto.randomUUID();
  const currentGuard=db.prepare(guard(expression+" IS ? AND "+notUndone+" AND "+activeNewer+" AND "+eligibleActor)).bind(...args,original.after_json,original.change_id,'Person',id,'Directory',original.change_id,actor.personId,actor.email);

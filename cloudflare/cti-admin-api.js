@@ -468,9 +468,11 @@ if(url.pathname==='/settings/congregation/zoom'){
 if(url.pathname==='/changes'&&request.method==='GET'){
  const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB,where=[],args=[];
+ const review=url.searchParams.get('review')||'pending';if(!['pending','confirmed','all'].includes(review))return respond({error:'Invalid review filter'},400);
+ if(review==='pending')where.push('c.change_id IS NULL');else if(review==='confirmed')where.push('c.change_id IS NOT NULL');
  for(const [param,col] of [['type','h.entity_type'],['id','h.entity_id'],['actor','h.changed_by_person_id']]){const value=url.searchParams.get(param);if(value){if(value.length>150)return respond({error:'Invalid filter'},400);where.push(col+'=?');args.push(value)}}
  const offset=Number(url.searchParams.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0)return respond({error:'Invalid offset'},400);
- const rows=(await db.prepare("SELECT h.*,p.display_name AS actor_name, EXISTS(SELECT 1 FROM change_history u WHERE u.undo_of_change_id=h.change_id) AS undone FROM change_history h LEFT JOIN persons p ON p.person_id=h.changed_by_person_id"+(where.length?' WHERE '+where.join(' AND '):'')+" ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all()).results;
+ const rows=(await db.prepare("SELECT h.*,p.display_name AS actor_name,c.confirmed_at,c.confirmed_by_person_id,c.confirmed_by_role,r.display_name AS confirmed_by_name, EXISTS(SELECT 1 FROM change_history u WHERE u.undo_of_change_id=h.change_id) AS undone FROM change_history h LEFT JOIN persons p ON p.person_id=h.changed_by_person_id LEFT JOIN change_history_confirmations c ON c.change_id=h.change_id LEFT JOIN persons r ON r.person_id=c.confirmed_by_person_id"+(where.length?' WHERE '+where.join(' AND '):'')+" ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 51 OFFSET ?").bind(...args,offset).all()).results;
  return respond({entries:rows.slice(0,50),next:rows.length>50?offset+50:null});
 }
 if(url.pathname==='/relationships/review'){
@@ -635,7 +637,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  // Every Directory route has an explicit method. Only the unified save can
  // mutate relational records; portrait and session lifecycles are independent.
  if(url.searchParams.getAll('action').length>1)return respond({error:'Ambiguous Directory action'},400);
- const allowed=url.pathname==='/directory/people'?(action===null?['GET']:null):new Map([[null,['GET']],['groups',['GET']],['relationships',['GET']],['save',['POST']],['portrait',['GET','POST']],['portrait-recover',['POST']]]).get(action);
+ const allowed=url.pathname==='/directory/people'?((action===null||action==='profile')?['GET']:null):new Map([[null,['GET']],['groups',['GET']],['relationships',['GET']],['save',['POST']],['portrait',['GET','POST']],['portrait-recover',['POST']]]).get(action);
  if(!allowed)return respond({error:'Directory action not found'},404);
  if(!allowed.includes(request.method))return respond({error:'Method not allowed'},405);
  // Household identity and address fields come exclusively from canonical D1.
@@ -651,11 +653,11 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   const before=await readInfo(),{person,contacts,consent,households}=before;
   if(draft.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
   const v=draft.values;
-  if(!v||Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k))||typeof draft.optedIn!=='boolean')return respond({error:'Invalid personal fields'},400);
+  if(!v||Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k))||![0,1,2,3].includes(draft.optedIn))return respond({error:'Invalid personal fields'},400);
   for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
   if(!v.display_name.trim()||(v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null||v.birth_month!==null&&v.birth_day>new Date(Date.UTC(v.birth_year??2000,v.birth_month,0)).getUTCDate())return respond({error:'Invalid name or birthday'},400);
   if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
-  const transactionGuards=[],ancestryAdds=[],historyHouseholds=[],historyGroups=[];let historyContacts=false;
+  const transactionGuards=[],ancestryAdds=[],historyHouseholds=[],historyGroups=[],familyIds=[];let historyContacts=false,nextFamilyNumber=null,familyHousehold=null;const newFamilyNames=new Set();
   const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false,householdSeen=false;
   // Validate the entire private address/association snapshot again inside the
   // transaction. A concurrent address correction or membership change aborts all writes.
@@ -707,15 +709,55 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const before=await readRelationships(),b=op;
     transactionGuards.push(directoryRowsGuard(db,relationshipSql,[id,id,id,id],['relationship_id','person_id_1','person_id_2','relationship_type','relationship_label','reciprocal_label','other_id','other_name','membership_status','life_status','notify'],before));
  if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
- const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
- if(!other||other===id||!['add','edit','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
+ const creating=b.operation==='create',adding=creating||b.operation==='add',old=before.find(r=>r.relationship_id===b.relationshipId);
+ let other=adding?b.otherId:old?.other_id,p=null;
+ if(creating){
+  if(typeof b.givenName!=='string'||typeof b.familyName!=='string'||typeof b.inHousehold!=='boolean')return respond({error:'Enter the name and household choice'},400);
+  const given=b.givenName.trim().replace(/\s+/g,' '),family=b.familyName.trim().replace(/\s+/g,' '),name=given+' '+family;
+  if(!given||!family||name.length>200||/[\u0000-\u001f\u007f]/.test(name)||newFamilyNames.has(name.toLowerCase())||name.toLowerCase()===v.display_name.trim().toLowerCase())return respond({error:'Invalid or duplicate family member name'},400);
+  const match="SELECT 1 FROM persons WHERE lower(trim(display_name))=lower(?) OR (lower(trim(given_name))=lower(?) AND lower(trim(family_name))=lower(?))";
+  if(await db.prepare(match).bind(name,given,family).first())return respond({error:'A matching Person may already exist. Select the existing person if available, or ask the office to link the record.'},409);
+  transactionGuards.push(db.prepare("SELECT CASE WHEN NOT EXISTS("+match+") THEN 1 ELSE abs(-9223372036854775808) END").bind(name,given,family));
+  newFamilyNames.add(name.toLowerCase());
+  if(nextFamilyNumber===null)nextFamilyNumber=Number((await db.prepare("SELECT coalesce(max(CAST(substr(person_id,2) AS INTEGER)),0) AS n FROM (SELECT person_id FROM persons UNION ALL SELECT entity_id FROM change_history WHERE entity_type='Person' UNION ALL SELECT json_extract(j.value,'$.person_id') FROM change_history h,json_each(h.after_json,'$.familyPersons') j WHERE h.source='Directory' UNION ALL SELECT json_extract(j.value,'$.person_id') FROM change_history h,json_each(h.before_json,'$.familyPersons') j WHERE h.source='Directory')").first()).n)+1;
+  if(nextFamilyNumber>99999)return respond({error:'Person ID allocation exhausted; contact the office'},409);
+  other='P'+String(nextFamilyNumber++).padStart(5,'0');
+  p={person_id:other,life_status:'living',membership_status:b.inHousehold?'Current':'Associate'};
+  familyIds.push(other);
+  statements.push(db.prepare("INSERT INTO persons(person_id,given_name,family_name,display_name,life_status,membership_status) VALUES(?,?,?,?,'living',?)").bind(other,given,family,name,p.membership_status));
+ }else{
+  if(!other||other===id||!['add','edit','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
+  p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
+  transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ? AND life_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status,p.life_status));
+ }
  if(relationshipTargets.has(other))return respond({error:'Multiple changes to the same relationship; revise draft'},409);relationshipTargets.add(other);
- const p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
- transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND membership_status IS ? AND life_status IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(other,p.membership_status,p.life_status));
  const deceased=p.life_status==='deceased',relationshipStatements=[];let after=null;
- if(b.operation==='add'||b.operation==='edit'){
- if(b.operation==='add'&&!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
- if(b.operation==='add'&&!deceased)transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1) THEN 1 ELSE abs(-9223372036854775808) END").bind(other));
+ if(adding&&!deceased){
+  if(!creating){
+   const eligible="SELECT 1 FROM persons p WHERE p.person_id=? AND p.life_status='living' AND ((p.membership_status='Current' AND EXISTS(SELECT 1 FROM person_directory_preferences d WHERE d.person_id=p.person_id AND d.opted_in IN (1,2,3))) OR EXISTS(SELECT 1 FROM household_members a JOIN household_members m ON m.household_id=a.household_id WHERE a.person_id=? AND m.person_id=p.person_id))";
+   if(!installed||!await db.prepare(eligible).bind(other,id).first())return respond({error:'Person is not an eligible relationship candidate'},403);
+   transactionGuards.push(db.prepare("SELECT CASE WHEN EXISTS("+eligible+") THEN 1 ELSE abs(-9223372036854775808) END").bind(other,id));
+  }
+  if(typeof b.inHousehold!=='boolean')return respond({error:'Select whether this person lives in your household'},400);
+  if(b.inHousehold===true){
+   if(draft.operations.some(o=>o.kind==='household'))return respond({error:'Save any mailing address change before adding a household member'},409);
+   if(households.length>1)return respond({error:'Multiple households found; contact the office'},409);
+   if(!familyHousehold){
+    familyHousehold=households[0]?.household_id||'H-'+crypto.randomUUID();historyHouseholds.push(familyHousehold);
+    if(!households.length){
+     statements.push(db.prepare("INSERT INTO households(household_id,review_status) VALUES(?,'confirmed_by_user')").bind(familyHousehold),db.prepare('INSERT INTO household_members(household_id,person_id,relationship_label) VALUES(?,?,NULL)').bind(familyHousehold,id));
+    }
+   }
+   if(!creating){
+    const links=(await db.prepare('SELECT household_id FROM household_members WHERE person_id=? ORDER BY household_id').bind(other).all()).results;
+    if(links.some(h=>h.household_id!==familyHousehold))return respond({error:'This Person already belongs to another household; contact the office'},409);
+    transactionGuards.push(directoryRowsGuard(db,'SELECT household_id FROM household_members WHERE person_id=? ORDER BY household_id',[other],['household_id'],links));
+    if(p.membership_status!=='Current'){familyIds.push(other);statements.push(db.prepare("UPDATE persons SET membership_status='Current' WHERE person_id=?").bind(other))}
+    if(!links.length){familyIds.push(other);statements.push(db.prepare('INSERT INTO household_members(household_id,person_id,relationship_label) VALUES(?,?,NULL)').bind(familyHousehold,other))}
+   }else statements.push(db.prepare('INSERT INTO household_members(household_id,person_id,relationship_label) VALUES(?,?,NULL)').bind(familyHousehold,other));
+  }
+ }
+ if(adding||b.operation==='edit'){
  const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other&&r.relationship_id!==old?.relationship_id))return respond({error:'Invalid or duplicate relationship'},409);
  const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','friend','other'].includes(canonical)&&a>c)[a,c]=[c,a];
  const label=String(b.label||'').trim(),reciprocal=String(b.reciprocalLabel||'').trim();if(label.length>120||reciprocal.length>120)return respond({error:'Invalid relationship label'},400);
@@ -753,8 +795,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   const nextValue=k=>v[k]===''&&person[k]===null?null:v[k];
   const changedFields=fields.filter(k=>nextValue(k)!==person[k]);
   if(changedFields.length)statements.push(db.prepare('UPDATE persons SET '+changedFields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...changedFields.map(nextValue),id));
-  if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn?1:0,draft.optedIn?new Date().toISOString():null));
-  const audit=await directoryAuditStatements(db,directoryScope(id,{consent:!!installed,contacts:historyContacts,relationships:relationshipTargets.size>0,householdIds:historyHouseholds,groupIds:historyGroups,relatedIds:[...relationshipTargets]}),id);
+  if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn,draft.optedIn?new Date().toISOString():null));
+  const audit=await directoryAuditStatements(db,directoryScope(id,{consent:!!installed,contacts:historyContacts,relationships:relationshipTargets.size>0,householdIds:historyHouseholds,groupIds:historyGroups,relatedIds:[...relationshipTargets].filter(x=>!familyIds.includes(x)),familyIds,privacyVersion:1}),id);
   // A failing guard aborts the entire D1 batch, including audit writes.
   const guard=db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND life_status='living' AND membership_status='Current' AND "+fields.map(k=>k+' IS ?').join(' AND ')+" AND public_portrait IS ?) AND (SELECT count(*) FROM contact_methods WHERE person_id=?)=? AND EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND method_type='email' AND lower(normalized_value)=?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,...fields.map(k=>person[k]),person.public_portrait,id,contacts.length,id,session.email);
   const contactGuards=contacts.map(c=>db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND contact_id=? AND method_type IS ? AND value IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,c.contact_id,c.method_type,c.value));
@@ -768,7 +810,21 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  }
 
  if(url.pathname==='/directory/people'){
-  return respond({people:installed?(await db.prepare("SELECT p.display_name,p.public_portrait FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND d.opted_in=1 ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id").all()).results:[]});
+  const eligible="FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living'";
+  if(action==='profile'){
+   const target=url.searchParams.get('id');if(!installed||!/^P[0-9]{5}$/.test(target||''))return respond({error:'Profile unavailable'},404);
+   const p=await db.prepare("SELECT p.person_id,p.display_name,p.public_portrait,p.public_biography,d.opted_in AS privacy_level "+eligible+" AND p.person_id=? AND d.opted_in IN (2,3)").bind(target).first();
+   if(!p)return respond({error:'Profile unavailable'},404);
+   if(p.privacy_level===3){
+    p.contacts=(await db.prepare("SELECT c.method_type,c.value FROM contact_methods c JOIN person_directory_preferences d ON d.person_id=c.person_id JOIN persons p ON p.person_id=c.person_id WHERE c.person_id=? AND d.opted_in=3 AND p.membership_status='Current' AND p.life_status='living' AND c.method_type IN ('email','phone','telephone') ORDER BY c.method_type,c.contact_id").bind(target).all()).results;
+    const addresses=(await db.prepare("SELECT h.street_address,h.city_state_zip FROM households h JOIN household_members m ON m.household_id=h.household_id JOIN person_directory_preferences d ON d.person_id=m.person_id JOIN persons p ON p.person_id=m.person_id WHERE m.person_id=? AND d.opted_in=3 AND p.membership_status='Current' AND p.life_status='living'").bind(target).all()).results;
+    p.address=addresses.length===1?addresses[0]:null;
+   }
+   // Recheck consent after reading any contacts, so a concurrent revocation fails closed.
+   if(!await db.prepare("SELECT 1 "+eligible+" AND p.person_id=? AND d.opted_in=?").bind(target,p.privacy_level).first())return respond({error:'Profile unavailable'},404);
+   return respond({person:p});
+  }
+  return respond({people:installed?(await db.prepare("SELECT p.person_id,p.display_name,p.public_portrait,d.opted_in AS privacy_level,CASE WHEN d.opted_in=1 THEN (SELECT c.value FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email' ORDER BY c.contact_id LIMIT 1) END AS email "+eligible+" AND d.opted_in IN (1,2,3) ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id").all()).results:[]});
  }
 
 
@@ -792,7 +848,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  }
  if(action==='relationships'){
   const relationships=await readRelationships();
-  const people=(await db.prepare("SELECT person_id,display_name,membership_status,life_status FROM persons WHERE person_id<>? AND (life_status='deceased' OR (life_status='living' AND membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1))) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;
+  const people=(await db.prepare("SELECT person_id,display_name,membership_status,life_status FROM persons WHERE person_id<>? AND (life_status='deceased' OR (life_status='living' AND ((membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in IN (1,2,3))) OR person_id IN (SELECT m.person_id FROM household_members a JOIN household_members m ON m.household_id=a.household_id WHERE a.person_id=?)))) ORDER BY display_name COLLATE NOCASE").bind(id,id).all()).results;
   return respond({relationships,people,expected:JSON.stringify(relationships)});
  }
  const before=await readInfo();
@@ -878,6 +934,14 @@ if(url.pathname==='/changes/portrait-recovery'){
  }
  return respond({error:'Method not allowed'},405);
 }
+if(url.pathname==='/changes/confirm'&&request.method==='POST'){
+ const role=await verify(request,env);if(!['rabbi','secretary'].includes(role))return respond({error:'Rabbi or Secretary access required'},403);
+ const b=await request.json(),actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+ if(typeof b.changeId!=='string'||!b.changeId||b.changeId.length>150)return respond({error:'Invalid change ID'},400);
+ const db=env.CTI_V2_DB;if(!await db.prepare('SELECT change_id FROM change_history WHERE change_id=?').bind(b.changeId).first())return respond({error:'Change not found'},404);
+ try{await db.batch([identifiedActorGuard(db,actor),db.prepare('INSERT INTO change_history_confirmations(change_id,confirmed_by_person_id,confirmed_by_role) VALUES(?,?,?) ON CONFLICT(change_id) DO NOTHING').bind(b.changeId,actor.personId,role)])}catch{return respond({error:'Confirmation could not be saved'},409)}
+ const saved=await db.prepare('SELECT * FROM change_history_confirmations WHERE change_id=?').bind(b.changeId).first();if(!saved)return respond({error:'Confirmation could not be verified'},409);return respond({ok:true,verified:true,...saved});
+}
 if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
  const b=await request.json();
@@ -885,6 +949,7 @@ if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
  const db=env.CTI_V2_DB;
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
+ if(original?.source==='Directory Privacy Migration')return respond({error:'Legacy consent cannot be restored under the new privacy levels'},409);
  if(original&&['item','archive','item_identifications','item_files'].includes(original.entity_type)){
   if(!['rabbi','secretary'].includes(role))return respond({error:'Historical Undo requires Rabbi or Secretary'},403);
   try{return respond({ok:true,...await undoHistoryMetadata(db,{personId:actor.personId,role},original)})}catch(e){return respond({error:e.message},409)}
@@ -1827,7 +1892,7 @@ async function v2PersonWrite(request,env,respond,action){
 
   if(request.method==='POST'){const b=await request.json();if(b.confirm!==true)return respond({error:'Explicit migration confirmation required'},400);
    if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
-   await db.prepare('CREATE TABLE IF NOT EXISTS person_directory_preferences (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), opted_in INTEGER NOT NULL DEFAULT 0 CHECK(opted_in IN (0,1)), consent_at TEXT)').run();
+   await db.prepare("CREATE TABLE IF NOT EXISTS person_directory_preferences (person_id TEXT PRIMARY KEY REFERENCES persons(person_id), opted_in INTEGER NOT NULL DEFAULT 0 CHECK(typeof(opted_in)='integer' AND opted_in>=0), consent_at TEXT)").run();
   }
   return respond({ok:true,installed:!!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first(),deliveryEnabled:false});
  }
@@ -1841,10 +1906,7 @@ async function v2PersonWrite(request,env,respond,action){
   const read=async()=>await db.prepare('SELECT opted_in,consent_at FROM person_directory_preferences WHERE person_id=?').bind(id).first()||{opted_in:0,consent_at:null};
   const before=await read();
   if(b){
-   if(b.optedIn===true)return respond({error:'Directory enrollment is disabled until directory activation is approved'},409);
-   if(typeof b.optedIn!=='boolean'||b.expected!==JSON.stringify(before))return respond({error:'Invalid or stale consent record'},409);
-   const after={opted_in:b.optedIn?1:0,consent_at:b.optedIn?new Date().toISOString():null};
-   if(before.opted_in!==after.opted_in)await db.batch([db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=excluded.consent_at').bind(id,after.opted_in,after.consent_at),db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'directory-consent',JSON.stringify(before),JSON.stringify(after),role)]);
+   return respond({error:'Directory privacy must be selected by the member'},403);
   }
   const data=await read();const person=await db.prepare('SELECT membership_status FROM persons WHERE person_id=?').bind(id).first();return respond({ok:true,installed:true,...data,directoryEligible:person.membership_status!=='Meldatho',expected:JSON.stringify(data)});
  }

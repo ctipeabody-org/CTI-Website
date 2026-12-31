@@ -57,6 +57,7 @@ try{
  });
  // Sort by stable row identity instead of physical rowid, since Undo reinserts exact original IDs.
  const logicalState=()=>JSON.stringify(['persons','contact_methods','households','household_members','person_groups','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences'].map(t=>rows('SELECT * FROM '+t).map(r=>JSON.stringify(r)).sort()));
+ sql.exec("UPDATE person_directory_preferences SET opted_in=3 WHERE person_id='P00002'");
  const original=logicalState();
  const identify=async()=>{await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel(/(?:CTI|Congregant) passcode/i).fill(env.CONGREGATION_PASSWORD);await page.getByRole('button',{name:'Identify',exact:true}).click();await page.getByText('Identified as Fixture Relative',{exact:true}).waitFor()};
  // Staff enables one Group via real staff UI and authenticated Person identity.
@@ -79,13 +80,19 @@ try{
  await page.getByRole('button',{name:'Authenticate',exact:true}).click();
  await page.locator('.directory-member').first().waitFor();
  assert.deepEqual((await page.locator('.directory-member h3').allTextContents()).sort(),['Fixture Owner','Fixture Relative']);
+ assert.equal(await page.getByRole('link',{name:'Email Fixture Owner'}).getAttribute('href'),'mailto:P00001@example.test');
+ await page.getByRole('link',{name:'View Fixture Relative'}).click();
+ await page.getByRole('heading',{name:'Contact information'}).waitFor();
+ assert.equal(await page.getByText('P00002@example.test',{exact:true}).isVisible(),true);
+ await page.getByRole('button',{name:'Back to Directory'}).click();
+ await page.getByLabel('Search directory').waitFor();
  await page.getByRole('button',{name:'Edit My Information'}).click();
  await page.getByRole('heading',{name:'Editing as Fixture Owner'}).waitFor();
  const save=page.getByRole('button',{name:'Save Changes',exact:true});await save.waitFor();
  assert.equal(await save.isDisabled(),true);
  await page.getByLabel('Display name').fill('Accepted Fixture Owner');
  await page.getByLabel('Public biography').fill('Synthetic biography');
- await page.getByLabel('Include me in the Directory').uncheck();
+ await page.getByLabel('Do not list me in the directory').check();
  await page.getByLabel('New contact').fill('978-555-0194');
  await page.locator('form').filter({has:page.getByLabel('New contact')}).locator('select').selectOption('phone');
  await page.getByRole('button',{name:'Add contact',exact:true}).click();
@@ -96,10 +103,7 @@ try{
  await addRelation.locator('select').nth(0).selectOption('deceased');
  await addRelation.locator('select').nth(1).selectOption('P00004');
  await addRelation.locator('select').nth(2).selectOption('friend');
- await addRelation.getByText('Specific relationship wording (optional)',{exact:true}).click();
- await addRelation.getByLabel('Relationship description (optional)',{exact:true}).fill('Family friend');
- await addRelation.getByLabel('Reciprocal description (optional)',{exact:true}).fill('Friend');
- assert.equal(await addRelation.getByLabel('Receive Meldatho notifications for this relative').isChecked(),true);
+ assert.equal(await addRelation.getByLabel('Receive Meldatho notifications').isChecked(),true);
  await addRelation.getByRole('button',{name:'Add family relationship',exact:true}).click();
  await page.getByLabel('Fixture interest',{exact:true}).check();
  const bitmap=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=440;const g=c.getContext('2d');g.fillStyle='#2468a0';g.fillRect(0,0,320,440);return c.toDataURL('image/png').split(',')[1]});
@@ -126,6 +130,19 @@ try{
  assert.equal(rows("SELECT * FROM change_history WHERE source='Directory'").length,1);
  assert.equal(rows("SELECT * FROM change_history WHERE source='Portrait'").length,1);
  assert.equal(rows("SELECT * FROM comm_audit").length,0);
+ // A new household member is added in a separate audited save.
+ const addNew=page.locator('form').filter({has:page.getByRole('heading',{name:'Add Family Member'})});
+ await addNew.getByLabel('Find or add a person').selectOption('new');
+ await addNew.getByLabel('First name').fill('Synthetic');
+ await addNew.getByLabel('Last name').fill('Son');
+ await addNew.getByLabel('Synthetic Son is my:').selectOption('son');
+ await addNew.getByLabel('Yes',{exact:true}).check();
+ await addNew.getByRole('button',{name:'Add family relationship'}).click();
+ await page.getByRole('button',{name:'Save Changes',exact:true}).click();
+ await page.getByText('Changes saved',{exact:true}).waitFor();
+ assert.equal(rows("SELECT membership_status FROM persons WHERE display_name='Synthetic Son'")[0].membership_status,'Current');
+ assert.equal(rows("SELECT person_id FROM household_members WHERE person_id=(SELECT person_id FROM persons WHERE display_name='Synthetic Son')").length,1);
+ await page.getByLabel('Synthetic Son is my:').waitFor();
  await page.getByRole('button',{name:'Directory',exact:true}).click();
  await page.getByLabel('Search directory').waitFor();
  assert.deepEqual(await page.locator('.directory-member h3').allTextContents(),['Fixture Relative']);
@@ -154,12 +171,23 @@ try{
   page.once('dialog',d=>d.accept());await entry.getByRole('button',{name:'Undo changes',exact:true}).click();
   await entry.getByText('Undone',{exact:true}).waitFor();
  };
+ const entry=page.locator('article').filter({has:page.getByText('Directory information updated',{exact:true})}).first();
+ await entry.getByRole('button',{name:'Confirm change'}).click();
+ await page.getByText('Change confirmed.',{exact:true}).waitFor();
+ assert.equal(await page.locator('article').filter({has:page.getByText('Directory information updated',{exact:true})}).count(),1);
+ await page.getByLabel('Review status').selectOption('confirmed');
+ await page.getByRole('button',{name:'Apply filters'}).click();
+ await page.getByText('Confirmed by Fixture Relative',{exact:false}).waitFor();
+ await undoEntry('Directory information updated');
+ assert.equal(rows("SELECT person_id FROM persons WHERE display_name='Synthetic Son'").length,0);
+ await page.getByLabel('Review status').selectOption('pending');
+ await page.getByRole('button',{name:'Apply filters'}).click();
  await undoEntry('Portrait updated');
  assert.equal(files.has(portraitPath),false);assert.deepEqual(remoteWrites,['PUT','DELETE']);
  await undoEntry('Directory information updated');
  await undoEntry('Group self-enrollment enabled');
  assert.equal(logicalState(),original,'All logical canonical data restored exactly');
- assert.equal(rows("SELECT COUNT(*) AS n FROM change_history WHERE operation='undo' AND changed_by_person_id='P00002'")[0].n,3);
+ assert.equal(rows("SELECT COUNT(*) AS n FROM change_history WHERE operation='undo' AND changed_by_person_id='P00002'")[0].n,4);
  assert.equal(rows("SELECT COUNT(*) AS n FROM directory_portrait_recovery")[0].n,0);
  assert.equal(rows('PRAGMA foreign_key_check').length,0);
  assert.deepEqual(errors,[]);

@@ -27,3 +27,9 @@ CREATE TABLE IF NOT EXISTS change_asset_history (
  replacement_sha256 TEXT,
  UNIQUE(change_id,asset_slot)
 );
+CREATE TABLE IF NOT EXISTS change_history_confirmations (
+ change_id TEXT PRIMARY KEY REFERENCES change_history(change_id),
+ confirmed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ confirmed_by_person_id TEXT NOT NULL REFERENCES persons(person_id),
+ confirmed_by_role TEXT NOT NULL
+);

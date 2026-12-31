@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createDirectoryFixture} from './directory-fixture.mjs';
 import worker from '../cloudflare/cti-admin-api.js';
 
@@ -18,8 +19,8 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   const {token}=await ok(login,{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const list=await ok('/directory/people',{token});
   assert.deepEqual(list.people.map(p=>p.display_name).sort(),['Fixture Owner','Fixture Relative']);
-  assert.ok(list.people.every(p=>Object.keys(p).sort().join(',')==='display_name,public_portrait'));
-  const draft=async()=>{const s=await ok(me,{token}),{public_portrait,...values}=s.person;return {expected:s.expected,values,optedIn:!!s.consent.opted_in,operations:[]}};
+  assert.ok(list.people.every(p=>Object.keys(p).sort().join(',')==='display_name,email,person_id,privacy_level,public_portrait'));
+  const draft=async()=>{const s=await ok(me,{token}),{public_portrait,...values}=s.person;return {expected:s.expected,values,optedIn:s.consent.opted_in,operations:[]}};
   const groupAdmin='/groups-editor',groupRoute=me+'?action=groups';
   const staff={};
   for(const role of ['rabbi','secretary','president','board']){
@@ -95,12 +96,12 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   const legacyState=()=>JSON.stringify(legacyTables.map(t=>rows('SELECT * FROM '+t+' ORDER BY rowid')));
   const unchanged=legacyState(),{public_portrait:legacyPortrait,...personalValues}=legacyMe.person;
   const obsolete=[
-   [me,{expected:legacyMe.expected,values:{...personalValues,display_name:'Unauthorized old save'},optedIn:false},405],
+   [me,{expected:legacyMe.expected,values:{...personalValues,display_name:'Unauthorized old save'},optedIn:0},405],
    [me+'?action=contact',{expected:legacyMe.expected,operation:'add',type:'phone',value:'978-555-0122'},404],
    [groupRoute,{expected:legacyGroup.expected,selected:['G3']},405],
    [me+'?action=relationships',{expected:legacyRelationship.expected,operation:'remove',relationshipId:legacyRelationship.relationships[0].relationship_id},405],
-   [me+'?action=not-a-route',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
-   [me+'?action=',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
+   [me+'?action=not-a-route',{expected:legacyMe.expected,values:personalValues,optedIn:0},404],
+   [me+'?action=',{expected:legacyMe.expected,values:personalValues,optedIn:0},404],
    [me+'?action=save&action=groups',good,400],
    ['/directory/people?action=save',good,404]
   ];
@@ -144,7 +145,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   // Introduce an intermediate relative so the new edge closes the cycle.
   sql.exec("INSERT INTO relationships VALUES('R-link1','P00001','P00003','parent','confirmed',NULL,NULL); INSERT INTO relationships VALUES('R-link2','P00003','P00002','parent','confirmed',NULL,NULL)");
   const graphDraft=await draft(),graphRelations=await ok(me+'?action=relationships',{token});
-  await status(save,{token,body:{...graphDraft,values:{...graphDraft.values,display_name:'Cycle must not commit'},operations:[{...contactOp,value:'978-555-0102'},{...relationOp,expected:graphRelations.expected,otherId:'P00002',type:'child',notify:false}]}},409);
+  await status(save,{token,body:{...graphDraft,values:{...graphDraft.values,display_name:'Cycle must not commit'},operations:[{...contactOp,value:'978-555-0102'},{...relationOp,expected:graphRelations.expected,otherId:'P00002',type:'child',notify:false,inHousehold:false}]}},409);
   assert.equal(rows("SELECT * FROM relationships WHERE person_id_1='P00002' AND person_id_2='P00001'").length,0);
   assert.equal(rows('SELECT display_name FROM persons WHERE person_id=?','P00001')[0].display_name,'Updated Fixture');
   assert.equal(rows("SELECT * FROM contact_methods WHERE method_type='phone'").length,1);
@@ -203,7 +204,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.deepEqual(otherMe.households.map(h=>h.household_id),['H2']);
   sql.exec("DELETE FROM household_members WHERE person_id='P00003'");
   const unassigned=await ok(me,{token:otherToken}),{public_portrait,...unassignedValues}=unassigned.person;
-  await ok(save,{token:otherToken,body:{expected:unassigned.expected,values:unassignedValues,optedIn:false,operations:[address(null,'1 Fixture Street','Example, MA 00000')]}});
+  await ok(save,{token:otherToken,body:{expected:unassigned.expected,values:unassignedValues,optedIn:0,operations:[address(null,'1 Fixture Street','Example, MA 00000')]}});
   assert.notEqual((await ok(me,{token:otherToken})).households[0].household_id,'H1');
   assert.deepEqual(rows("SELECT person_id FROM household_members WHERE household_id='H1'").map(x=>x.person_id),['P00002']);
   // Attach realistic source metadata and timestamps not exposed by the editor.
@@ -224,7 +225,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
    rows("SELECT * FROM person_directory_preferences ORDER BY person_id")
   ]);
   const originalState=allState(),originalDraft=await draft(),originalRelations=await ok(me+'?action=relationships',{token}),originalGroups=await ok(groupRoute,{token});
-  await ok(save,{token,body:{...originalDraft,values:{...originalDraft.values,display_name:'Comprehensive edit'},optedIn:false,operations:[
+  await ok(save,{token,body:{...originalDraft,values:{...originalDraft.values,display_name:'Comprehensive edit'},optedIn:0,operations:[
    address(selfHouse.household_id,'42 New Fixture Road','Example, MA 00000',true),
    {kind:'contact',operation:'remove',contactId:'C-audit-source'},
    {...contactOp,value:'978-555-0177'},
@@ -311,7 +312,7 @@ test('Directory saves work with D1 row keys in a different property order and no
   assert.equal(r.consent,null);
   const {public_portrait,...values}=r.person;
   for(const k of ['hebrew_given_name','public_biography'])values[k]=''; // Blank fields are rendered as empty strings.
-  const save=await request('/directory/me?action=save',{token,body:{expected:r.expected,values,optedIn:true,operations:[]}});
+  const save=await request('/directory/me?action=save',{token,body:{expected:r.expected,values,optedIn:1,operations:[]}});
   assert.equal(save.status,200,await save.text());
   assert.equal(rows("SELECT opted_in FROM person_directory_preferences WHERE person_id='P00001'")[0].opted_in,1);
   assert.equal(rows("SELECT count(*) AS n FROM change_history WHERE entity_id='P00001' AND source='Directory'")[0].n,1);
@@ -324,7 +325,7 @@ test('Directory saves work with D1 row keys in a different property order and no
   assert.ok(groups.groups.some(g=>g.group_id==='G-future'));
   const relationships=await (await request('/directory/me?action=relationships',{token})).json();
   const fresh=await (await request('/directory/me',{token})).json();
-  const second=await request('/directory/me?action=save',{token,body:{expected:fresh.expected,values,optedIn:true,operations:[
+  const second=await request('/directory/me?action=save',{token,body:{expected:fresh.expected,values,optedIn:1,operations:[
    {kind:'groups',expected:groups.expected,selected:['G-future']},
    {kind:'relationships',expected:relationships.expected,operation:'add',otherId:'P00004',type:'friend',label:'Family friend',reciprocalLabel:'Friend',notify:true}
   ]}});
@@ -356,5 +357,84 @@ test('one member session works across Directory, Meldatho editing and preference
   assert.equal((await request('/directory/me',{token})).status,401);
   assert.equal((await request('/meldathos/update-request',{body:{personSession:token,action:'list'}})).status,401);
   assert.equal((await request('/meldathos/preferences',{body:{personSession:token}})).status,401);
+ }finally{sql.close()}
+});
+
+test('four privacy levels, new family members and confirmed history use the same guarded undo transaction',async()=>{
+ const {sql,env,rows,batchState}=createDirectoryFixture();
+ const request=(path,{token,body}={})=>worker.fetch(new Request('https://fixture.test'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
+ const ok=async(path,opts)=>{const r=await request(path,opts);assert.equal(r.status,200,await r.clone().text());return r.json()};
+ const status=async(path,opts,code)=>{const r=await request(path,opts);assert.equal(r.status,code,await r.text())};
+ try{
+  const {token}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
+  const {token:staff}=await ok('/login',{body:{password:env.ADMIN_PASSWORD}});
+  const {token:other}=await ok('/person-session',{body:{email:'p00002@example.test',passcode:env.CONGREGATION_PASSWORD}});
+  const me='/directory/me',save=me+'?action=save',people='/directory/people',profile=people+'?action=profile&id=P00001';
+  const draft=async(privacy)=>{const r=await ok(me,{token});const {public_portrait,...values}=r.person;return {expected:r.expected,values,optedIn:privacy??r.consent?.opted_in??0,operations:[]}};
+  const select=async n=>ok(save,{token,body:await draft(n)});
+  await status(profile,{},401);
+  await status(profile,{token:other},404);
+  for(const n of [0,1,2,3]){
+   await select(n);const l=await ok(people,{token:other}),p=l.people.find(p=>p.person_id==='P00001');
+   if(n===0){assert.equal(p,undefined);await status(profile,{token:other},404);continue}
+   assert.equal(p.privacy_level,n);assert.equal(p.email,n===1?'P00001@example.test':null);
+   if(n===1){await status(profile,{token:other},404);continue}
+   const d=(await ok(profile,{token:other})).person;
+   if(n===2){assert.equal(d.contacts,undefined);assert.equal(d.address,undefined)}
+   else {assert.ok(d.contacts.some(c=>c.method_type==='email'));assert.equal(d.address.street_address,'1 Fixture Street')}
+  }
+  await status(save,{token,body:await draft(4)},400);
+  await status(save,{token,body:await draft(true)},400);
+  await select(0);await status(profile,{token:other},404);
+  const rel=()=>ok(me+'?action=relationships',{token});
+  const family=async(givenName,familyName,inHousehold)=>({kind:'relationships',expected:(await rel()).expected,operation:'create',givenName,familyName,inHousehold,type:'parent',label:'Son',reciprocalLabel:'Parent',notify:false});
+  const before=await draft(),child=await family('New','Child',true),outside=await family('Other','Child',false);
+  await status(save,{token,body:{...before,operations:[await family('Fixture','Private',true)]}},409);
+  // Commit rejection cannot leave a Person, relationship or household link behind.
+  sql.exec("CREATE TRIGGER reject_family BEFORE INSERT ON relationships WHEN NEW.relationship_label='Son' BEGIN SELECT RAISE(ABORT,'test family failure'); END");
+  await status(save,{token,body:{...before,operations:[child]}},409);
+  assert.equal(rows("SELECT count(*) AS n FROM persons WHERE display_name='New Child'")[0].n,0);
+  sql.exec("DROP TRIGGER reject_family");
+  await ok(save,{token,body:{...before,operations:[child,outside]}});
+  const newPerson=rows("SELECT person_id,membership_status FROM persons WHERE display_name='New Child'")[0],outsidePerson=rows("SELECT person_id,membership_status FROM persons WHERE display_name='Other Child'")[0];
+  assert.equal(newPerson.membership_status,'Current');assert.equal(outsidePerson.membership_status,'Associate');
+  assert.equal(rows('SELECT household_id FROM household_members WHERE person_id=?',newPerson.person_id)[0].household_id,'H1');
+  assert.equal(rows('SELECT household_id FROM household_members WHERE person_id=?',outsidePerson.person_id).length,0);
+  assert.equal(rows('SELECT opted_in FROM person_directory_preferences WHERE person_id=?',newPerson.person_id).length,0);
+  const history=rows("SELECT * FROM change_history WHERE source='Directory' ORDER BY rowid DESC LIMIT 1")[0];
+  assert.equal(JSON.parse(history.before_json).familyPersons.length,0);
+  assert.equal(JSON.parse(history.after_json).familyPersons.length,2);
+  const body={changeId:history.change_id,personSession:token};
+  await status('/changes/confirm',{token,body},403);
+  await status('/changes/confirm',{token:staff,body:{changeId:history.change_id}},401);
+  const confirmed=await ok('/changes/confirm',{token:staff,body});
+  assert.equal(confirmed.confirmed_by_person_id,'P00001');
+  assert.equal((await ok('/changes/confirm',{token:staff,body:{...body,personSession:other}})).confirmed_by_person_id,'P00001');
+  assert.ok(!(await ok('/changes',{token:staff})).entries.some(e=>e.change_id===history.change_id));
+  assert.ok((await ok('/changes?review=confirmed',{token:staff})).entries.some(e=>e.change_id===history.change_id&&e.confirmed_by_person_id==='P00001'));
+  assert.ok((await ok('/changes?review=all',{token:staff})).entries.some(e=>e.change_id===history.change_id));
+  await ok('/changes/undo',{token:staff,body});
+  assert.equal(rows('SELECT person_id FROM persons WHERE person_id IN (?,?)',newPerson.person_id,outsidePerson.person_id).length,0);
+  assert.equal(rows('PRAGMA foreign_key_check').length,0);
+  // Existing member is never reclassified to Associate.
+  const snapshot=await rel();
+  await ok(save,{token,body:{...await draft(),operations:[{kind:'relationships',expected:snapshot.expected,operation:'add',otherId:'P00002',type:'sibling',label:'Sibling',reciprocalLabel:'Sibling',notify:false,inHousehold:false}]}});
+  assert.equal(rows("SELECT membership_status FROM persons WHERE person_id='P00002'")[0].membership_status,'Current');
+ }finally{sql.close()}
+});
+
+
+test('privacy schema conversion preserves identities and records legacy consent without expanding disclosure',()=>{
+ const {sql,rows}=createDirectoryFixture();
+ try{
+  sql.exec("DROP TABLE person_directory_preferences; CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons(person_id),opted_in INTEGER NOT NULL DEFAULT 0 CHECK(opted_in IN (0,1)),consent_at TEXT); INSERT INTO person_directory_preferences VALUES('P00001',1,'2026-12-01T00:00:00Z'),('P00002',0,NULL)");
+  assert.throws(()=>sql.exec("UPDATE person_directory_preferences SET opted_in=3 WHERE person_id='P00001'"));
+  sql.exec(readFileSync(new URL('../cloudflare/directory-privacy-levels.sql',import.meta.url),'utf8'));
+  assert.deepEqual(rows('SELECT opted_in FROM person_directory_preferences ORDER BY person_id').map(r=>r.opted_in),[0,0]);
+  assert.equal(rows("SELECT count(*) AS n FROM change_history WHERE source='Directory Privacy Migration'")[0].n,1);
+  assert.equal(JSON.parse(rows("SELECT before_json FROM change_history WHERE source='Directory Privacy Migration'")[0].before_json).consent_at,'2026-12-01T00:00:00Z');
+  sql.exec("UPDATE person_directory_preferences SET opted_in=3 WHERE person_id='P00001'");
+  assert.throws(()=>sql.exec("UPDATE person_directory_preferences SET opted_in=-1 WHERE person_id='P00001'"));
+  assert.equal(rows('PRAGMA foreign_key_check').length,0);
  }finally{sql.close()}
 });
