@@ -3,10 +3,18 @@ on:
   push:
     paths:
       - cloudflare/cti-admin-api.js
+      - cloudflare/directory-history.js
+      - cloudflare/directory-portrait.js
+      - cloudflare/directory-portrait-recovery.sql
+      - tests/directory-portrait.test.mjs
+      - admin/changes.html
       - admin/contacts.html
+      - admin/groups.html
+      - cloudflare/group-self-enrollment.sql
       - directory.html
       - assets/directory-workspace.js
       - tests/worker-simulation.mjs
+      - tests/directory-fixture.mjs
       - tests/directory-worker.test.mjs
       - .github/workflows/directory-transaction-check.yml
   workflow_dispatch:
@@ -27,25 +35,30 @@ jobs:
           node --check assets/directory-workspace.js
           python - <<'PY'
           import re, pathlib
-          html=pathlib.Path('admin/contacts.html').read_text()
-          for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
-              if script.strip():
-                  pathlib.Path(f'/tmp/cti-inline-{i}.js').write_text(script)
+          for name in ('contacts','groups','changes'):
+              html=pathlib.Path(f'admin/{name}.html').read_text()
+              for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
+                  if script.strip():
+                      pathlib.Path(f'/tmp/cti-inline-{name}-{i}.js').write_text(script)
           PY
           for f in /tmp/cti-inline-*.js; do node --check "$f"; done
       - name: Existing worker regression suite
         run: node tests/worker-simulation.mjs
       - name: Real directory Worker route regression (isolated SQLite)
-        run: node --experimental-sqlite --test tests/directory-worker.test.mjs
+        run: node --experimental-sqlite --test tests/directory-worker.test.mjs tests/directory-portrait.test.mjs
       - name: D1 batch rollback
         run: |
           mkdir -p /tmp/cti-d1-test
+          cp cloudflare/directory-history.js /tmp/cti-d1-test/directory-history.mjs
+          cp cloudflare/change-history-schema.sql /tmp/cti-d1-test/change-history-schema.sql
           cd /tmp/cti-d1-test
           npm init -y
           npm install --no-audit --no-fund miniflare@4
           cat > test.mjs <<'JS'
           import { Miniflare } from 'miniflare';
           import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { directoryScope,directoryAuditStatements,undoDirectoryChange } from './directory-history.mjs';
           const mf = new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
           try {
             const db = await mf.getD1Database('DB');
@@ -56,6 +69,28 @@ jobs:
             await db.batch([db.prepare('SELECT CASE WHEN 1 THEN 1 ELSE abs(-9223372036854775808) END'),db.prepare("UPDATE records SET value='saved'")]);
             assert.equal((await db.prepare('SELECT value FROM records').first()).value,'saved');
             console.log('D1 rollback and successful batch assertions passed');
+            for (const statement of [
+              'CREATE TABLE persons(person_id TEXT PRIMARY KEY,life_status TEXT,membership_status TEXT,display_name TEXT,given_name TEXT,family_name TEXT,hebrew_given_name TEXT,birth_month INTEGER,birth_day INTEGER,birth_year INTEGER,public_biography TEXT)',
+              'CREATE TABLE contact_methods(contact_id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons,method_type TEXT,value TEXT,normalized_value TEXT,review_status TEXT,source_id TEXT)',
+              "INSERT INTO persons VALUES('P00001','living','Current','Fixture Person','Fixture','Person',NULL,NULL,NULL,NULL,'before')",
+              "INSERT INTO contact_methods VALUES('C1','P00001','email','p@example.test','p@example.test','confirmed','S1')",
+              "INSERT INTO contact_methods VALUES('C2','P00001','phone','9785550100','9785550100','confirmed','S2')",
+              ...readFileSync('change-history-schema.sql','utf8').split(';').map(s=>s.trim()).filter(Boolean)
+            ]) await db.prepare(statement).run();
+            const audit=await directoryAuditStatements(db,directoryScope('P00001',{contacts:true}),'P00001');
+            await db.batch([audit.start,db.prepare("UPDATE persons SET display_name='Changed' WHERE person_id='P00001'"),db.prepare("DELETE FROM contact_methods WHERE contact_id='C2'"),...audit.finish]);
+            const stored=await db.prepare('SELECT * FROM change_history WHERE change_id=?').bind(audit.changeId).first();
+            assert.equal(JSON.parse(stored.before_json).contacts[1].source_id,'S2');
+            assert.equal(JSON.parse(stored.after_json).contacts.length,1);
+            await db.prepare("UPDATE persons SET display_name='Conflict' WHERE person_id='P00001'").run();
+            await assert.rejects(undoDirectoryChange(db,stored,{personId:'P00001',email:'p@example.test'},'rabbi'));
+            assert.equal(await db.prepare("SELECT contact_id FROM contact_methods WHERE contact_id='C2'").first(),null);
+            await db.prepare("UPDATE persons SET display_name='Changed' WHERE person_id='P00001'").run();
+            const restored=await undoDirectoryChange(db,stored,{personId:'P00001',email:'p@example.test'},'rabbi');
+            assert.equal(restored.verified,true);
+            assert.equal((await db.prepare("SELECT source_id FROM contact_methods WHERE contact_id='C2'").first()).source_id,'S2');
+            assert.equal((await db.prepare("SELECT display_name FROM persons WHERE person_id='P00001'").first()).display_name,'Fixture Person');
+            console.log('D1 runtime exact snapshots, guarded rejection, and restoration passed');
           } finally { await mf.dispose(); }
           JS
           node test.mjs

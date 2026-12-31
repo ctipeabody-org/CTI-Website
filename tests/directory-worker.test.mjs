@@ -1,40 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
+import {createDirectoryFixture} from './directory-fixture.mjs';
 import worker from '../cloudflare/cti-admin-api.js';
 
 // Test real Worker directory routes against an isolated SQL database with D1's
 // first()/all()/batch() contract. No real contacts, credentials, or network.
 test('directory draft authorization, atomicity, audit, eligibility and logout',async()=>{
- const sql=new DatabaseSync(':memory:');
- sql.exec(`
- PRAGMA foreign_keys=ON;
- CREATE TABLE persons (person_id TEXT PRIMARY KEY, display_name TEXT NOT NULL, given_name TEXT, family_name TEXT, hebrew_given_name TEXT, birth_month INTEGER,birth_day INTEGER,birth_year INTEGER,public_biography TEXT,public_portrait TEXT,life_status TEXT,membership_status TEXT);
- CREATE TABLE contact_methods(contact_id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons,method_type TEXT,value TEXT,normalized_value TEXT,review_status TEXT);
- CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons,opted_in INTEGER NOT NULL,consent_at TEXT);
- CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT,group_type TEXT,board_can_add INTEGER);
- CREATE TABLE person_group_memberships(membership_id TEXT PRIMARY KEY,group_id TEXT REFERENCES person_groups,person_id TEXT REFERENCES persons,position TEXT,start_date TEXT,end_date TEXT,display_order INTEGER,UNIQUE(group_id,person_id));
- CREATE TABLE relationships(relationship_id TEXT PRIMARY KEY,person_id_1 TEXT REFERENCES persons,person_id_2 TEXT REFERENCES persons,relationship_type TEXT,status TEXT,relationship_label TEXT,reciprocal_label TEXT);
- CREATE TABLE meldatho_subscriptions(subscriber_person_id TEXT REFERENCES persons,memorial_person_id TEXT REFERENCES persons,relationship_choice TEXT,relationship_other TEXT,PRIMARY KEY(subscriber_person_id,memorial_person_id));
- CREATE TABLE comm_audit(person_id TEXT,action TEXT,before_json TEXT,after_json TEXT,actor TEXT);
- `);
- const people=[['P00001','Fixture Owner','living','Current',1],['P00002','Fixture Relative','living','Current',1],['P00003','Fixture Private','living','Current',0],['P00004','Fixture Memorial','deceased','Meldatho',1],['P00005','Fixture Associate','living','Associate',1]];
- for(const [id,name,life,membership,opted] of people){
-  sql.prepare("INSERT INTO persons VALUES(?,?,?,'Fixture','',NULL,NULL,NULL,'',NULL,?,?)").run(id,name,name,life,membership);
-  sql.prepare('INSERT INTO person_directory_preferences VALUES(?,?,NULL)').run(id,opted);
-  sql.prepare("INSERT INTO contact_methods VALUES(?,?,'email',?,?,'confirmed')").run('C-'+id,id,id+'@example.test',id+'@example.test');
- }
- sql.exec("INSERT INTO person_groups VALUES('G1','Fixture interest','static',1),('G2','Board','static',1),('G3','Staff-managed interest','static',1); INSERT INTO person_group_memberships VALUES('M1','G3','P00001','Chair',NULL,NULL,NULL)");
- const batchState={beforeBatch:null};
- const db={prepare(q){const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),execute:()=>{const stmt=sql.prepare(q); if(stmt.columns().length)return {results:stmt.all(...args)};return {meta:{changes:Number(stmt.run(...args).changes)}}}});return {...bind(),bind}},async batch(ss){if(batchState.beforeBatch){const cb=batchState.beforeBatch;batchState.beforeBatch=null;cb()} sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
- const map=new Map(),kv={get:async(k,t)=>t==='json'?JSON.parse(map.get(k)||'null'):map.get(k)??null,put:async(k,v)=>map.set(k,v),delete:async k=>map.delete(k)};
- const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://fixture.test',CONGREGATION_PASSWORD:'fixture-password'};
+ const {sql,env,batchState,rows}=createDirectoryFixture();
  const previousFetch=globalThis.fetch;globalThis.fetch=async()=>{throw Error('Unexpected network call')};
  const request=(path,{token,body,method=body===undefined?'GET':'POST'}={})=>worker.fetch(new Request('https://fixture.test'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
  const ok=async(path,opts)=>{const r=await request(path,opts);assert.equal(r.status,200,path+' '+await r.clone().text());return r.json()};
  const status=async(path,opts,code)=>{const r=await request(path,opts);assert.equal(r.status,code,path+' '+await r.text())};
  const me='/directory/me',save=me+'?action=save',login='/directory-session';
- const rows=(q,...args)=>sql.prepare(q).all(...args);
  try{
   await status('/directory/people',{},401);
   await status(login,{body:{email:'p00005@example.test',password:env.CONGREGATION_PASSWORD}},409);
@@ -43,7 +20,47 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.deepEqual(list.people.map(p=>p.display_name).sort(),['Fixture Owner','Fixture Relative']);
   assert.ok(list.people.every(p=>Object.keys(p).sort().join(',')==='display_name,public_portrait'));
   const draft=async()=>{const s=await ok(me,{token}),{public_portrait,...values}=s.person;return {expected:s.expected,values,optedIn:!!s.consent.opted_in,operations:[]}};
-  const old=await draft(),relations=await ok(me+'?action=relationships',{token}),groups=await ok(me+'?action=groups',{token});
+  const groupAdmin='/groups-editor',groupRoute=me+'?action=groups';
+  const staff={};
+  for(const role of ['rabbi','secretary','president','board']){
+   const loginResult=await ok('/login',{body:{password:'fixture-'+role}});
+   assert.equal(loginResult.role,role);staff[role]=loginResult.token;
+  }
+  const {token:personSession}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.MELDADOS_PASSWORD}});
+  const setting=(groupId,enabled,expected=false)=>({operation:'self-enrollment',groupId,enabled,expected,personSession});
+  await status(groupAdmin,{token:staff.rabbi,body:{...setting('G1',true),personSession:undefined}},401);
+  assert.deepEqual((await ok(groupRoute,{token})).groups,[],'Protected flags are never honored');
+  const adminInitial=await ok(groupAdmin+'?id=G1',{token:staff.rabbi});
+  assert.equal(adminInitial.selfEnrollmentEligible,true);
+  assert.equal(adminInitial.selfEnrollmentEnabled,false);
+  await status(groupAdmin,{token,body:setting('G1',true)},403);
+  await status(groupAdmin,{token:staff.board,body:setting('G1',true)},403);
+  await status(groupAdmin,{token:staff.rabbi,body:setting('G1','true')},400);
+  for(const gid of ['G2','board','membership','founders','presidents','G4','G5','meldatho-tishrei','G6']){
+   const g=await ok(groupAdmin+'?id='+gid,{token:staff.rabbi});
+   assert.equal(g.selfEnrollmentEligible,false,gid);
+   assert.equal(g.selfEnrollmentEnabled,false,gid);
+   await status(groupAdmin,{token:staff.rabbi,body:setting(gid,true)},403);
+  }
+  const created=await ok(groupAdmin,{token:staff.rabbi,body:{operation:'create',name:'New fixture Group'}});
+  assert.equal(rows('SELECT self_enrollment FROM person_groups WHERE group_id=?',created.groupId)[0].self_enrollment,0);
+  assert.equal((await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)})).verified,true);
+  assert.equal((await ok(groupAdmin,{token:staff.secretary,body:setting('G3',true)})).verified,true);
+  assert.deepEqual(rows("SELECT entity_type,entity_id,changed_by_role,before_json,after_json FROM change_history ORDER BY entity_id"),[
+   {entity_type:'Group',entity_id:'G1',changed_by_role:'rabbi',before_json:'{"self_enrollment":0}',after_json:'{"self_enrollment":1}'},
+   {entity_type:'Group',entity_id:'G3',changed_by_role:'secretary',before_json:'{"self_enrollment":0}',after_json:'{"self_enrollment":1}'}
+  ].map(x=>Object.assign(Object.create(null),x)));
+  await status(groupAdmin,{token:staff.rabbi,body:setting('G1',false,false)},409);
+  // Audit failure aborts the administrator's policy change in the same batch.
+  sql.exec("CREATE TRIGGER reject_group_audit BEFORE INSERT ON change_history BEGIN SELECT RAISE(ABORT,'synthetic audit rejection'); END");
+  await status(groupAdmin,{token:staff.president,body:setting('G7',true)},409);
+  assert.equal(rows("SELECT self_enrollment FROM person_groups WHERE group_id='G7'")[0].self_enrollment,0);
+  sql.exec("DROP TRIGGER reject_group_audit");
+  // Concurrent administrator changes abort the stale policy update.
+  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=1 WHERE group_id='G7'");
+  await status(groupAdmin,{token:staff.president,body:setting('G7',true)},409);
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',false,true)});
+  const old=await draft(),relations=await ok(me+'?action=relationships',{token}),groups=await ok(groupRoute,{token});
   assert.deepEqual(relations.people.map(p=>p.person_id).sort(),['P00002','P00004']);
   assert.deepEqual(groups.groups.map(g=>g.group_id).sort(),['G1','G3']);
   const groupOp={kind:'groups',expected:groups.expected,selected:['G1','G3']};
@@ -56,8 +73,59 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(rows('SELECT * FROM relationships').length,1);
   assert.equal(rows('SELECT * FROM meldatho_subscriptions').length,1);
   assert.equal(rows("SELECT * FROM contact_methods WHERE method_type='phone'").length,1);
-  assert.equal(rows('SELECT * FROM comm_audit').length,1);
+  assert.equal(rows("SELECT * FROM change_history WHERE source='Directory'").length,1);
   await status(save,{token,body:good},409);
+  // Role, term, order, notes, and disabled Groups cannot be changed via self-service.
+  const enrolledGroups=await ok(groupRoute,{token}),groupDraft=await draft();
+  await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1']}] }},403);
+  await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1','G2','G3']}] }},400);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G1','G3','G4']}},405);
+  // Revocation between preflight and D1 batch prevents any concurrent Person/group write.
+  const leave={kind:'groups',expected:enrolledGroups.expected,selected:['G3']};
+  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=0 WHERE group_id='G1'");
+  await status(save,{token,body:{...groupDraft,values:{...groupDraft.values,display_name:'Must not commit'},operations:[leave]}},409);
+  assert.equal(rows("SELECT display_name FROM persons WHERE person_id='P00001'")[0].display_name,'Updated Fixture');
+  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G3']}},405);
+  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Removed sequential writers must reject even otherwise valid bodies;
+  // GET read routes remain intact. Unknown query actions never fall through.
+  const legacyMe=await ok(me,{token}),legacyGroup=await ok(groupRoute,{token}),legacyRelationship=await ok(me+'?action=relationships',{token});
+  const legacyTables=['persons','contact_methods','households','household_members','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences','change_history','comm_audit'];
+  const legacyState=()=>JSON.stringify(legacyTables.map(t=>rows('SELECT * FROM '+t+' ORDER BY rowid')));
+  const unchanged=legacyState(),{public_portrait:legacyPortrait,...personalValues}=legacyMe.person;
+  const obsolete=[
+   [me,{expected:legacyMe.expected,values:{...personalValues,display_name:'Unauthorized old save'},optedIn:false},405],
+   [me+'?action=contact',{expected:legacyMe.expected,operation:'add',type:'phone',value:'978-555-0122'},404],
+   [groupRoute,{expected:legacyGroup.expected,selected:['G3']},405],
+   [me+'?action=relationships',{expected:legacyRelationship.expected,operation:'remove',relationshipId:legacyRelationship.relationships[0].relationship_id},405],
+   [me+'?action=not-a-route',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
+   [me+'?action=',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
+   [me+'?action=save&action=groups',good,400],
+   ['/directory/people?action=save',good,404]
+  ];
+  for(const [path,body,code] of obsolete){await status(path,{token,body},code);assert.equal(legacyState(),unchanged,'Rejected obsolete route must not change or audit records')}
+  for(const action of ['contact','not-a-route',''])await status(me+'?action='+action,{token},404);
+  for(const action of ['save','logout','portrait-recover'])await status(me+'?action='+action,{token},405);
+  await status('/directory/people',{token,body:{}},405);
+  await status(me,{token,method:'PATCH',body:{}},405);
+  assert.deepEqual(await ok(me,{token}),legacyMe);
+  assert.deepEqual(await ok(groupRoute,{token}),legacyGroup);
+  assert.deepEqual(await ok(me+'?action=relationships',{token}),legacyRelationship);
+  assert.equal(legacyState(),unchanged);
+  // Disabling a group affects eligibility, not the stored membership.
+  await ok(groupAdmin,{token:staff.secretary,body:setting('G1',false,true)});
+  assert.equal((await ok(groupRoute,{token})).groups.some(g=>g.group_id==='G1'),false);
+  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
+  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Staff notes remain intact even if an otherwise ordinary Group is enabled.
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',true)});
+  const notesGroup=await ok(groupRoute,{token});
+  assert.equal(notesGroup.groups.find(g=>g.group_id==='G7').protected,1);
+  await status(save,{token,body:{...await draft(),operations:[{kind:'groups',expected:notesGroup.expected,selected:['G1','G3']}] }},403);
+  assert.equal(rows("SELECT notes FROM person_group_memberships WHERE group_id='G7'")[0].notes,'Staff note');
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',false,true)});
+
   const fresh=await draft();
   await status(save,{token,body:{...fresh,values:{...fresh.values,birth_month:2,birth_day:30}}},400);
   await status(save,{token,body:{...fresh,operations:[{kind:'contact',operation:'remove',contactId:'C-P00001'}]}},403);
@@ -70,7 +138,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   await status(save,{token,body:{...fresh,values:{...fresh.values,display_name:'Must not commit'},operations:[{...contactOp,value:'978-555-0101'}]}},409);
   assert.equal(rows('SELECT display_name FROM persons WHERE person_id=?','P00001')[0].display_name,'Updated Fixture');
   assert.equal(rows("SELECT * FROM contact_methods WHERE method_type='phone'").length,1);
-  assert.equal(rows('SELECT * FROM comm_audit').length,1);
+  assert.equal(rows("SELECT * FROM change_history WHERE source='Directory'").length,1);
   // A cyclic ancestry detected after staging the writes must roll back both
   // the relationship and unrelated contact/person changes.
   // Introduce an intermediate relative so the new edge closes the cycle.
@@ -80,12 +148,146 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(rows("SELECT * FROM relationships WHERE person_id_1='P00002' AND person_id_2='P00001'").length,0);
   assert.equal(rows('SELECT display_name FROM persons WHERE person_id=?','P00001')[0].display_name,'Updated Fixture');
   assert.equal(rows("SELECT * FROM contact_methods WHERE method_type='phone'").length,1);
-  assert.equal(rows('SELECT * FROM comm_audit').length,1);
+  assert.equal(rows("SELECT * FROM change_history WHERE source='Directory'").length,1);
   sql.exec("DELETE FROM relationships WHERE relationship_id IN ('R-link1','R-link2')");
   const removeDraft=await draft();
   await ok(save,{token,body:{...removeDraft,operations:[{kind:'relationships',expected:rel.expected,operation:'remove',relationshipId:rel.relationships[0].relationship_id}]}});
   assert.equal(rows('SELECT * FROM relationships').length,0);
   assert.equal(rows('SELECT * FROM meldatho_subscriptions').length,1,'Removing relationship must retain notification choice');
+  // A shared address is visible only to its own authenticated Person. Moving
+  // the Person requires explicit intent; the spouse and other household stay intact.
+  const currentMe=await ok(me,{token});
+  assert.deepEqual(currentMe.households.map(h=>[h.household_id,h.street_address,h.member_count]),[['H1','1 Fixture Street',2]]);
+  const address=(id,street,city,personalMove=false)=>({kind:'household',householdId:id,street_address:street,city_state_zip:city,personalMove});
+  const move=await draft();
+  await status(save,{token,body:{...move,operations:[address('H2','3 New Street','Example, MA 00000',true)]}},403);
+  await status(save,{token,body:{...move,operations:[address('H1','3 New Street','Example, MA 00000')]}},403);
+  await status(save,{token,body:{...move,operations:[address('H1','3 New Street','',true)]}},400);
+  await status(save,{token,body:{...move,operations:[address('H1','1 Fixture Street','Example, MA 00000',true)]}},400);
+  await status(save,{token,body:{...move,operations:[address('H1','1 fixture street','Example, MA 00000',true)]}},400);
+  await status(save,{token,body:{...move,operations:[address('H1','3 New Street','Example, MA 00000',true),address('H1','4 New Street','Example, MA 00000',true)]}},400);
+  // A concurrent membership change after validation rolls back every draft write.
+  batchState.beforeBatch=()=>sql.prepare("INSERT INTO household_members VALUES('H1','P00005',NULL)").run();
+  await status(save,{token,body:{...move,values:{...move.values,display_name:'Must roll back'},operations:[address('H1','3 New Street','Example, MA 00000',true)]}},409);
+  assert.equal(rows('SELECT COUNT(*) AS n FROM households')[0].n,2);
+  assert.equal(rows("SELECT display_name FROM persons WHERE person_id='P00001'")[0].display_name,'Updated Fixture');
+  sql.exec("DELETE FROM household_members WHERE household_id='H1' AND person_id='P00005'");
+  const moveFresh=await draft();
+  await ok(save,{token,body:{...moveFresh,values:{...moveFresh.values,display_name:'Fixture Moved'},operations:[address('H1','3 New Street','Example, MA 00000',true),{...contactOp,value:'978-555-0199'}]}});
+  assert.equal(rows("SELECT display_name FROM persons WHERE person_id='P00001'")[0].display_name,'Fixture Moved');
+  assert.equal(rows("SELECT value FROM contact_methods WHERE person_id='P00001' AND method_type='phone' AND value='978-555-0199'").length,1);
+  const selfHouse=(await ok(me,{token})).households[0];
+  assert.notEqual(selfHouse.household_id,'H1');assert.equal(selfHouse.street_address,'3 New Street');
+  assert.deepEqual(rows("SELECT person_id FROM household_members WHERE household_id='H1'").map(x=>x.person_id),['P00002']);
+  assert.equal(rows("SELECT street_address FROM households WHERE household_id='H1'")[0].street_address,'1 Fixture Street');
+  assert.equal(rows("SELECT street_address FROM households WHERE household_id='H2'")[0].street_address,'2 Other Street');
+  const audit=rows("SELECT after_json FROM change_history WHERE source='Directory' AND entity_id='P00001' ORDER BY rowid").at(-1);
+  assert.ok(JSON.parse(audit.after_json).households.some(c=>c.household_id===selfHouse.household_id));
+  // A sole-member address edit retains the existing canonical household ID.
+  const sole=await draft();
+  await ok(save,{token,body:{...sole,operations:[address(selfHouse.household_id,'4 New Street','Example, MA 00000')]}});
+  assert.equal((await ok(me,{token})).households[0].household_id,selfHouse.household_id);
+  assert.equal(rows('SELECT COUNT(*) AS n FROM households')[0].n,3);
+  // Ambiguous pre-existing associations fail closed; no automatic merge.
+  sql.exec("INSERT INTO household_members VALUES('H2','P00001',NULL)");
+  const ambiguous=await draft();
+  await status(save,{token,body:{...ambiguous,operations:[address(selfHouse.household_id,'5 New Street','Example, MA 00000')]}},409);
+  sql.exec("DELETE FROM household_members WHERE household_id='H2' AND person_id='P00001'");
+  const clear=await draft();
+  await ok(save,{token,body:{...clear,operations:[address(selfHouse.household_id,'','')]}});
+  assert.equal((await ok(me,{token})).households[0].street_address,null);
+  assert.equal((await ok(me,{token})).households[0].household_id,selfHouse.household_id);
+  // No automatic joining another household merely because the addresses match.
+  const {token:otherToken}=await ok(login,{body:{email:'p00003@example.test',password:env.CONGREGATION_PASSWORD}});
+  const otherMe=await ok(me,{token:otherToken});
+  assert.deepEqual(otherMe.households.map(h=>h.household_id),['H2']);
+  sql.exec("DELETE FROM household_members WHERE person_id='P00003'");
+  const unassigned=await ok(me,{token:otherToken}),{public_portrait,...unassignedValues}=unassigned.person;
+  await ok(save,{token:otherToken,body:{expected:unassigned.expected,values:unassignedValues,optedIn:false,operations:[address(null,'1 Fixture Street','Example, MA 00000')]}});
+  assert.notEqual((await ok(me,{token:otherToken})).households[0].household_id,'H1');
+  assert.deepEqual(rows("SELECT person_id FROM household_members WHERE household_id='H1'").map(x=>x.person_id),['P00002']);
+  // Attach realistic source metadata and timestamps not exposed by the editor.
+  sql.exec("CREATE TABLE source_files(source_id TEXT PRIMARY KEY); INSERT INTO source_files VALUES('SOURCE-1'); ALTER TABLE contact_methods ADD COLUMN source_id TEXT REFERENCES source_files; ALTER TABLE contact_methods ADD COLUMN household_id TEXT REFERENCES households; ALTER TABLE relationships ADD COLUMN source_fact_id TEXT; ALTER TABLE meldatho_subscriptions ADD COLUMN created_at TEXT DEFAULT '2026-01-01T00:00:00Z'");
+  sql.prepare("INSERT INTO household_members VALUES(?, 'P00005','Household member')").run(selfHouse.household_id);
+  sql.exec("INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status,source_id) VALUES('C-audit-source','P00001','phone','978-555-0123','9785550123','confirmed','SOURCE-1'); INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label,source_fact_id) VALUES('R-audit-source','P00001','P00004','friend','confirmed','Family friend','Friend','FACT-1'); UPDATE meldatho_subscriptions SET relationship_choice='Friend',relationship_other='Longtime friend',created_at='2020-03-11T00:00:00Z' WHERE subscriber_person_id='P00001' AND memorial_person_id='P00004'");
+  const getHistory=()=>rows("SELECT * FROM change_history WHERE entity_id='P00001' AND source='Directory' AND operation='update' ORDER BY rowid DESC")[0];
+  const undo=(changeId,session=personSession)=>({changeId,personSession:session});
+  const undoPath='/changes/undo';
+  const allState=()=>JSON.stringify([
+   rows("SELECT * FROM persons ORDER BY person_id"),
+   rows("SELECT * FROM contact_methods ORDER BY contact_id"),
+   rows("SELECT * FROM households ORDER BY household_id"),
+   rows("SELECT * FROM household_members ORDER BY household_id,person_id"),
+   rows("SELECT * FROM person_group_memberships ORDER BY membership_id"),
+   rows("SELECT * FROM relationships ORDER BY relationship_id"),
+   rows("SELECT * FROM meldatho_subscriptions ORDER BY subscriber_person_id,memorial_person_id"),
+   rows("SELECT * FROM person_directory_preferences ORDER BY person_id")
+  ]);
+  const originalState=allState(),originalDraft=await draft(),originalRelations=await ok(me+'?action=relationships',{token}),originalGroups=await ok(groupRoute,{token});
+  await ok(save,{token,body:{...originalDraft,values:{...originalDraft.values,display_name:'Comprehensive edit'},optedIn:false,operations:[
+   address(selfHouse.household_id,'42 New Fixture Road','Example, MA 00000',true),
+   {kind:'contact',operation:'remove',contactId:'C-audit-source'},
+   {...contactOp,value:'978-555-0177'},
+   {kind:'groups',expected:originalGroups.expected,selected:['G3']},
+   {kind:'relationships',expected:originalRelations.expected,operation:'edit',relationshipId:'R-audit-source',type:'other',label:'New label',reciprocalLabel:'New inverse',notify:false}
+  ]}});
+  const combined=getHistory(),beforeCombined=JSON.parse(combined.before_json),afterCombined=JSON.parse(combined.after_json);
+  assert.equal(combined.changed_by_person_id,'P00001');
+  assert.equal(beforeCombined.contacts.find(c=>c.contact_id==='C-audit-source').source_id,'SOURCE-1');
+  assert.equal(beforeCombined.relationships[0].source_fact_id,'FACT-1');
+  assert.equal(beforeCombined.notifications[0].created_at,'2020-03-11T00:00:00Z');
+  assert.equal(afterCombined.notifications.length,0);
+  assert.equal(afterCombined.memberships.length,0);
+  assert.equal(afterCombined.households.length,2);
+  const savedState=allState(),changeCount=rows("SELECT change_id FROM change_history").length;
+  await status(undoPath,{token:staff.board,body:undo(combined.change_id)},403);
+  await status(undoPath,{token:staff.rabbi,body:{changeId:combined.change_id}},401);
+  // Concurrent change to an associated household survives; the entire Undo is rejected.
+  const movedId=afterCombined.households.find(h=>h.household_id!==selfHouse.household_id).household_id;
+  batchState.beforeBatch=()=>sql.prepare("INSERT INTO household_members VALUES(?,'P00003',NULL)").run(movedId);
+  await status(undoPath,{token:staff.rabbi,body:undo(combined.change_id)},409);
+  assert.equal(rows("SELECT change_id FROM change_history").length,changeCount);
+  sql.prepare("DELETE FROM household_members WHERE household_id=? AND person_id='P00003'").run(movedId);
+  assert.equal(allState(),savedState);
+  // Even an audit failure rolls back every restored row.
+  sql.exec("CREATE TRIGGER reject_directory_undo BEFORE INSERT ON change_history WHEN NEW.operation='undo' BEGIN SELECT RAISE(ABORT,'synthetic audit rejection'); END");
+  await status(undoPath,{token:staff.rabbi,body:undo(combined.change_id)},409);
+  assert.equal(allState(),savedState);
+  sql.exec("DROP TRIGGER reject_directory_undo");
+  const restored=await ok(undoPath,{token:staff.secretary,body:undo(combined.change_id)});
+  assert.equal(restored.verified,true);
+  assert.equal(allState(),originalState,'Every original ID, association, source, timestamp and value restored exactly');
+  const reversal=rows("SELECT * FROM change_history WHERE undo_of_change_id=?",combined.change_id)[0];
+  assert.equal(reversal.changed_by_person_id,'P00001');assert.equal(reversal.changed_by_role,'secretary');
+  assert.equal(reversal.before_json,combined.after_json);assert.equal(reversal.after_json,combined.before_json);
+  await status(undoPath,{token:staff.rabbi,body:undo(combined.change_id)},409);
+  await status(undoPath,{token:staff.rabbi,body:undo(reversal.change_id)},409);
+  // No-op saves do not create history; newer active edits prevent old Undo.
+  const count=()=>rows("SELECT change_id FROM change_history").length;
+  const noOpCount=count();await ok(save,{token,body:await draft()});assert.equal(count(),noOpCount);
+  const nameEdit=async name=>{const d=await draft();await ok(save,{token,body:{...d,values:{...d.values,display_name:name}}});return getHistory().change_id};
+  const older=await nameEdit('First newer name'),newer=await nameEdit('Latest name');
+  await status(undoPath,{token:staff.rabbi,body:undo(older)},409);
+  await ok(undoPath,{token:staff.rabbi,body:undo(newer)});
+  await ok(undoPath,{token:staff.rabbi,body:undo(older)});
+  assert.equal(allState(),originalState);
+  // Group policy reversal preserves membership rows and actual identified actor.
+  const membershipsBefore=JSON.stringify(rows("SELECT * FROM person_group_memberships ORDER BY membership_id"));
+  const policy1=(await ok(groupAdmin,{token:staff.rabbi,body:setting('G7',true)})).changeId;
+  const policy2=(await ok(groupAdmin,{token:staff.rabbi,body:setting('G7',false,true)})).changeId;
+  assert.equal(rows("SELECT changed_by_person_id FROM change_history WHERE change_id=?",policy1)[0].changed_by_person_id,'P00001');
+  await status(undoPath,{token:staff.rabbi,body:undo(policy1)},409);
+  sql.exec("UPDATE person_groups SET ordered=1 WHERE group_id='G7'");
+  await status(undoPath,{token:staff.rabbi,body:undo(policy2)},409);
+  sql.exec("UPDATE person_groups SET ordered=0 WHERE group_id='G7'");
+  await ok(undoPath,{token:staff.rabbi,body:undo(policy2)});
+  assert.equal(rows("SELECT self_enrollment FROM person_groups WHERE group_id='G7'")[0].self_enrollment,1);
+  await ok(undoPath,{token:staff.rabbi,body:undo(policy1)});
+  assert.equal(rows("SELECT self_enrollment FROM person_groups WHERE group_id='G7'")[0].self_enrollment,0);
+  assert.equal(JSON.stringify(rows("SELECT * FROM person_group_memberships ORDER BY membership_id")),membershipsBefore);
+  // Staff Changes listing must expose the Group and Directory entries, with Undo links.
+  const changes=await ok('/changes?type=Group',{token:staff.rabbi});
+  assert.ok(changes.entries.some(e=>e.change_id===policy1&&e.undone));
   await ok(me+'?action=logout',{token,body:{}});
   await status(me,{token},401);
   assert.equal(rows("PRAGMA foreign_key_check").length,0);

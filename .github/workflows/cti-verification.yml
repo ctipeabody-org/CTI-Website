@@ -58,6 +58,30 @@ jobs:
       - name: Directory edit WebKit regression
         if: always()
         run: CTI_BROWSER=webkit node tests/directory-edit-browser.cjs
+      - name: Group enrollment Chromium regression
+        if: always()
+        run: node tests/groups-enrollment-browser.cjs
+      - name: Group enrollment WebKit regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/groups-enrollment-browser.cjs
+      - name: Directory portrait Chromium regression
+        if: always()
+        run: node tests/directory-portrait-browser.cjs
+      - name: Directory portrait WebKit regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/directory-portrait-browser.cjs
+      - name: Directory history Chromium regression
+        if: always()
+        run: node tests/directory-history-browser.cjs
+      - name: Directory history WebKit regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/directory-history-browser.cjs
+      - name: Integrated Directory Chromium acceptance
+        if: always()
+        run: node --experimental-sqlite tests/directory-integration-browser.mjs
+      - name: Integrated Directory WebKit acceptance
+        if: always()
+        run: CTI_BROWSER=webkit node --experimental-sqlite tests/directory-integration-browser.mjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py
