@@ -45,9 +45,9 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   assert.deepEqual(attempts,[{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true},{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true}]);
   assert.equal(await checkbox.isChecked(),true);assert.equal(await save.isDisabled(),true);
   await page.reload();await checkbox.waitFor();assert.equal(await checkbox.isChecked(),true);
-  await page.getByLabel('Group',{exact:true}).selectOption('board');await page.getByRole('heading',{name:'Board',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
-  await page.getByLabel('Group',{exact:true}).selectOption('membership');await page.getByRole('heading',{name:'Membership',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
-  await page.getByLabel('Group',{exact:true}).selectOption('open-group');await checkbox.waitFor();await checkbox.uncheck();await save.click();await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();assert.equal(enabled,false);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('board');await page.getByRole('heading',{name:'Board',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('membership');await page.getByRole('heading',{name:'Membership',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('open-group');await checkbox.waitFor();await checkbox.uncheck();await save.click();await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();assert.equal(enabled,false);
   role='board';await page.reload();await page.getByRole('heading',{name:'Fixture interest',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
   assert.equal(attempts.length,3);assert.deepEqual(errors,[]);
   console.log('PASS Groups admin: staff-only policy, staged save, failure/retry, persisted readback, protected groups and Board denial');
