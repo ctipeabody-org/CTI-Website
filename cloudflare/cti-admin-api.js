@@ -109,7 +109,13 @@ async function circularAncestry(db,after){
 const selfEnrollmentEligibleSql="g.group_type='static' AND g.ordered=0 AND lower(g.group_id) NOT LIKE 'meldatho-%' AND lower(g.group_id) NOT IN ('board','membership','founders','presidents','historical-leadership','rabbinic-leadership','rabbinical-leadership','meldatho-subscribers') AND lower(trim(g.name)) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership','rabbinical leadership','meldatho subscribers')";
 const directoryGroupsSql="SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL OR (m.notes IS NOT NULL AND trim(m.notes)<>''))) AS protected FROM person_groups g WHERE "+selfEnrollmentEligibleSql+" AND g.self_enrollment=1 ORDER BY g.name COLLATE NOCASE,g.group_id";
 const readDirectoryGroups=async(db,id)=>(await db.prepare(directoryGroupsSql).bind(id,id).all()).results;
-const directoryGroupsGuard=(db,id,snapshot)=>db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('group_id',group_id,'name',name,'enrolled',enrolled,'protected',protected)) FROM ("+directoryGroupsSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,JSON.stringify(snapshot));
+// Compare typed row values, not JSON object serialization or property order.
+const directoryRowsGuard=(db,sql,args,columns,snapshot)=>{
+ const projected=columns.map(k=>'"'+k+'" COLLATE BINARY').join(',');
+ const unpacked=columns.map(k=>"json_extract(value,'$."+k+"') AS \""+k+"\"").join(',');
+ return db.prepare("WITH live AS ("+sql+"), expected AS (SELECT "+unpacked+" FROM json_each(?)) SELECT CASE WHEN (SELECT count(*) FROM live)=(SELECT count(*) FROM expected) AND NOT EXISTS(SELECT "+projected+" FROM live EXCEPT SELECT "+projected+" FROM expected) AND NOT EXISTS(SELECT "+projected+" FROM expected EXCEPT SELECT "+projected+" FROM live) THEN 1 ELSE abs(-9223372036854775808) END").bind(...args,JSON.stringify(snapshot));
+};
+const directoryGroupsGuard=(db,id,snapshot)=>directoryRowsGuard(db,directoryGroupsSql,[id,id],['group_id','name','enrolled','protected'],snapshot);
 function relationshipInsert(db,r){return db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.status,r.relationship_label,r.reciprocal_label)}
 const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
@@ -649,7 +655,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false,householdSeen=false;
   // Validate the entire private address/association snapshot again inside the
   // transaction. A concurrent address correction or membership change aborts all writes.
-  transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('household_id',household_id,'street_address',street_address,'city_state_zip',city_state_zip,'review_status',review_status,'relationship_label',relationship_label,'member_count',member_count)) FROM ("+householdSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,JSON.stringify(households)));
+  transactionGuards.push(directoryRowsGuard(db,householdSql,[id],['household_id','street_address','city_state_zip','review_status','relationship_label','member_count'],households));
   for(const op of draft.operations){
    if(!op||typeof op!=='object'||Array.isArray(op))return respond({error:'Invalid draft operation'},400);
    if(op.kind==='household'){
@@ -695,7 +701,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
    }
    if(op.kind==='relationships'){
  const before=await readRelationships(),b=op;
-    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label,'other_id',other_id,'other_name',other_name,'membership_status',membership_status,'life_status',life_status,'notify',notify)) FROM ("+relationshipSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,id,id,JSON.stringify(before)));
+    transactionGuards.push(directoryRowsGuard(db,relationshipSql,[id,id,id,id],['relationship_id','person_id_1','person_id_2','relationship_type','relationship_label','reciprocal_label','other_id','other_name','membership_status','life_status','notify'],before));
  if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
  const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
  if(!other||other===id||!['add','edit','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
@@ -740,14 +746,21 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   const keys=new Set();for(const c of next.values()){const key=c.method_type==='email'?'email:'+c.value.toLowerCase():['phone','telephone'].includes(c.method_type)?'phone:'+c.value.replace(/[^0-9+]/g,''):null;if(key&&keys.has(key))return respond({error:'Duplicate contact'},409);if(key)keys.add(key)}
   // Validate the final graph after all staged relationship writes, within the same batch.
   for(const edge of ancestryAdds)statements.push(db.prepare("WITH RECURSIVE edges(a,b) AS (SELECT CASE WHEN relationship_type IN ('child','grandchild') THEN person_id_2 ELSE person_id_1 END,CASE WHEN relationship_type IN ('child','grandchild') THEN person_id_1 ELSE person_id_2 END FROM relationships WHERE relationship_type IN ('parent','grandparent','child','grandchild') AND status IN ('confirmed','confirmed_by_user')), reachable(node) AS (SELECT ? UNION SELECT edges.b FROM edges JOIN reachable ON edges.a=reachable.node) SELECT CASE WHEN EXISTS(SELECT 1 FROM reachable WHERE node=?) THEN abs(-9223372036854775808) ELSE 1 END").bind(edge.person_id_2,edge.person_id_1));
-  statements.push(db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...fields.map(k=>v[k]),id));
+  const nextValue=k=>v[k]===''&&person[k]===null?null:v[k];
+  const changedFields=fields.filter(k=>nextValue(k)!==person[k]);
+  if(changedFields.length)statements.push(db.prepare('UPDATE persons SET '+changedFields.map(k=>k+'=?').join(',')+' WHERE person_id=?').bind(...changedFields.map(nextValue),id));
   if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,draft.optedIn?1:0,draft.optedIn?new Date().toISOString():null));
   const audit=await directoryAuditStatements(db,directoryScope(id,{consent:!!installed,contacts:historyContacts,relationships:relationshipTargets.size>0,householdIds:historyHouseholds,groupIds:historyGroups,relatedIds:[...relationshipTargets]}),id);
   // A failing guard aborts the entire D1 batch, including audit writes.
   const guard=db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM persons WHERE person_id=? AND life_status='living' AND membership_status='Current' AND "+fields.map(k=>k+' IS ?').join(' AND ')+" AND public_portrait IS ?) AND (SELECT count(*) FROM contact_methods WHERE person_id=?)=? AND EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND method_type='email' AND lower(normalized_value)=?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,...fields.map(k=>person[k]),person.public_portrait,id,contacts.length,id,session.email);
   const contactGuards=contacts.map(c=>db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM contact_methods WHERE person_id=? AND contact_id=? AND method_type IS ? AND value IS ?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,c.contact_id,c.method_type,c.value));
   if(installed)transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT opted_in FROM person_directory_preferences WHERE person_id=?) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,consent?.opted_in??null));
-  try{await db.batch([guard,...contactGuards,...transactionGuards,audit.start,...statements,...audit.finish])}catch(e){return respond({error:'Draft transaction rejected; no relational changes committed'},409)}return respond({ok:true});
+  try{await db.batch([guard,...contactGuards,...transactionGuards,audit.start,...statements,...audit.finish])}catch(e){
+   // Classify without logging names, contact values, SQL, credentials, or draft payloads.
+   const message=String(e?.message||'');
+   console.warn('Directory save batch rejected: '+(/integer overflow/i.test(message)?'snapshot guard':/constraint/i.test(message)?'constraint':/no such (table|column)/i.test(message)?'schema':/not authorized/i.test(message)?'authorization':'database error'));
+   return respond({error:'Draft transaction rejected; no relational changes committed'},409)
+  }return respond({ok:true});
  }
 
  if(url.pathname==='/directory/people'){
