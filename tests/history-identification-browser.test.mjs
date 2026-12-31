@@ -27,7 +27,7 @@ try{
   });
   await page.addInitScript(()=>localStorage.setItem('ctiPersonSessionV2','test'));
   await page.goto('http://127.0.0.1:8765/history-contribute.html');
-  await page.getByRole('button',{name:'Test photograph (draft)'}).click();
+  await page.getByRole('combobox',{name:'My Items'}).selectOption({label:'Test photograph (draft)'});
   await page.getByRole('button',{name:'Load identifications'}).click();
   await page.getByLabel('Find Person by name').fill('New');
   await page.getByLabel('Replace Unknown position (optional)').fill('2');
