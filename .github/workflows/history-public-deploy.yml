@@ -3,7 +3,7 @@ name: Deploy public History API
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/change-history-schema.sql', 'cloudflare/directory-privacy-levels.sql', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs']
+    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/change-history-schema.sql', 'cloudflare/directory-privacy-levels.sql', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs', 'tests/history-*-browser.test.mjs', 'assets/history-contribute.js', 'history-contribute.html']
 concurrency:
   group: history-public-deploy
   cancel-in-progress: false
