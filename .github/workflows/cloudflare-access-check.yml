@@ -70,6 +70,6 @@ jobs:
           for table in ('persons','contact_methods','person_directory_preferences','households','household_members','person_group_memberships','relationships','meldatho_subscriptions','person_groups'):
               rows=call(table+' restoration schema',db+'/query',{'sql':"SELECT name,type,sql FROM sqlite_master WHERE tbl_name='"+table+"' AND type IN ('table','index','trigger') ORDER BY type,name"})
               print(json.dumps(rows[0]['results']))
-          rows=call('Relationship and contact dependencies',db+'/query',{'sql':"SELECT m.name AS table_name,f.[table] AS parent,f.[from] AS child_column,f.[to] AS parent_column,f.on_delete FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type='table' AND f.[table] IN ('contact_methods','relationships','households','household_members','person_group_memberships','meldatho_subscriptions','person_directory_preferences') ORDER BY m.name,f.id,f.seq"})
+          rows=call('Relationship and contact dependencies',db+'/query',{'sql':"SELECT name,sql FROM sqlite_master WHERE type='table' AND (lower(sql) LIKE '%references%contact_methods%' OR lower(sql) LIKE '%references%relationships%' OR lower(sql) LIKE '%references%households%' OR lower(sql) LIKE '%references%household_members%' OR lower(sql) LIKE '%references%person_group_memberships%' OR lower(sql) LIKE '%references%meldatho_subscriptions%' OR lower(sql) LIKE '%references%person_directory_preferences%') ORDER BY name"})
           print(json.dumps(rows[0]['results']))
           PY
