@@ -40,7 +40,7 @@ try{
    const x=c.getContext('2d');x.fillStyle='#8b5522';x.fillRect(0,0,c.width,c.height);return c.toDataURL('image/png').split(',')[1];
   },width);
   bytes=Buffer.from(encoded,'base64');digest=createHash('sha256').update(bytes).digest('hex');
-  await page.getByRole('button',{name:'Test photograph (draft)'}).click();
+  await page.getByRole('combobox',{name:'My Items'}).selectOption({label:'Test photograph (draft)'});
   await page.getByLabel('Optional enhanced image or PDF').setInputFiles({name:'enhanced.png',mimeType:'image/png',buffer:bytes});
   await page.getByRole('button',{name:'Save Item draft'}).click();
   await page.getByText('Item saved and verified.').waitFor();
