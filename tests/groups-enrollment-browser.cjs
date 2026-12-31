@@ -20,6 +20,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
    const respond=(json,status=200)=>route.fulfill({json,status,headers});
    if(u.pathname==='/session')return respond({role});
+   if(u.pathname==='/person-session'){assert.deepEqual(route.request().postDataJSON(),{email:'staff@example.test',passcode:'fixture-passcode'});return respond({token:'identified-fixture',name:'Fixture Staff'})}
    if(u.pathname!=='/groups-editor')return route.abort();
    if(route.request().method()==='POST'){
     const body=route.request().postDataJSON();attempts.push(body);
@@ -35,19 +36,20 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   await page.goto(base+'/admin/groups.html');
   const checkbox=page.getByLabel('Allow congregants to join or leave this Group in Edit My Information');
   const save=page.getByRole('button',{name:'Save enrollment setting'});
+  const identify=async()=>{await page.getByLabel('Registered email').fill('staff@example.test');await page.getByLabel('CTI passcode').fill('fixture-passcode');await page.getByRole('button',{name:'Identify',exact:true}).click();await page.getByText('Identified as Fixture Staff',{exact:true}).waitFor();};
   await checkbox.waitFor();
   assert.equal(await checkbox.isChecked(),false);assert.equal(await save.isDisabled(),true);
-  await checkbox.check();assert.equal(await save.isEnabled(),true);
+  await checkbox.check();assert.equal(await save.isDisabled(),true);await identify();assert.equal(await save.isEnabled(),true);
   assert.equal(attempts.length,0,'Checkbox only stages policy until Save');
   await save.click();await page.getByText('Synthetic stale policy',{exact:true}).waitFor();
   assert.equal(await checkbox.isChecked(),true);assert.equal(await save.isEnabled(),true);
   await save.click();await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();
-  assert.deepEqual(attempts,[{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true},{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true}]);
+  assert.deepEqual(attempts,[{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true,personSession:'identified-fixture'},{operation:'self-enrollment',groupId:'open-group',expected:false,enabled:true,personSession:'identified-fixture'}]);
   assert.equal(await checkbox.isChecked(),true);assert.equal(await save.isDisabled(),true);
   await page.reload();await checkbox.waitFor();assert.equal(await checkbox.isChecked(),true);
   await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('board');await page.getByRole('heading',{name:'Board',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
   await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('membership');await page.getByRole('heading',{name:'Membership',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
-  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('open-group');await checkbox.waitFor();await checkbox.uncheck();await save.click();await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();assert.equal(enabled,false);
+  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('open-group');await checkbox.waitFor();await checkbox.uncheck();assert.equal(await save.isDisabled(),true);await identify();await save.click();await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();assert.equal(enabled,false);
   role='board';await page.reload();await page.getByRole('heading',{name:'Fixture interest',exact:true}).waitFor();assert.equal(await checkbox.isVisible(),false);
   assert.equal(attempts.length,3);assert.deepEqual(errors,[]);
   console.log('PASS Groups admin: staff-only policy, staged save, failure/retry, persisted readback, protected groups and Board denial');

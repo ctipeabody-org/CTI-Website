@@ -70,6 +70,12 @@ jobs:
       - name: Directory portrait WebKit regression
         if: always()
         run: CTI_BROWSER=webkit node tests/directory-portrait-browser.cjs
+      - name: Directory history Chromium regression
+        if: always()
+        run: node tests/directory-history-browser.cjs
+      - name: Directory history WebKit regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/directory-history-browser.cjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py
