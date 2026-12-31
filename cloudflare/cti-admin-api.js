@@ -622,18 +622,23 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  if(!await db.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(id,session.email).first())return respond({error:'Session expired'},401);
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first();
  const action=url.searchParams.get('action');
+ // Every Directory route has an explicit method. Only the unified save can
+ // mutate relational records; portrait and session lifecycles are independent.
+ if(url.searchParams.getAll('action').length>1)return respond({error:'Ambiguous Directory action'},400);
+ const allowed=url.pathname==='/directory/people'?(action===null?['GET']:null):new Map([[null,['GET']],['groups',['GET']],['relationships',['GET']],['save',['POST']],['portrait',['GET','POST']],['portrait-recover',['POST']],['logout',['POST']]]).get(action);
+ if(!allowed)return respond({error:'Directory action not found'},404);
+ if(!allowed.includes(request.method))return respond({error:'Method not allowed'},405);
  // Household identity and address fields come exclusively from canonical D1.
  const householdSql="SELECT h.household_id,h.street_address,h.city_state_zip,h.review_status,m.relationship_label,(SELECT COUNT(*) FROM household_members hm WHERE hm.household_id=h.household_id) AS member_count FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=? ORDER BY h.household_id";
  const readHouseholds=async()=> (await db.prepare(householdSql).bind(id).all()).results;
- if(url.pathname==='/directory/me'&&action==='save'&&request.method==='POST'){
+ const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
+ const readInfo=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null,households:await readHouseholds()});
+ const relationshipSql="SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id";
+ const readRelationships=async()=> (await db.prepare(relationshipSql).bind(id,id,id,id).all()).results;
+ if(action==='save'){
   const draft=await request.json();
   if(!draft||!Array.isArray(draft.operations)||draft.operations.length>100)return respond({error:'Invalid draft'},400);
-  const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
-  const person=await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first();
-  const contacts=(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results;
-  const consent=installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null;
-  const households=await readHouseholds();
-  const before={person,contacts,consent,households};
+  const before=await readInfo(),{person,contacts,consent,households}=before;
   if(draft.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
   const v=draft.values;
   if(!v||Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k))||typeof draft.optedIn!=='boolean')return respond({error:'Invalid personal fields'},400);
@@ -689,9 +694,8 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
     continue;
    }
    if(op.kind==='relationships'){
- const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
- const before=await read(),b=op;
-    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label,'other_id',other_id,'other_name',other_name,'membership_status',membership_status,'life_status',life_status,'notify',notify)) FROM (SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id)) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,id,id,JSON.stringify(before)));
+ const before=await readRelationships(),b=op;
+    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('relationship_id',relationship_id,'person_id_1',person_id_1,'person_id_2',person_id_2,'relationship_type',relationship_type,'relationship_label',relationship_label,'reciprocal_label',reciprocal_label,'other_id',other_id,'other_name',other_name,'membership_status',membership_status,'life_status',life_status,'notify',notify)) FROM ("+relationshipSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,id,id,JSON.stringify(before)));
  if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
  const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
  if(!other||other===id||!['add','edit','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
@@ -747,16 +751,15 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  }
 
  if(url.pathname==='/directory/people'){
-  if(request.method!=='GET')return respond({error:'Method not allowed'},405);
   return respond({people:installed?(await db.prepare("SELECT p.display_name,p.public_portrait FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND d.opted_in=1 ORDER BY p.family_name COLLATE NOCASE,p.given_name COLLATE NOCASE,p.display_name COLLATE NOCASE,p.person_id").all()).results:[]});
  }
 
 
- if(url.searchParams.get('action')==='logout'&&request.method==='POST'){await subs.delete('directory-session:'+t);return respond({ok:true})}
+ if(action==='logout'){await subs.delete('directory-session:'+t);return respond({ok:true})}
  if(action==='portrait'&&request.method==='GET'){
   try{const filename=url.searchParams.get('version');if(filename)return respond({photo:'data:image/jpeg;base64,'+githubBase64(await previousPortrait(db,id,filename))});return respond(await portraitState(db,id))}catch(e){return respond({error:e.message},409)}
  }
- if(action==='portrait-recover'&&request.method==='POST'){
+ if(action==='portrait-recover'){
   try{return respond(await recoverPortrait(livingPortraitArgs(env,id,id,'congregant')))}catch(e){return respond({error:e.message},409)}
  }
  if(action==='portrait'&&request.method==='POST'){
@@ -768,78 +771,16 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   if(b.restoreVersion&&typeof b.restoreVersion!=='string')return respond({error:'Invalid portrait version'},400);
   try{return respond(await replaceLivingPortrait({...livingPortraitArgs(env,id,id,'congregant'),bytes,expectedPath:b.expected,expectedRevision:b.expectedRevision,restoreVersion:b.restoreVersion??null}))}catch(e){return respond({error:e.message},409)}
  }
- if(url.searchParams.get('action')==='groups'){
- const read=()=>readDirectoryGroups(db,id);
- const before=await read();if(request.method==='GET')return respond({groups:before,expected:JSON.stringify(before)});
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Group memberships changed; reload'},409);
- if(!Array.isArray(b.selected)||new Set(b.selected).size!==b.selected.length||b.selected.some(g=>!before.some(x=>x.group_id===g)))return respond({error:'Invalid group selection'},400);
- const wanted=new Set(b.selected),stmts=[];
- for(const g of before){if(!!g.enrolled===wanted.has(g.group_id))continue;if(g.protected)return respond({error:'This membership is managed by staff'},403);
- if(wanted.has(g.group_id))stmts.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=?)").bind(crypto.randomUUID(),g.group_id,id,g.group_id,id));
- else stmts.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL AND (notes IS NULL OR trim(notes)='')").bind(g.group_id,id));
+ if(action==='groups'){
+  const groups=await readDirectoryGroups(db,id);return respond({groups,expected:JSON.stringify(groups)});
  }
- if(stmts.length){stmts.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-groups',JSON.stringify(before),JSON.stringify(b.selected),id));try{await db.batch([directoryGroupsGuard(db,id,before),...stmts])}catch(e){return respond({error:'Group memberships or enrollment policy changed; reload'},409)}}
- const saved=await read();if(saved.some(g=>!!g.enrolled!==wanted.has(g.group_id)))return respond({error:'Group readback differs; reload'},409);return respond({groups:saved,expected:JSON.stringify(saved),verified:true});
+ if(action==='relationships'){
+  const relationships=await readRelationships();
+  const people=(await db.prepare("SELECT person_id,display_name,membership_status,life_status FROM persons WHERE person_id<>? AND (life_status='deceased' OR (life_status='living' AND membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1))) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;
+  return respond({relationships,people,expected:JSON.stringify(relationships)});
  }
- if(url.searchParams.get('action')==='relationships'){
- const read=async()=> (await db.prepare("SELECT r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.relationship_label,r.reciprocal_label,p.person_id AS other_id,p.display_name AS other_name,p.membership_status,p.life_status,EXISTS(SELECT 1 FROM meldatho_subscriptions s WHERE s.subscriber_person_id=? AND s.memorial_person_id=p.person_id) AS notify FROM relationships r JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=? THEN r.person_id_2 ELSE r.person_id_1 END WHERE r.person_id_1=? OR r.person_id_2=? ORDER BY r.relationship_id").bind(id,id,id,id).all()).results;
- const before=await read();
- if(request.method==='GET'){const people=(await db.prepare("SELECT person_id,display_name,membership_status,life_status FROM persons WHERE person_id<>? AND (life_status='deceased' OR (life_status='living' AND membership_status='Current' AND person_id IN (SELECT person_id FROM person_directory_preferences WHERE opted_in=1))) ORDER BY display_name COLLATE NOCASE").bind(id).all()).results;return respond({relationships:before,people,expected:JSON.stringify(before)})}
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Relationships changed; reload'},409);
- const old=before.find(r=>r.relationship_id===b.relationshipId),other=b.operation==='add'?b.otherId:old?.other_id;
- if(!other||other===id||!['add','remove','notify'].includes(b.operation))return respond({error:'Invalid relationship operation'},400);
- const p=await db.prepare('SELECT person_id,membership_status,life_status FROM persons WHERE person_id=?').bind(other).first();if(!p)return respond({error:'Person not found'},404);
- const deceased=p.life_status==='deceased',statements=[];let after=null;
- if(b.operation==='add'){
- if(!deceased&&(!installed||!await db.prepare("SELECT p.person_id FROM persons p JOIN person_directory_preferences d ON d.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status='Current' AND d.opted_in=1").bind(other).first()))return respond({error:'Person is not an eligible relationship candidate'},403);
- const type=b.type;if(!['parent','child','spouse','former_spouse','sibling','guardian','dependent','grandparent','grandchild','friend','other'].includes(type)||before.some(r=>r.other_id===other))return respond({error:'Invalid or duplicate relationship'},409);
- const inverse={child:'parent',dependent:'guardian',grandchild:'grandparent'},canonical=inverse[type]||type;let a=inverse[type]?other:id,c=inverse[type]?id:other;if(['spouse','former_spouse','sibling','friend','other'].includes(canonical)&&a>c)[a,c]=[c,a];
- const label=String(b.label||'').trim();if(label.length>120)return respond({error:'Invalid relationship label'},400);
- after={relationship_id:'R-'+crypto.randomUUID(),person_id_1:a,person_id_2:c,relationship_type:canonical,status:'confirmed_by_user',relationship_label:a===id?label||null:null,reciprocal_label:a===id?null:label||null};
- if(['parent','grandparent'].includes(canonical)&&await circularAncestry(db,after))return respond({error:'Circular ancestry'},409);
- statements.push(relationshipInsert(db,after));
- }else if(b.operation==='remove'){statements.push(db.prepare('DELETE FROM relationships WHERE relationship_id=? AND (person_id_1=? OR person_id_2=?)').bind(old.relationship_id,id,id))}
- else {if(!deceased)return respond({error:'Not a Meldatho'},400);after=old}
- if(deceased&&b.operation!=='remove'){
- if(typeof b.notify!=='boolean')return respond({error:'Notification preference required'},400);
- if(b.notify)statements.push(db.prepare("INSERT INTO meldatho_subscriptions(subscriber_person_id,memorial_person_id,relationship_choice,relationship_other) SELECT ?,?,'','' WHERE NOT EXISTS (SELECT 1 FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?)").bind(id,other,id,other));
- else statements.push(db.prepare('DELETE FROM meldatho_subscriptions WHERE subscriber_person_id=? AND memorial_person_id=?').bind(id,other));
- }
- statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-relationship-'+b.operation,JSON.stringify(old||null),JSON.stringify({relationship:after,notify:b.notify}),id));
- await db.batch(statements);const saved=await read();return respond({relationships:saved,expected:JSON.stringify(saved)});
- }
- const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
- const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null,households:await readHouseholds()});
- const before=await read();
- if(request.method==='POST'&&url.searchParams.get('action')==='contact'){
- const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
- const old=before.contacts.find(x=>x.contact_id===b.contactId),type=old?.method_type||b.type,value=String(b.value||'').trim();
- if(!['add','edit','remove'].includes(b.operation)||b.operation!=='add'&&!old)return respond({error:'Invalid contact operation'},400);
- if(old?.method_type==='email'&&old.value.toLowerCase()===session.email)return respond({error:'The email used to authenticate must be changed through the office during interim authentication'},403);
- if(b.operation!=='remove'&&(!['email','phone','telephone'].includes(type)||value.length>254||!(type==='email'?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value):/^\+?[0-9().\s-]{7,40}$/.test(value))))return respond({error:'Invalid contact'},400);
- const normalized=type==='email'?value.toLowerCase():value.replace(/[^0-9+]/g,'');
- if(b.operation!=='remove'&&type==='email'&&await db.prepare("SELECT contact_id FROM contact_methods WHERE method_type='email' AND lower(normalized_value)=? AND contact_id<>?").bind(normalized,old?.contact_id||'').first())return respond({error:'Email already registered'},409);
- if(b.operation!=='remove'&&type!=='email'&&before.contacts.some(c=>c.contact_id!==old?.contact_id&&['phone','telephone'].includes(c.method_type)&&c.value.replace(/[^0-9+]/g,'')===normalized))return respond({error:'Telephone already registered for this person'},409);
- const contactId=old?.contact_id||'C-'+crypto.randomUUID();
- const stmt=b.operation==='remove'?db.prepare('DELETE FROM contact_methods WHERE person_id=? AND contact_id=?').bind(id,contactId):old?db.prepare('UPDATE contact_methods SET value=?,normalized_value=?,review_status=? WHERE person_id=? AND contact_id=?').bind(value,normalized,'confirmed_by_user',id,contactId):db.prepare('INSERT INTO contact_methods(contact_id,person_id,method_type,value,normalized_value,review_status) VALUES(?,?,?,?,?,?)').bind(contactId,id,type,value,normalized,'confirmed_by_user');
- await db.batch([stmt,db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-contact-'+b.operation,JSON.stringify(old||null),JSON.stringify(b.operation==='remove'?null:{contactId,type,value}),id)]);
- const saved=await read();return respond({...saved,expected:JSON.stringify(saved),directoryInstalled:!!installed});
- }
- if(request.method==='GET')return respond({...before,expected:JSON.stringify(before),directoryInstalled:!!installed});
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
- const v=b.values;if(!v||Object.keys(v).some(k=>!fields.includes(k)))return respond({error:'Invalid fields'},400);
- for(const k of fields){if(k.startsWith('birth_')){const max=k==='birth_month'?12:k==='birth_day'?31:new Date().getFullYear();if(v[k]!==null&&(!Number.isInteger(v[k])||v[k]<1||v[k]>max))return respond({error:'Invalid birthday'},400)}else if(typeof v[k]!=='string'||v[k].length>(k==='public_biography'?50000:200))return respond({error:'Invalid personal information'},400)}
- if((v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null)return respond({error:'Enter both birthday month and day'},400);
- if(v.birth_month!==null){const year=v.birth_year??2000,days=new Date(Date.UTC(year,v.birth_month,0)).getUTCDate();if(v.birth_day>days)return respond({error:'Invalid birthday date'},400)}
- if(!v.display_name.trim()||typeof b.optedIn!=='boolean')return respond({error:'Invalid name or consent'},400);
- if(!installed&&b.optedIn)return respond({error:'Directory consent schema not installed'},409);
- const statements=[db.prepare('UPDATE persons SET '+fields.map(k=>k+'=?').join(',')+" WHERE person_id=? AND membership_status='Current'").bind(...fields.map(k=>v[k]),id)];
- if(installed)statements.push(db.prepare('INSERT INTO person_directory_preferences(person_id,opted_in,consent_at) VALUES(?,?,?) ON CONFLICT(person_id) DO UPDATE SET opted_in=excluded.opted_in,consent_at=CASE WHEN person_directory_preferences.opted_in=excluded.opted_in THEN person_directory_preferences.consent_at ELSE excluded.consent_at END').bind(id,b.optedIn?1:0,b.optedIn?new Date().toISOString():null));
- statements.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-edit',JSON.stringify(before),JSON.stringify({values:v,optedIn:b.optedIn}),id));
- await db.batch(statements);const saved=await read();return respond({...saved,expected:JSON.stringify(saved),directoryInstalled:!!installed});
+ const before=await readInfo();
+ return respond({...before,expected:JSON.stringify(before),directoryInstalled:!!installed});
 }
 
 

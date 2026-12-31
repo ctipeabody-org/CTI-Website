@@ -14,6 +14,7 @@ on:
       - directory.html
       - assets/directory-workspace.js
       - tests/worker-simulation.mjs
+      - tests/directory-fixture.mjs
       - tests/directory-worker.test.mjs
       - .github/workflows/directory-transaction-check.yml
   workflow_dispatch:

@@ -1,53 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {createDirectoryFixture} from './directory-fixture.mjs';
 import worker from '../cloudflare/cti-admin-api.js';
 
 // Test real Worker directory routes against an isolated SQL database with D1's
 // first()/all()/batch() contract. No real contacts, credentials, or network.
 test('directory draft authorization, atomicity, audit, eligibility and logout',async()=>{
- const sql=new DatabaseSync(':memory:');
- sql.exec(`
- PRAGMA foreign_keys=ON;
- CREATE TABLE persons (person_id TEXT PRIMARY KEY, display_name TEXT NOT NULL, given_name TEXT, family_name TEXT, hebrew_given_name TEXT, birth_month INTEGER,birth_day INTEGER,birth_year INTEGER,public_biography TEXT,public_portrait TEXT,life_status TEXT,membership_status TEXT);
- CREATE TABLE contact_methods(contact_id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons,method_type TEXT,value TEXT,normalized_value TEXT,review_status TEXT);
- CREATE TABLE households(household_id TEXT PRIMARY KEY,street_address TEXT,city_state_zip TEXT,review_status TEXT NOT NULL DEFAULT 'provisional');
- CREATE TABLE household_members(household_id TEXT REFERENCES households(household_id),person_id TEXT REFERENCES persons(person_id),relationship_label TEXT,PRIMARY KEY(household_id,person_id));
- CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons,opted_in INTEGER NOT NULL,consent_at TEXT);
- CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,group_type TEXT NOT NULL DEFAULT 'static' CHECK(group_type IN ('static','dynamic')),membership_rule TEXT,ordered INTEGER NOT NULL DEFAULT 0);
- CREATE TABLE person_group_memberships(membership_id TEXT PRIMARY KEY,group_id TEXT REFERENCES person_groups,person_id TEXT REFERENCES persons,position TEXT,notes TEXT,start_date TEXT,end_date TEXT,display_order INTEGER,UNIQUE(group_id,person_id));
- CREATE TABLE relationships(relationship_id TEXT PRIMARY KEY,person_id_1 TEXT REFERENCES persons,person_id_2 TEXT REFERENCES persons,relationship_type TEXT,status TEXT,relationship_label TEXT,reciprocal_label TEXT);
- CREATE TABLE meldatho_subscriptions(subscriber_person_id TEXT REFERENCES persons,memorial_person_id TEXT REFERENCES persons,relationship_choice TEXT,relationship_other TEXT,PRIMARY KEY(subscriber_person_id,memorial_person_id));
- CREATE TABLE comm_audit(person_id TEXT,action TEXT,before_json TEXT,after_json TEXT,actor TEXT);
- `);
- const people=[['P00001','Fixture Owner','living','Current',1],['P00002','Fixture Relative','living','Current',1],['P00003','Fixture Private','living','Current',0],['P00004','Fixture Memorial','deceased','Meldatho',1],['P00005','Fixture Associate','living','Associate',1]];
- for(const [id,name,life,membership,opted] of people){
-  sql.prepare("INSERT INTO persons VALUES(?,?,?,'Fixture','',NULL,NULL,NULL,'',NULL,?,?)").run(id,name,name,life,membership);
-  sql.prepare('INSERT INTO person_directory_preferences VALUES(?,?,NULL)').run(id,opted);
-  sql.prepare("INSERT INTO contact_methods VALUES(?,?,'email',?,?,'confirmed')").run('C-'+id,id,id+'@example.test',id+'@example.test');
- }
- // Match the actual production group schema (no board_can_add column).
- sql.exec("INSERT INTO person_groups(group_id,name,group_type,ordered) VALUES('G1','Fixture interest','static',0),('G2','Board','static',0),('G3','Staff-managed interest','static',0),('board','Renamed core group','static',0),('membership','Membership','dynamic',0),('founders','Founders','static',1),('presidents','Presidents','static',1),('G4','Historical Leadership','static',0),('G5','Ordered fixture','static',1),('meldatho-tishrei','Tishrei Meldatho','static',0),('G6','Automatic fixture','dynamic',0),('G7','Notes fixture','static',0); INSERT INTO person_group_memberships(membership_id,group_id,person_id,position,notes) VALUES('M1','G3','P00001','Chair',NULL),('M2','G7','P00001',NULL,'Staff note')");
- // Exercise the exact additive migration against pre-existing groups/memberships.
- sql.exec(readFileSync(new URL('../cloudflare/group-self-enrollment.sql',import.meta.url),'utf8'));
- sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
- assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_groups WHERE self_enrollment<>0").get().n,0);
- assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_group_memberships").get().n,2);
- assert.throws(()=>sql.exec("UPDATE person_groups SET self_enrollment=2 WHERE group_id='G1'"));
- // A mistaken true flag still cannot unlock core, ordered, or automatic groups.
- sql.exec("UPDATE person_groups SET self_enrollment=1 WHERE group_id NOT IN ('G1','G3','G7')");
- sql.exec("INSERT INTO households VALUES('H1','1 Fixture Street','Example, MA 00000','confirmed'),('H2','2 Other Street','Example, MA 00000','confirmed'); INSERT INTO household_members VALUES('H1','P00001','Head'),('H1','P00002','Spouse'),('H2','P00003','Head')");
- const batchState={beforeBatch:null};
- const db={prepare(q){const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),execute:()=>{const stmt=sql.prepare(q); if(stmt.columns().length)return {results:stmt.all(...args)};return {meta:{changes:Number(stmt.run(...args).changes)}}}});return {...bind(),bind}},async batch(ss){if(batchState.beforeBatch){const cb=batchState.beforeBatch;batchState.beforeBatch=null;cb()} sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
- const map=new Map(),kv={get:async(k,t)=>t==='json'?JSON.parse(map.get(k)||'null'):map.get(k)??null,put:async(k,v)=>map.set(k,v),delete:async k=>map.delete(k)};
- const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://fixture.test',CONGREGATION_PASSWORD:'fixture-password',MELDADOS_PASSWORD:'fixture-passcode',ADMIN_PASSWORD:'fixture-rabbi',SECRETARY_PASSWORD:'fixture-secretary',PRESIDENT_PASSWORD:'fixture-president',BOARD_PASSWORD:'fixture-board',SESSION_SECRET:'fixture-staff-session'};
+ const {sql,env,batchState,rows}=createDirectoryFixture();
  const previousFetch=globalThis.fetch;globalThis.fetch=async()=>{throw Error('Unexpected network call')};
  const request=(path,{token,body,method=body===undefined?'GET':'POST'}={})=>worker.fetch(new Request('https://fixture.test'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
  const ok=async(path,opts)=>{const r=await request(path,opts);assert.equal(r.status,200,path+' '+await r.clone().text());return r.json()};
  const status=async(path,opts,code)=>{const r=await request(path,opts);assert.equal(r.status,code,path+' '+await r.text())};
  const me='/directory/me',save=me+'?action=save',login='/directory-session';
- const rows=(q,...args)=>sql.prepare(q).all(...args);
  try{
   await status('/directory/people',{},401);
   await status(login,{body:{email:'p00005@example.test',password:env.CONGREGATION_PASSWORD}},409);
@@ -115,21 +79,40 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   const enrolledGroups=await ok(groupRoute,{token}),groupDraft=await draft();
   await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1']}] }},403);
   await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1','G2','G3']}] }},400);
-  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G1','G3','G4']}},400);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G1','G3','G4']}},405);
   // Revocation between preflight and D1 batch prevents any concurrent Person/group write.
   const leave={kind:'groups',expected:enrolledGroups.expected,selected:['G3']};
   batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=0 WHERE group_id='G1'");
   await status(save,{token,body:{...groupDraft,values:{...groupDraft.values,display_name:'Must not commit'},operations:[leave]}},409);
   assert.equal(rows("SELECT display_name FROM persons WHERE person_id='P00001'")[0].display_name,'Updated Fixture');
   assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
-  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G3']}},409);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G3']}},405);
   await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
-  // Legacy group writer also applies the same policy concurrency guard until removed.
-  const legacySnapshot=await ok(groupRoute,{token});
-  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=0 WHERE group_id='G1'");
-  await status(groupRoute,{token,body:{expected:legacySnapshot.expected,selected:['G3']}},409);
-  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
-  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Removed sequential writers must reject even otherwise valid bodies;
+  // GET read routes remain intact. Unknown query actions never fall through.
+  const legacyMe=await ok(me,{token}),legacyGroup=await ok(groupRoute,{token}),legacyRelationship=await ok(me+'?action=relationships',{token});
+  const legacyTables=['persons','contact_methods','households','household_members','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences','change_history','comm_audit'];
+  const legacyState=()=>JSON.stringify(legacyTables.map(t=>rows('SELECT * FROM '+t+' ORDER BY rowid')));
+  const unchanged=legacyState(),{public_portrait:legacyPortrait,...personalValues}=legacyMe.person;
+  const obsolete=[
+   [me,{expected:legacyMe.expected,values:{...personalValues,display_name:'Unauthorized old save'},optedIn:false},405],
+   [me+'?action=contact',{expected:legacyMe.expected,operation:'add',type:'phone',value:'978-555-0122'},404],
+   [groupRoute,{expected:legacyGroup.expected,selected:['G3']},405],
+   [me+'?action=relationships',{expected:legacyRelationship.expected,operation:'remove',relationshipId:legacyRelationship.relationships[0].relationship_id},405],
+   [me+'?action=not-a-route',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
+   [me+'?action=',{expected:legacyMe.expected,values:personalValues,optedIn:false},404],
+   [me+'?action=save&action=groups',good,400],
+   ['/directory/people?action=save',good,404]
+  ];
+  for(const [path,body,code] of obsolete){await status(path,{token,body},code);assert.equal(legacyState(),unchanged,'Rejected obsolete route must not change or audit records')}
+  for(const action of ['contact','not-a-route',''])await status(me+'?action='+action,{token},404);
+  for(const action of ['save','logout','portrait-recover'])await status(me+'?action='+action,{token},405);
+  await status('/directory/people',{token,body:{}},405);
+  await status(me,{token,method:'PATCH',body:{}},405);
+  assert.deepEqual(await ok(me,{token}),legacyMe);
+  assert.deepEqual(await ok(groupRoute,{token}),legacyGroup);
+  assert.deepEqual(await ok(me+'?action=relationships',{token}),legacyRelationship);
+  assert.equal(legacyState(),unchanged);
   // Disabling a group affects eligibility, not the stored membership.
   await ok(groupAdmin,{token:staff.secretary,body:setting('G1',false,true)});
   assert.equal((await ok(groupRoute,{token})).groups.some(g=>g.group_id==='G1'),false);
