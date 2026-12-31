@@ -50,4 +50,10 @@ jobs:
           actual=next((b for b in settings.get('bindings',[]) if b.get('name')=='CTI_V2_DB'),None)
           assert actual and (actual.get('id') or actual.get('database_id'))==binding['database_id'], 'Live Worker V2 binding mismatch'
           print('Live Worker V2 database UUID: PASS')
+          # Schema only: no Person or address values are returned or logged.
+          for table in ('households','household_members','comm_audit'):
+              rows=call(table+' schema',db+'/query',{'sql':"SELECT name, type, sql FROM sqlite_master WHERE tbl_name = '"+table+"' AND type IN ('table','index') ORDER BY type,name"})
+              print(json.dumps(rows[0]['results']))
+          rows=call('Household associations inventory',db+'/query',{'sql':"SELECT (SELECT COUNT(*) FROM households) AS households, (SELECT COUNT(*) FROM household_members) AS associations, (SELECT COUNT(*) FROM (SELECT person_id FROM household_members GROUP BY person_id HAVING COUNT(*)>1)) AS multiple_households"})
+          print(json.dumps(rows[0]['results']))
           PY
