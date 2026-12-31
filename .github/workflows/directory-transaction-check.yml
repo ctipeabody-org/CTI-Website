@@ -3,6 +3,10 @@ on:
   push:
     paths:
       - cloudflare/cti-admin-api.js
+      - cloudflare/directory-portrait.js
+      - cloudflare/directory-portrait-recovery.sql
+      - tests/directory-portrait.test.mjs
+      - admin/changes.html
       - admin/contacts.html
       - admin/groups.html
       - cloudflare/group-self-enrollment.sql
@@ -29,7 +33,7 @@ jobs:
           node --check assets/directory-workspace.js
           python - <<'PY'
           import re, pathlib
-          for name in ('contacts','groups'):
+          for name in ('contacts','groups','changes'):
               html=pathlib.Path(f'admin/{name}.html').read_text()
               for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
                   if script.strip():
@@ -39,7 +43,7 @@ jobs:
       - name: Existing worker regression suite
         run: node tests/worker-simulation.mjs
       - name: Real directory Worker route regression (isolated SQLite)
-        run: node --experimental-sqlite --test tests/directory-worker.test.mjs
+        run: node --experimental-sqlite --test tests/directory-worker.test.mjs tests/directory-portrait.test.mjs
       - name: D1 batch rollback
         run: |
           mkdir -p /tmp/cti-d1-test

@@ -1,3 +1,4 @@
+import {portraitState,previousPortrait,replaceLivingPortrait,recoverPortrait,validatePortraitJpeg} from './directory-portrait.js';
 import '../assets/podcast-match.js';
 import {recoveryList,resumeUpload,detachRecoveryArchive} from './history-upload-recovery.js';
 import {proposalRecord,submitProposal,listProposals,reviewProposal} from './history-proposals.js';
@@ -154,9 +155,18 @@ async function verify(req,env){
  }catch{return null}
  return data.role;
 }
-async function gh(env,path,method='GET',body){
+async function gh(env,path,method='GET',body,signal){
 const REPO=env.GITHUB_REPOSITORY;
-if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(REPO||''))throw Error('GitHub repository is not configured');if(!env.GITHUB_TOKEN)throw Error('GitHub publishing credential is not configured');const res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'CTI-Admin-Worker','content-type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok){const error=new Error(res.status===409?'Content changed while editing. Reload and try again.':'GitHub error: '+(data.message||res.status));error.status=res.status;throw error}return data}
+if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(REPO||''))throw Error('GitHub repository is not configured');if(!env.GITHUB_TOKEN)throw Error('GitHub publishing credential is not configured');const res=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'CTI-Admin-Worker','content-type':'application/json'},body:body?JSON.stringify(body):undefined,...(signal?{signal}:{})});const data=await res.json();if(!res.ok){const error=new Error(res.status===409?'Content changed while editing. Reload and try again.':'GitHub error: '+(data.message||res.status));error.status=res.status;throw error}return data}
+function livingPortraitRemote(env){
+ const timeout=()=>AbortSignal.timeout(20000);
+ return {
+  async get(path){try{const f=await gh(env,path,'GET',undefined,timeout());if(typeof f.content!=='string'||typeof f.sha!=='string')throw Error('Canonical portrait read failed');return {sha:f.sha,bytes:un64(f.content.replace(/\s/g,''))}}catch(e){if(e.status===404)return null;throw e}},
+  async put(path,bytes,sha){await gh(env,path,'PUT',{message:'Update canonical directory portrait',content:githubBase64(bytes),...(sha?{sha}:{}),branch:'main'},timeout())},
+  async remove(path,sha){await gh(env,path,'DELETE',{message:'Recover canonical directory portrait',sha,branch:'main'},timeout())}
+ };
+}
+const livingPortraitArgs=(env,id,actorId,role)=>({db:env.CTI_V2_DB,remote:livingPortraitRemote(env),archive:(pid,actor,bytes)=>archivePortrait(env,pid,actor,bytes),id,actorId,role});
 async function save(env,path,content,sha,message){return gh(env,path,'PUT',{message,content:githubBase64(enc.encode(content)),sha,branch:'main'})}
 function checkChanges(changes){if(!changes||Array.isArray(changes)||typeof changes!=='object')throw Error('Invalid changes');const keys=Object.keys(changes);if(!keys.length||keys.some(k=>!communityFields.has(k)))throw Error('Unauthorized memorial field');for(const [k,v] of Object.entries(changes)){if(['hebrewDay','hebrewYearOfDeath'].includes(k)){if(v!==null&&(!Number.isInteger(v)||v<(k==='hebrewDay'?1:1)||v>(k==='hebrewDay'?30:9999)))throw Error('Invalid Hebrew date')}else if(typeof v!=='string'||v.length> (k==='biography'?12000:500))throw Error('Invalid field value');if(k==='hebrewMonth'&&!months.has(v))throw Error('Invalid Hebrew month');if(k==='englishName'&&!v.trim())throw Error('Name required');if(['dateOfBirth','dateOfDeath'].includes(k)&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))throw Error('Date must be YYYY-MM-DD')}}
 
@@ -747,13 +757,20 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
 
 
  if(url.searchParams.get('action')==='logout'&&request.method==='POST'){await subs.delete('directory-session:'+t);return respond({ok:true})}
- if(url.searchParams.get('action')==='portrait'&&request.method==='POST'){
- const b=await request.json(),photo=b.photo;
- if(typeof photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)||photo.length>900000)return respond({error:'Upload a normalized JPEG portrait'},400);
- const bytes=un64(photo.split(',')[1]);if(bytes[0]!==255||bytes[1]!==216)return respond({error:'Invalid JPEG'},400);
- const current=await db.prepare('SELECT public_portrait FROM persons WHERE person_id=?').bind(id).first();
- if(current.public_portrait!==b.expected)return respond({error:'Portrait changed; reload'},409);
- try{return respond({ok:true,...await replaceMemorialPortrait(env,id,id,'congregant',bytes,null,true)})}catch(e){return respond({error:e.message},409)}
+ if(action==='portrait'&&request.method==='GET'){
+  try{const filename=url.searchParams.get('version');if(filename)return respond({photo:'data:image/jpeg;base64,'+githubBase64(await previousPortrait(db,id,filename))});return respond(await portraitState(db,id))}catch(e){return respond({error:e.message},409)}
+ }
+ if(action==='portrait-recover'&&request.method==='POST'){
+  try{return respond(await recoverPortrait(livingPortraitArgs(env,id,id,'congregant')))}catch(e){return respond({error:e.message},409)}
+ }
+ if(action==='portrait'&&request.method==='POST'){
+  const b=await request.json();
+  if(!b||!Object.hasOwn(b,'expected')||!Object.hasOwn(b,'expectedRevision')||!(b.expected===null||typeof b.expected==='string')||!(b.expectedRevision===null||typeof b.expectedRevision==='string'))return respond({error:'Portrait revision required; reload'},400);
+  if(!!b.photo===!!b.restoreVersion)return respond({error:'Select one portrait upload or archived version'},400);
+  let bytes=null;
+  if(b.photo){if(typeof b.photo!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo)||b.photo.length>900000)return respond({error:'Upload a normalized JPEG portrait'},400);try{bytes=un64(b.photo.split(',')[1]);validatePortraitJpeg(bytes)}catch(e){return respond({error:e.message},400)}}
+  if(b.restoreVersion&&typeof b.restoreVersion!=='string')return respond({error:'Invalid portrait version'},400);
+  try{return respond(await replaceLivingPortrait({...livingPortraitArgs(env,id,id,'congregant'),bytes,expectedPath:b.expected,expectedRevision:b.expectedRevision,restoreVersion:b.restoreVersion??null}))}catch(e){return respond({error:e.message},409)}
  }
  if(url.searchParams.get('action')==='groups'){
  const read=()=>readDirectoryGroups(db,id);
@@ -896,6 +913,17 @@ if(url.pathname==='/person-delete'&&['GET','POST'].includes(request.method)){
  }catch(e){return respond({error:e.message},409)}
 }
 
+if(url.pathname==='/changes/portrait-recovery'){
+ const role=await verify(request,env);if(!['rabbi','secretary','president'].includes(role))return respond({error:'Staff access required'},403);
+ const db=env.CTI_V2_DB;
+ if(request.method==='GET')return respond({pending:(await db.prepare("SELECT r.person_id,p.display_name,r.state,r.started_epoch FROM directory_portrait_recovery r JOIN persons p ON p.person_id=r.person_id ORDER BY r.started_epoch").all()).results});
+ if(request.method==='POST'){
+  const b=await request.json(),actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+  if(typeof b.personId!=='string'||!/^P[0-9]+$/.test(b.personId))return respond({error:'Invalid Person'},400);
+  try{return respond(await recoverPortrait(livingPortraitArgs(env,b.personId,actor.personId,role)))}catch(e){return respond({error:e.message},409)}
+ }
+ return respond({error:'Method not allowed'},405);
+}
 if(url.pathname==='/changes/undo'&&request.method==='POST'){
  const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
  const b=await request.json();
@@ -911,7 +939,13 @@ if(url.pathname==='/changes/undo'&&request.method==='POST'){
  if(await db.prepare('SELECT change_id FROM change_history WHERE undo_of_change_id=?').bind(original.change_id).first())return respond({error:'This change has already been undone'},409);
  if(original.operation==='delete'){try{return respond(await restoreDeletedPerson(db,original,actor.personId,role))}catch(e){return respond({error:e.message},409)}}
  const asset=await db.prepare('SELECT * FROM change_asset_history WHERE change_id=?').bind(original.change_id).first();
- if(asset){try{const latest=await db.prepare("SELECT h.change_id FROM change_history h JOIN change_asset_history a ON a.change_id=h.change_id WHERE h.entity_id=? AND a.asset_slot='portrait' ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 1").bind(original.entity_id).first();if(latest?.change_id!==original.change_id)return respond({error:'A newer portrait change exists'},409);const prior=asset.previous_version_path?await db.prepare('SELECT jpeg_bytes FROM portrait_versions WHERE filename=?').bind(asset.previous_version_path).first():null;if(asset.previous_version_path&&!prior)throw Error('Archived portrait missing');return respond({ok:true,...await replaceMemorialPortrait(env,original.entity_id,actor.personId,role,prior?new Uint8Array(prior.jpeg_bytes):null,original.change_id)})}catch(e){return respond({error:e.message},409)}}
+ if(asset){try{const person=await db.prepare('SELECT life_status FROM persons WHERE person_id=?').bind(original.entity_id).first();
+  if(person?.life_status==='living'){
+   const state=await portraitState(db,original.entity_id);
+   if(state.revision!==original.change_id||state.path!==JSON.parse(original.after_json).public_portrait)return respond({error:'A newer portrait change exists'},409);
+   return respond(await replaceLivingPortrait({...livingPortraitArgs(env,original.entity_id,actor.personId,role),bytes:null,expectedPath:state.path,expectedRevision:state.revision,undoOf:original.change_id,restoreVersion:asset.previous_version_path??null,expectedRestoreHash:asset.previous_sha256??null}));
+  }
+  const latest=await db.prepare("SELECT h.change_id FROM change_history h JOIN change_asset_history a ON a.change_id=h.change_id WHERE h.entity_id=? AND a.asset_slot='portrait' ORDER BY h.changed_at DESC,h.change_id DESC LIMIT 1").bind(original.entity_id).first();if(latest?.change_id!==original.change_id)return respond({error:'A newer portrait change exists'},409);const prior=asset.previous_version_path?await db.prepare('SELECT jpeg_bytes FROM portrait_versions WHERE filename=?').bind(asset.previous_version_path).first():null;if(asset.previous_version_path&&!prior)throw Error('Archived portrait missing');return respond({ok:true,...await replaceMemorialPortrait(env,original.entity_id,actor.personId,role,prior?new Uint8Array(prior.jpeg_bytes):null,original.change_id)})}catch(e){return respond({error:e.message},409)}}
  try{return respond({ok:true,...await recordMemorialChange(db,{personId:original.entity_id,actorId:actor.personId,role,source:'Changes',before:JSON.parse(original.after_json),after:JSON.parse(original.before_json),undoOf:original.change_id})})}catch(e){return respond({error:e.message},409)}
 }
 const serviceMonths=new Set(['Tishrei','Cheshvan','Kislev','Tevet','Shevat','Adar','Nisan','Iyar','Sivan','Tammuz','Av','Elul']);

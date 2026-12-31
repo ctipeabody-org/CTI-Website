@@ -26,6 +26,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
    if(u.pathname==='/directory/people')return respond({people:[{display_name:person.display_name}]});
    if(u.pathname!=='/directory/me')return route.abort();
    const action=u.searchParams.get('action');
+   if(action==='portrait')return respond({path:null,revision:null,versions:[],recovery:null});
    if(action==='groups')return respond({groups,expected:JSON.stringify(groups)});
    if(action==='relationships')return respond({relationships:[],people:[],expected:'[]'});
    if(action==='save'){
