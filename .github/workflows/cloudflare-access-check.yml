@@ -61,4 +61,10 @@ jobs:
               print(json.dumps(rows[0]['results']))
           rows=call('Group policy inventory',db+'/query',{'sql':"SELECT group_id,group_type,ordered FROM person_groups WHERE group_id IN ('membership','dvar-torah','newsletter','service-notifications','events','torah-study','ladies-auxiliary','board','founders','presidents','rabbinical-colleagues','meldatho-subscribers') ORDER BY group_id"})
           print(json.dumps(rows[0]['results']))
+          for table in ('portrait_versions','change_asset_history'):
+              rows=call(table+' schema',db+'/query',{'sql':"SELECT name,type,sql FROM sqlite_master WHERE tbl_name='"+table+"' AND type IN ('table','index') ORDER BY type,name"})
+              assert rows[0]['results'], table+' missing'
+              print(json.dumps(rows[0]['results']))
+          rows=call('Portrait aggregate inventory',db+'/query',{'sql':"SELECT (SELECT COUNT(*) FROM persons WHERE life_status='living' AND membership_status='Current' AND public_portrait IS NOT NULL AND public_portrait<>'') AS living_with_portrait,(SELECT COUNT(*) FROM persons WHERE life_status='living' AND membership_status='Current' AND public_portrait IS NOT NULL AND public_portrait<>'' AND public_portrait<>'assets/portraits/'||person_id||'.jpg') AS noncanonical_living_portraits,(SELECT COUNT(*) FROM portrait_versions) AS private_versions,(SELECT COUNT(*) FROM change_asset_history WHERE asset_slot='portrait') AS portrait_changes"})
+          print(json.dumps(rows[0]['results']))
           PY
