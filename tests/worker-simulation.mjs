@@ -52,10 +52,10 @@ const privateSettings=new Map();
 env.CTI_PRIVATE_SETTINGS={async get(k){return privateSettings.has(k)?JSON.parse(privateSettings.get(k)):null},async put(k,v){privateSettings.set(k,v)}};
 async function request(path,body,token){return worker.fetch(new Request('https://test.invalid'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env)}
 const sessions={};
-for(const [password,role] of [['fixture-rabbi','rabbi'],['fixture-secretary','secretary'],['fixture-board','board'],['fixture-memorial','congregant']]){
+for(const [password,role] of [['fixture-rabbi','rabbi'],['fixture-secretary','secretary'],['fixture-board','board']]){
  const res=await request('/login',{password});assert.equal(res.status,200);const data=await res.json();assert.equal(data.role,role);assert.ok(data.token);sessions[role]=data.token;
 }
-for(const password of ['fixture-congregation','wrong'])assert.equal((await request('/login',{password})).status,401);
+for(const password of ['fixture-congregation','fixture-memorial','wrong'])assert.equal((await request('/login',{password})).status,401);
 
 const emailSource={fileId:'fixtureEmailPath123',filename:'2026 — Vayigash — EmailPath — Fixture — APPROVED',artifactType:'EmailPath',hebrewYear:5787,occasion:'Vayigash',sourceRevision:'1'};
 const emailImport={recordId:id,source:emailSource,content:'שלום **approved email**'};
@@ -72,7 +72,7 @@ console.log('PASS independent EmailPath import, repeat import, source conflict a
 
 const zoom='/settings/congregation/zoom';
 assert.equal((await request(zoom)).status,401);
-for(const role of ['board','congregant']){
+for(const role of ['board']){
  assert.equal((await request(zoom,undefined,sessions[role])).status,403);
  assert.equal((await request(zoom,{url:'https://zoom.us/j/12345678901'},sessions[role])).status,403);
 }
@@ -83,19 +83,19 @@ for(const role of ['rabbi','secretary']){
 }
 assert.equal((await request('/congregation/zoom',{password:'wrong'})).status,401);
 const zr=await request('/congregation/zoom',{password:'fixture-congregation'});assert.equal(zr.status,200);assert.equal((await zr.json()).url,'https://zoom.us/j/12345678901');
-console.log('PASS five password separation, private Zoom read/write permissions and URL validation');
+console.log('PASS staff and member password separation, private Zoom read/write permissions and URL validation');
 
 const services='content/services.json';
 files.set(services,{sha:'services-fixture',text:'{"services":[]}'});
 const publish={path:services,content:'{"services":[],"overrides":[]}',expectedSha:'services-fixture'};
-for(const role of ['board','congregant'])assert.equal((await request('/publish',publish,sessions[role])).status,403);
+for(const role of ['board'])assert.equal((await request('/publish',publish,sessions[role])).status,403);
 assert.equal((await request('/publish',{...publish,expectedSha:'stale'},sessions.secretary)).status,409);
 assert.equal((await request('/publish',publish,sessions.secretary)).status,200);
 assert.equal(files.get(services).text,publish.content);
 assert.equal((await request('/publish',publish,sessions.rabbi)).status,409);
 // Retired JSON history editors must not read, allocate or upload historical records.
 const retiredWrites=writes.length;
-for(const role of ['rabbi','secretary','board','congregant']){
+for(const role of ['rabbi','secretary','board']){
  for(const action of ['list','save','upload','create','timeline'])assert.equal((await request('/master/'+action,action==='list'?undefined:{},sessions[role])).status,404);
  for(const action of ['list','edit','status','submit'])assert.equal((await request('/collections/'+action,action==='list'?undefined:{},sessions[role])).status,404);
 }
@@ -105,7 +105,7 @@ const mail=new Map([['congregation',JSON.stringify(['one@example.invalid','ONE@e
 env.CTI_MAILING_LISTS={async get(k){return mail.get(k)||null},async put(){throw Error('Unexpected mailing list write')}};
 env.RESEND_API_KEY='fixture-only';
 const draft={type:'custom',subject:'Fixture',html:'<div><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></div>',text:'Fixture',action:'preflight'};
-for(const role of ['board','congregant'])assert.equal((await request('/congregational-email',draft,sessions[role])).status,403);
+for(const role of ['board'])assert.equal((await request('/congregational-email',draft,sessions[role])).status,403);
 for(const role of ['rabbi','secretary']){
  const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,503);assert.match((await res.json()).error,/Persons database unavailable/);
 }
@@ -122,7 +122,7 @@ const expected=(await (await request(memorialPath,undefined,sessions.rabbi)).jso
 const values=Object.fromEntries(memorialFields.map(k=>[k,expected[k]]));values.biography='New memorial biography';
 const memorial={expected,values};
 assert.equal((await request(memorialPath,memorial)).status,401);
-for(const role of ['board','congregant'])assert.equal((await request(memorialPath,memorial,sessions[role])).status,403);
+for(const role of ['board'])assert.equal((await request(memorialPath,memorial,sessions[role])).status,403);
 assert.equal((await request(memorialPath,memorial,sessions.rabbi)).status,200);
 assert.equal((await request(memorialPath,memorial,sessions.rabbi)).status,409);
 assert.equal(memorialPerson.biography,values.biography);
@@ -175,7 +175,7 @@ const rabbi=sessions.rabbi;
 const metadataSha='a'.repeat(40);
 files.get(indexPath).sha=metadataSha;
 const metadata={recordId:newId,expectedSha:metadataSha,title:'Revised fixture title',description:'Fixture description',date:'2027-01-15',confirm:true};
-for(const role of ['secretary','board','congregant'])assert.equal((await request('/torah/metadata',metadata,sessions[role])).status,403);
+for(const role of ['secretary','board'])assert.equal((await request('/torah/metadata',metadata,sessions[role])).status,403);
 assert.equal((await request('/torah/metadata',{...metadata,date:'2027-02-30'},rabbi)).status,400);
 assert.equal((await request('/torah/metadata',{...metadata,expectedSha:'b'.repeat(40)},rabbi)).status,409);
 assert.equal((await request('/torah/metadata',{...metadata,date:'2028-01-15'},rabbi)).status,400);

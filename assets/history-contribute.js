@@ -2,9 +2,9 @@ import {historyThumbnail} from './history-thumbnail.js?v=20261225-orientation';
 const $=id=>document.getElementById(id);
 const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
 const prefix='/v2/history-editor/';
-const key='ctiHistoryPersonSession';
-let token=sessionStorage.getItem(key)||'';
-const staff=new URLSearchParams(location.search).get('admin')==='1'?sessionStorage.getItem('ctiInstitutionalAdminSession'):null;
+const shared=window.CTIPersonSession;
+let token=shared.token();
+const staff=new URLSearchParams(location.search).get('admin')==='1'?localStorage.getItem('ctiInstitutionalAdminSession'):null;
 const staffHeaders=staff?{'X-CTI-Staff-Session':staff}:{};
 let role='congregant';
 const status=s=>{$('history-status').textContent=s};
@@ -27,7 +27,7 @@ async function workspace(){
   for(const record of records)button(root,record.title+' ('+record.publication_status+')',()=>open(record));
  }
 }
-$('history-login').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);const r=await api('/person-session',{email:f.get('email'),passcode:f.get('passcode')});token=r.token;sessionStorage.setItem(key,token);await workspace();e.target.reset()})};
+$('history-login').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData(e.target);const r=await shared.authenticate({email:f.get('email'),passcode:f.get('passcode')});token=r.token;await workspace();e.target.reset()})};
 $('new-archive').onclick=()=>archiveForm(null);
 $('new-item').onclick=()=>itemForm(null);
 function archiveForm(a){
@@ -303,5 +303,7 @@ async function recoveryScreen(){
 $('history-correction').onclick=()=>run(correctionSearch,$('history-correction'));
 $('history-proposals').onclick=()=>run(correctionQueue,$('history-proposals'));
 $('history-recovery').onclick=()=>run(recoveryScreen,$('history-recovery'));
-if(token)workspace().catch(()=>{sessionStorage.removeItem(key);token='';status('Please authenticate to continue.')});
+if(token)workspace().catch(()=>{shared.clear();token='';status('Please authenticate to continue.')});
 
+
+window.addEventListener('storage',e=>{if(e.key===shared.key)location.reload()});

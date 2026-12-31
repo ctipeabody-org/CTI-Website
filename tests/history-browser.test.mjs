@@ -6,7 +6,7 @@ try{
   const page=await browser.newPage({viewport:{width,height:900}});
   await page.route('**/v2/history-editor/workspace',r=>r.fulfill({json:{name:'Test Person',archives:[],items:[]},headers:{'access-control-allow-origin':'*'}}));
   await page.route('**/person-session',r=>r.fulfill({json:{token:'test',name:'Test Person'},headers:{'access-control-allow-origin':'*'}}));
-  await page.addInitScript(()=>sessionStorage.setItem('ctiHistoryPersonSession','test'));
+  await page.addInitScript(()=>localStorage.setItem('ctiPersonSessionV2','test'));
   await page.goto('http://127.0.0.1:8765/history-contribute.html');
   await page.locator('#new-item').waitFor({state:'visible'});
   await page.locator('#new-item').click();

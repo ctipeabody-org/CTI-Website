@@ -43,12 +43,12 @@ test('real living portrait routes, private restore, stale revision, compensation
  const upload=(token,state,bytes,code=200)=>result(port,{token,body:{photo:photo(bytes),expected:state.path,expectedRevision:state.revision}},code);
  try{
   await result(port,{},401);
-  const token=(await result('/directory-session',{body:{email:'p00001@example.test',password:env.CONGREGATION_PASSWORD}})).token;
-  const other=(await result('/directory-session',{body:{email:'p00002@example.test',password:env.CONGREGATION_PASSWORD}})).token;
-  await result('/directory-session',{body:{email:'p00003@example.test',password:env.CONGREGATION_PASSWORD}},409);
+  const token=(await result('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
+  const other=(await result('/person-session',{body:{email:'p00002@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
+  await result('/person-session',{body:{email:'p00003@example.test',passcode:env.CONGREGATION_PASSWORD}},409);
   const rabbi=(await result('/login',{body:{password:env.ADMIN_PASSWORD}})).token;
   const board=(await result('/login',{body:{password:env.BOARD_PASSWORD}})).token;
-  const actor=(await result('/person-session',{body:{email:'p00001@example.test',passcode:env.MELDADOS_PASSWORD}})).token;
+  const actor=(await result('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
   const first=await read(token);assert.equal(first.revision,null);assert.equal(first.path,path('P00001'));
   await upload(token,first,wrong,400);assert.equal(writes.length,0);
   const saved=await upload(token,first,blue);assert.equal(saved.verified,true);assert.deepEqual(files.get(path('P00001')),blue);
