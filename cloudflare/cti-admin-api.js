@@ -605,14 +605,18 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  if(!await db.prepare("SELECT p.person_id FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(id,session.email).first())return respond({error:'Session expired'},401);
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='person_directory_preferences'").first();
  const action=url.searchParams.get('action');
- if(action==='save'&&request.method==='POST'){
+ // Household identity and address fields come exclusively from canonical D1.
+ const householdSql="SELECT h.household_id,h.street_address,h.city_state_zip,h.review_status,m.relationship_label,(SELECT COUNT(*) FROM household_members hm WHERE hm.household_id=h.household_id) AS member_count FROM household_members m JOIN households h ON h.household_id=m.household_id WHERE m.person_id=? ORDER BY h.household_id";
+ const readHouseholds=async()=> (await db.prepare(householdSql).bind(id).all()).results;
+ if(url.pathname==='/directory/me'&&action==='save'&&request.method==='POST'){
   const draft=await request.json();
   if(!draft||!Array.isArray(draft.operations)||draft.operations.length>100)return respond({error:'Invalid draft'},400);
   const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
   const person=await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first();
   const contacts=(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results;
   const consent=installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null;
-  const before={person,contacts,consent};
+  const households=await readHouseholds();
+  const before={person,contacts,consent,households};
   if(draft.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);
   const v=draft.values;
   if(!v||Object.keys(v).length!==fields.length||Object.keys(v).some(k=>!fields.includes(k))||typeof draft.optedIn!=='boolean')return respond({error:'Invalid personal fields'},400);
@@ -620,9 +624,44 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
   if(!v.display_name.trim()||(v.birth_month===null)!==(v.birth_day===null)||v.birth_year!==null&&v.birth_month===null||v.birth_month!==null&&v.birth_day>new Date(Date.UTC(v.birth_year??2000,v.birth_month,0)).getUTCDate())return respond({error:'Invalid name or birthday'},400);
   if(!installed&&draft.optedIn)return respond({error:'Directory schema not installed'},409);
   const transactionGuards=[],ancestryAdds=[],auditChanges=[];
-  const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false;
+  const statements=[],next=new Map(contacts.map(c=>[c.contact_id,{...c}])),seen=new Set(),relationshipTargets=new Set();let groupSeen=false,householdSeen=false;
+  // Validate the entire private address/association snapshot again inside the
+  // transaction. A concurrent address correction or membership change aborts all writes.
+  transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('household_id',household_id,'street_address',street_address,'city_state_zip',city_state_zip,'review_status',review_status,'relationship_label',relationship_label,'member_count',member_count)) FROM ("+householdSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,JSON.stringify(households)));
   for(const op of draft.operations){
    if(!op||typeof op!=='object'||Array.isArray(op))return respond({error:'Invalid draft operation'},400);
+   if(op.kind==='household'){
+    if(householdSeen)return respond({error:'Duplicate mailing address change'},400);householdSeen=true;
+    if(households.length>1)return respond({error:'Multiple household associations; contact the office to reconcile your mailing address'},409);
+    const current=households[0]||null;
+    if(op.householdId!==(current?.household_id??null))return respond({error:'Household is not authorized for this Person'},403);
+    if(typeof op.street_address!=='string'||typeof op.city_state_zip!=='string'||typeof op.personalMove!=='boolean')return respond({error:'Invalid mailing address'},400);
+    const street=op.street_address.trim(),city=op.city_state_zip.trim();
+    if(street.length>240||city.length>160||/[\u0000-\u001f\u007f]/.test(street+city)||!!street!==!!city)return respond({error:'Enter both mailing address lines, or clear both'},400);
+    if(street===(current?.street_address||'').trim()&&city===(current?.city_state_zip||'').trim())return respond({error:'Mailing address is unchanged'},400);
+    const normalizedAddress=value=>String(value||'').trim().replace(/\s+/g,' ').toLowerCase();
+    if(current?.member_count>1&&normalizedAddress(street)===normalizedAddress(current.street_address)&&normalizedAddress(city)===normalizedAddress(current.city_state_zip))return respond({error:'This is the same shared mailing address; contact the office for a correction'},400);
+    let after;
+    if(current&&current.member_count===1){
+     // The existing household identity and its association are retained.
+     if(op.personalMove)return respond({error:'Separate address confirmation is only for a shared household'},400);
+     statements.push(db.prepare("UPDATE households SET street_address=?,city_state_zip=?,review_status='confirmed_by_user' WHERE household_id=?").bind(street||null,city||null,current.household_id));
+     after={...current,street_address:street||null,city_state_zip:city||null,review_status:'confirmed_by_user'};
+    }else{
+     // No automatic household merge based on a matching street address:
+     // different families can live at the same address. Moving from a shared
+     // household requires explicit confirmation and affects ONLY this Person.
+     if(!street||!city)return respond({error:'Enter a new mailing address; contact the office to remove a shared address'},400);
+     if(current&&!op.personalMove||!current&&op.personalMove)return respond({error:'Confirm that this is your own separate mailing address'},403);
+     const householdId='H-'+crypto.randomUUID();
+     statements.push(db.prepare("INSERT INTO households(household_id,street_address,city_state_zip,review_status) VALUES(?,?,?,'confirmed_by_user')").bind(householdId,street,city));
+     if(current)statements.push(db.prepare('DELETE FROM household_members WHERE household_id=? AND person_id=?').bind(current.household_id,id));
+     statements.push(db.prepare('INSERT INTO household_members(household_id,person_id,relationship_label) VALUES(?,?,NULL)').bind(householdId,id));
+     after={household_id:householdId,street_address:street,city_state_zip:city,review_status:'confirmed_by_user',relationship_label:null,member_count:1};
+    }
+    auditChanges.push({kind:'household',before:current,after});
+    continue;
+   }
    if(op.kind==='groups'){
     if(groupSeen)return respond({error:'Duplicate group draft'},400);groupSeen=true;
     const readGroups=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
@@ -754,7 +793,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  await db.batch(statements);const saved=await read();return respond({relationships:saved,expected:JSON.stringify(saved)});
  }
  const fields=['display_name','given_name','family_name','hebrew_given_name','birth_month','birth_day','birth_year','public_biography'];
- const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null});
+ const read=async()=>({person:await db.prepare('SELECT '+fields.join(',')+',public_portrait FROM persons WHERE person_id=?').bind(id).first(),contacts:(await db.prepare('SELECT contact_id,method_type,value FROM contact_methods WHERE person_id=? ORDER BY contact_id').bind(id).all()).results,consent:installed?await db.prepare('SELECT opted_in FROM person_directory_preferences WHERE person_id=?').bind(id).first():null,households:await readHouseholds()});
  const before=await read();
  if(request.method==='POST'&&url.searchParams.get('action')==='contact'){
  const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Record changed; reload'},409);

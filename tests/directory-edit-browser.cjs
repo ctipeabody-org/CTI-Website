@@ -15,7 +15,8 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   page.on('pageerror',e=>errors.push(e.message));
   let person={display_name:'Fixture Owner',given_name:'Fixture',family_name:'Owner',hebrew_given_name:'',birth_month:null,birth_day:null,birth_year:null,public_biography:'',public_portrait:null};
   let contacts=[{contact_id:'C1',method_type:'email',value:'fixture@example.invalid'}],groups=[{group_id:'G1',name:'Fixture interest',enrolled:0,protected:0},{group_id:'G2',name:'Staff-managed role',enrolled:1,protected:1}],attempts=[];
-  const consent={opted_in:1},expected=()=>JSON.stringify({person,contacts,consent});
+  let households=[{household_id:'H1',street_address:'1 Fixture Street',city_state_zip:'Example, MA 00000',review_status:'confirmed',relationship_label:'Head',member_count:2}];
+  const consent={opted_in:1},expected=()=>JSON.stringify({person,contacts,consent,households});
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
    if(u.origin===base)return route.continue();
@@ -33,10 +34,13 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
     assert.equal(body.expected,expected());
     person={...person,...body.values};contacts=[...contacts,{contact_id:'C2',method_type:'phone',value:body.operations[0].value}];
     groups=groups.map(g=>({...g,enrolled:body.operations[1].selected.includes(g.group_id)?1:0}));
+    const address=body.operations.find(o=>o.kind==='household');
+    assert.equal(address.householdId,'H1');assert.equal(address.personalMove,true);
+    households=[{household_id:'H-new',street_address:address.street_address,city_state_zip:address.city_state_zip,review_status:'confirmed_by_user',relationship_label:null,member_count:1}];
     return respond({ok:true})
    }
    if(action==='logout')return respond({ok:true});
-   return respond({person,contacts,consent,expected:expected(),directoryInstalled:true})
+   return respond({person,contacts,consent,households,expected:expected(),directoryInstalled:true})
   });
   await page.goto(base+'/directory.html');
   await page.getByLabel('Registered email').fill('fixture@example.invalid');
@@ -53,11 +57,15 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   await page.locator('form').filter({has:page.getByLabel('New contact')}).locator('select').selectOption('phone');
   await page.getByRole('button',{name:'Add contact',exact:true}).click();
   await page.getByLabel('Fixture interest').check();
+  assert.equal(await page.getByLabel('Street address').inputValue(),'1 Fixture Street');
+  await page.getByLabel('Street address').fill('3 Fixture Street');
+  await page.getByLabel('This is my own separate mailing address',{exact:false}).check();
   assert.equal(await save.isEnabled(),true);
   await save.click();
   await page.getByRole('status').filter({hasText:'pending changes retained'}).waitFor();
   assert.equal(await page.getByLabel('Display name').inputValue(),'Edited Fixture Owner');
   assert.equal(await page.getByLabel('Fixture interest').isChecked(),true);
+  assert.equal(await page.getByLabel('Street address').inputValue(),'3 Fixture Street');
   assert.equal(await save.isEnabled(),true);
   await save.click();
   await page.getByRole('heading',{name:'Editing as Edited Fixture Owner'}).waitFor();
@@ -67,12 +75,14 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   assert.equal(attempts[1].operations[0].kind,'contact');
   assert.equal(attempts[1].operations[0].value,'978-555-0100');
   assert.deepEqual(attempts[1].operations[1].selected,['G1','G2']);
+  assert.deepEqual(attempts[1].operations[2],{kind:'household',householdId:'H1',street_address:'3 Fixture Street',city_state_zip:'Example, MA 00000',personalMove:true});
   await page.reload();
   await page.locator('.directory-member').first().waitFor();
   await page.getByRole('button',{name:'Edit My Information'}).click();
   await page.getByRole('heading',{name:'Editing as Edited Fixture Owner'}).waitFor();
   await page.getByText('Fixture interest',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('Fixture interest').isChecked(),true);
+  assert.equal(await page.getByLabel('Street address').inputValue(),'3 Fixture Street');
   assert.equal(await page.getByRole('button',{name:'Save Changes',exact:true}).isDisabled(),true);
   await page.getByLabel('Display name').fill('Discard this change');
   page.once('dialog',d=>d.accept());
