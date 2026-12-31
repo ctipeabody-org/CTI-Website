@@ -41,7 +41,13 @@ jobs:
           assert binding['database_name']=='cti-v2', 'Unexpected canonical database'
           db='/d1/database/'+binding['database_id']
           metadata=call('V2 database metadata',db)
-          assert metadata['name']==binding['database_name'], 'Database name mismatch'
+          assert (metadata.get('uuid') or metadata.get('id'))==binding['database_id'], 'Database UUID mismatch'
+          print('Cloudflare database name: '+metadata['name'])
+          if metadata['name']!=binding['database_name']:
+              print('Configuration name differs; canonical UUID matches')
           call('V2 database read query',db+'/query',{'sql':'SELECT COUNT(*) AS n FROM persons'})
-          call('Worker settings','/workers/scripts/'+config['name']+'/settings')
+          settings=call('Worker settings','/workers/scripts/'+config['name']+'/settings')
+          actual=next((b for b in settings.get('bindings',[]) if b.get('name')=='CTI_V2_DB'),None)
+          assert actual and (actual.get('id') or actual.get('database_id'))==binding['database_id'], 'Live Worker V2 binding mismatch'
+          print('Live Worker V2 database UUID: PASS')
           PY
