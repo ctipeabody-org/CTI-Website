@@ -293,3 +293,44 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(rows("PRAGMA foreign_key_check").length,0);
  }finally{globalThis.fetch=previousFetch;sql.close()}
 });
+
+test('Directory saves work with D1 row keys in a different property order and no previous consent',async()=>{
+ const {sql,env,db,rows}=createDirectoryFixture();
+ try{
+  sql.exec("DELETE FROM person_directory_preferences WHERE person_id='P00001'");
+  sql.exec("UPDATE persons SET hebrew_given_name=NULL,public_biography=NULL WHERE person_id='P00001'");
+  const originalPerson=rows("SELECT * FROM persons WHERE person_id='P00001'")[0];
+  const order=row=>row&&Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b)));
+  // D1 row object property ordering is not part of the SQL data contract.
+  const wrap=stmt=>({...stmt,all:async()=>({results:(await stmt.all()).results.map(order)}),first:async()=>order(await stmt.first()),bind:(...args)=>wrap(stmt.bind(...args))});
+  env.CTI_V2_DB={...db,prepare:q=>wrap(db.prepare(q))};
+  const request=async(path,{token,body}={})=>worker.fetch(new Request('https://fixture.test'+path,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);
+  const login=await request('/directory-session',{body:{email:'p00001@example.test',password:env.CONGREGATION_PASSWORD}});
+  assert.equal(login.status,200);
+  const {token}=await login.json(),r=await (await request('/directory/me',{token})).json();
+  assert.equal(r.consent,null);
+  const {public_portrait,...values}=r.person;
+  for(const k of ['hebrew_given_name','public_biography'])values[k]=''; // Blank fields are rendered as empty strings.
+  const save=await request('/directory/me?action=save',{token,body:{expected:r.expected,values,optedIn:true,operations:[]}});
+  assert.equal(save.status,200,await save.text());
+  assert.equal(rows("SELECT opted_in FROM person_directory_preferences WHERE person_id='P00001'")[0].opted_in,1);
+  assert.equal(rows("SELECT count(*) AS n FROM change_history WHERE entity_id='P00001' AND source='Directory'")[0].n,1);
+  const people=await (await request('/directory/people',{token})).json();
+  assert.ok(people.people.some(p=>p.display_name==='Fixture Owner'));
+  assert.deepEqual(rows("SELECT * FROM persons WHERE person_id='P00001'")[0],originalPerson,'Consent-only save must not alter nullable Person fields');
+  // A newly enabled group is included automatically, without a client allowlist.
+  sql.exec("INSERT INTO person_groups(group_id,name,group_type,ordered,self_enrollment) VALUES('G-future','Future self-enrollment group','static',0,1)");
+  const groups=await (await request('/directory/me?action=groups',{token})).json();
+  assert.ok(groups.groups.some(g=>g.group_id==='G-future'));
+  const relationships=await (await request('/directory/me?action=relationships',{token})).json();
+  const fresh=await (await request('/directory/me',{token})).json();
+  const second=await request('/directory/me?action=save',{token,body:{expected:fresh.expected,values,optedIn:true,operations:[
+   {kind:'groups',expected:groups.expected,selected:['G-future']},
+   {kind:'relationships',expected:relationships.expected,operation:'add',otherId:'P00004',type:'friend',label:'Family friend',reciprocalLabel:'Friend',notify:true}
+  ]}});
+  assert.equal(second.status,200,await second.text());
+  assert.equal(rows("SELECT count(*) AS n FROM person_group_memberships WHERE person_id='P00001' AND group_id='G-future'")[0].n,1);
+  assert.equal(rows("SELECT count(*) AS n FROM relationships WHERE person_id_1='P00001' AND person_id_2='P00004'")[0].n,1);
+
+ }finally{sql.close()}
+});
