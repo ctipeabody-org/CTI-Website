@@ -4,6 +4,8 @@ on:
     paths:
       - cloudflare/cti-admin-api.js
       - admin/contacts.html
+      - admin/groups.html
+      - cloudflare/group-self-enrollment.sql
       - directory.html
       - assets/directory-workspace.js
       - tests/worker-simulation.mjs
@@ -27,10 +29,11 @@ jobs:
           node --check assets/directory-workspace.js
           python - <<'PY'
           import re, pathlib
-          html=pathlib.Path('admin/contacts.html').read_text()
-          for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
-              if script.strip():
-                  pathlib.Path(f'/tmp/cti-inline-{i}.js').write_text(script)
+          for name in ('contacts','groups'):
+              html=pathlib.Path(f'admin/{name}.html').read_text()
+              for i, script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S)):
+                  if script.strip():
+                      pathlib.Path(f'/tmp/cti-inline-{name}-{i}.js').write_text(script)
           PY
           for f in /tmp/cti-inline-*.js; do node --check "$f"; done
       - name: Existing worker regression suite

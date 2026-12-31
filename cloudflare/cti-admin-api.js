@@ -102,6 +102,12 @@ async function circularAncestry(db,after){
  const graph=new Map();for(const edge of edges){const reverse=['child','grandchild'].includes(edge.relationship_type),a=reverse?edge.person_id_2:edge.person_id_1,b=reverse?edge.person_id_1:edge.person_id_2;if(!graph.has(a))graph.set(a,[]);graph.get(a).push(b)}
  const pending=[after.person_id_2],seen=new Set();while(pending.length){const p=pending.pop();if(p===after.person_id_1)return true;if(seen.has(p))continue;seen.add(p);pending.push(...(graph.get(p)||[]))}return false;
 }
+// Self-enrollment is deliberately independent of Board permission. Identity, name,
+ // dynamic and ordered protections are enforced even if a policy flag is set.
+const selfEnrollmentEligibleSql="g.group_type='static' AND g.ordered=0 AND lower(g.group_id) NOT LIKE 'meldatho-%' AND lower(g.group_id) NOT IN ('board','membership','founders','presidents','historical-leadership','rabbinic-leadership','rabbinical-leadership','meldatho-subscribers') AND lower(trim(g.name)) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership','rabbinical leadership','meldatho subscribers')";
+const directoryGroupsSql="SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL OR (m.notes IS NOT NULL AND trim(m.notes)<>''))) AS protected FROM person_groups g WHERE "+selfEnrollmentEligibleSql+" AND g.self_enrollment=1 ORDER BY g.name COLLATE NOCASE,g.group_id";
+const readDirectoryGroups=async(db,id)=>(await db.prepare(directoryGroupsSql).bind(id,id).all()).results;
+const directoryGroupsGuard=(db,id,snapshot)=>db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('group_id',group_id,'name',name,'enrolled',enrolled,'protected',protected)) FROM ("+directoryGroupsSql+")) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,JSON.stringify(snapshot));
 function relationshipInsert(db,r){return db.prepare('INSERT INTO relationships(relationship_id,person_id_1,person_id_2,relationship_type,status,relationship_label,reciprocal_label) VALUES(?,?,?,?,?,?,?)').bind(r.relationship_id,r.person_id_1,r.person_id_2,r.relationship_type,r.status,r.relationship_label,r.reciprocal_label)}
 const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
@@ -664,16 +670,15 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
    }
    if(op.kind==='groups'){
     if(groupSeen)return respond({error:'Duplicate group draft'},400);groupSeen=true;
-    const readGroups=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
-    const groups=await readGroups();
-    transactionGuards.push(db.prepare("SELECT CASE WHEN (SELECT json_group_array(json_object('group_id',group_id,'name',name,'enrolled',enrolled,'protected',protected)) FROM (SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id)) IS ? THEN 1 ELSE abs(-9223372036854775808) END").bind(id,id,JSON.stringify(groups)));
+    const groups=await readDirectoryGroups(db,id);
+    transactionGuards.push(directoryGroupsGuard(db,id,groups));
     if(op.expected!==JSON.stringify(groups))return respond({error:'Group memberships changed; reload'},409);
     if(!Array.isArray(op.selected)||new Set(op.selected).size!==op.selected.length||op.selected.some(g=>!groups.some(x=>x.group_id===g)))return respond({error:'Invalid group selection'},400);
     auditChanges.push({kind:'groups',before:groups,after:groups.map(g=>({...g,enrolled:op.selected.includes(g.group_id)?1:0}))});
     const wanted=new Set(op.selected);
     for(const g of groups){if(!!g.enrolled===wanted.has(g.group_id))continue;if(g.protected)return respond({error:'Membership managed by staff'},403);
     if(wanted.has(g.group_id))statements.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=?)").bind(crypto.randomUUID(),g.group_id,id,g.group_id,id));
-    else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL").bind(g.group_id,id));}
+    else statements.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL AND (notes IS NULL OR trim(notes)='')").bind(g.group_id,id));}
     continue;
    }
    if(op.kind==='relationships'){
@@ -751,7 +756,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  try{return respond({ok:true,...await replaceMemorialPortrait(env,id,id,'congregant',bytes,null,true)})}catch(e){return respond({error:e.message},409)}
  }
  if(url.searchParams.get('action')==='groups'){
- const read=async()=> (await db.prepare("SELECT g.group_id,g.name,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS enrolled,EXISTS(SELECT 1 FROM person_group_memberships m WHERE m.group_id=g.group_id AND m.person_id=? AND (m.position IS NOT NULL OR m.start_date IS NOT NULL OR m.end_date IS NOT NULL OR m.display_order IS NOT NULL)) AS protected FROM person_groups g WHERE g.group_type='static' AND g.group_id NOT LIKE 'meldatho-%' AND lower(g.name) NOT IN ('board','membership','founders','presidents','historical leadership','rabbinic leadership') AND g.board_can_add IS NOT 0 ORDER BY g.name COLLATE NOCASE,g.group_id").bind(id,id).all()).results;
+ const read=()=>readDirectoryGroups(db,id);
  const before=await read();if(request.method==='GET')return respond({groups:before,expected:JSON.stringify(before)});
  if(request.method!=='POST')return respond({error:'Method not allowed'},405);
  const b=await request.json();if(b.expected!==JSON.stringify(before))return respond({error:'Group memberships changed; reload'},409);
@@ -759,9 +764,9 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
  const wanted=new Set(b.selected),stmts=[];
  for(const g of before){if(!!g.enrolled===wanted.has(g.group_id))continue;if(g.protected)return respond({error:'This membership is managed by staff'},403);
  if(wanted.has(g.group_id))stmts.push(db.prepare("INSERT INTO person_group_memberships(membership_id,group_id,person_id) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM person_group_memberships WHERE group_id=? AND person_id=?)").bind(crypto.randomUUID(),g.group_id,id,g.group_id,id));
- else stmts.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL").bind(g.group_id,id));
+ else stmts.push(db.prepare("DELETE FROM person_group_memberships WHERE group_id=? AND person_id=? AND position IS NULL AND start_date IS NULL AND end_date IS NULL AND display_order IS NULL AND (notes IS NULL OR trim(notes)='')").bind(g.group_id,id));
  }
- if(stmts.length){stmts.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-groups',JSON.stringify(before),JSON.stringify(b.selected),id));await db.batch(stmts)}
+ if(stmts.length){stmts.push(db.prepare('INSERT INTO comm_audit(person_id,action,before_json,after_json,actor) VALUES(?,?,?,?,?)').bind(id,'self-groups',JSON.stringify(before),JSON.stringify(b.selected),id));try{await db.batch([directoryGroupsGuard(db,id,before),...stmts])}catch(e){return respond({error:'Group memberships or enrollment policy changed; reload'},409)}}
  const saved=await read();if(saved.some(g=>!!g.enrolled!==wanted.has(g.group_id)))return respond({error:'Group readback differs; reload'},409);return respond({groups:saved,expected:JSON.stringify(saved),verified:true});
  }
  if(url.searchParams.get('action')==='relationships'){
@@ -836,10 +841,28 @@ if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
  if(!id&&!b)return respond({groups:(await db.prepare('SELECT group_id,name,group_type,membership_rule FROM person_groups ORDER BY name COLLATE NOCASE').all()).results});
  if(b?.operation==='create'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid group name');if(await db.prepare('SELECT group_id FROM person_groups WHERE lower(name)=lower(?)').bind(name).first())throw Error('Group already exists');const groupId=crypto.randomUUID();await db.prepare("INSERT INTO person_groups(group_id,name,group_type) VALUES(?,?,'static')").bind(groupId,name).run();return respond({ok:true,groupId,verified:!!await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? AND name=?').bind(groupId,name).first()})}
  const group=await db.prepare('SELECT * FROM person_groups WHERE group_id=?').bind(id).first();if(!group)throw Error('Group not found');
+ const selfEnrollmentEligible=!!await db.prepare("SELECT 1 FROM person_groups g WHERE g.group_id=? AND "+selfEnrollmentEligibleSql).bind(id).first();
+ const selfEnrollmentEnabled=selfEnrollmentEligible&&group.self_enrollment===1;
+
  const boardAdd=group.group_type==='static'&&!id.startsWith('meldatho-')&&!historical(group)&&group.name!=='Board'&&group.board_can_add!==0;
  if(role==='board'&&b&&(!boardAdd||b.position||b.startDate||b.endDate||b.displayOrder))return respond({error:'Board may only add ordinary members to permitted Groups'},403);
  const read=async()=> (await db.prepare("SELECT m.*,p.display_name,p.membership_status FROM person_group_memberships m JOIN persons p ON p.person_id=m.person_id WHERE m.group_id=? ORDER BY COALESCE(m.display_order,999999),p.display_name COLLATE NOCASE").bind(id).all()).results;
- if(!b){const members=group.group_type==='dynamic'?(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE membership_status='Current' ORDER BY display_name COLLATE NOCASE").all()).results:await read();return respond({group,members,allowDeceased:historical(group),boardAdd,people:(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE (?=1 OR membership_status<>'Meldatho') ORDER BY display_name COLLATE NOCASE").bind(historical(group)?1:0).all()).results})}
+ if(!b){const members=group.group_type==='dynamic'?(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE membership_status='Current' ORDER BY display_name COLLATE NOCASE").all()).results:await read();return respond({group,members,allowDeceased:historical(group),boardAdd,selfEnrollmentEligible,selfEnrollmentEnabled,people:(await db.prepare("SELECT person_id,display_name,membership_status FROM persons WHERE (?=1 OR membership_status<>'Meldatho') ORDER BY display_name COLLATE NOCASE").bind(historical(group)?1:0).all()).results})}
+ if(b.operation==='self-enrollment'){
+  if(!selfEnrollmentEligible)return respond({error:'This Group is not eligible for self-enrollment'},403);
+  if(typeof b.enabled!=='boolean'||typeof b.expected!=='boolean')return respond({error:'Invalid enrollment setting'},400);
+  if(b.expected!==selfEnrollmentEnabled)return respond({error:'Group enrollment setting changed; reload'},409);
+  if(b.enabled===selfEnrollmentEnabled)return respond({ok:true,verified:true});
+  const after=Number(b.enabled),before=Number(selfEnrollmentEnabled),changeId=crypto.randomUUID();
+  const guard=db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM person_groups g WHERE g.group_id=? AND "+selfEnrollmentEligibleSql+" AND g.self_enrollment=?) THEN 1 ELSE abs(-9223372036854775808) END").bind(id,before);
+  try{await db.batch([guard,
+   db.prepare('UPDATE person_groups SET self_enrollment=? WHERE group_id=?').bind(after,id),
+   db.prepare("INSERT INTO change_history(change_id,entity_type,entity_id,operation,changed_by_role,source,before_json,after_json,summary) VALUES(?,'Group',?,'update',?,'Groups',?,?,?)").bind(changeId,id,role,JSON.stringify({self_enrollment:before}),JSON.stringify({self_enrollment:after}),b.enabled?'Group self-enrollment enabled':'Group self-enrollment disabled')
+  ])}catch(e){return respond({error:'Enrollment policy transaction rejected; reload'},409)}
+  const saved=await db.prepare('SELECT self_enrollment FROM person_groups WHERE group_id=?').bind(id).first();
+  const audit=await db.prepare('SELECT change_id FROM change_history WHERE change_id=?').bind(changeId).first();
+  return respond({ok:true,verified:saved?.self_enrollment===after&&!!audit,changeId});
+ }
  if(group.group_type!=='static'||id.startsWith('meldatho-'))throw Error('This Group is managed automatically');
  if(b.operation==='rename'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid name');if(['Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership','Newsletter','Service Notifications','Events','Dvar Torah','Membership'].includes(group.name))throw Error('Core Group names are fixed');await db.prepare('UPDATE person_groups SET name=? WHERE group_id=?').bind(name,id).run();return respond({ok:true,verified:(await db.prepare('SELECT name FROM person_groups WHERE group_id=?').bind(id).first()).name===name})}
  if(b.operation==='remove'){await db.prepare('DELETE FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).run();return respond({ok:true,verified:!await db.prepare('SELECT membership_id FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first()})}

@@ -58,6 +58,12 @@ jobs:
       - name: Directory edit WebKit regression
         if: always()
         run: CTI_BROWSER=webkit node tests/directory-edit-browser.cjs
+      - name: Group enrollment Chromium regression
+        if: always()
+        run: node tests/groups-enrollment-browser.cjs
+      - name: Group enrollment WebKit regression
+        if: always()
+        run: CTI_BROWSER=webkit node tests/groups-enrollment-browser.cjs
       - name: Admin authentication source
         if: always()
         run: python3 tests/test_admin_source.py

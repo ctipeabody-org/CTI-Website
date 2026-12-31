@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import worker from '../cloudflare/cti-admin-api.js';
 
 // Test real Worker directory routes against an isolated SQL database with D1's
@@ -14,8 +15,8 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
  CREATE TABLE households(household_id TEXT PRIMARY KEY,street_address TEXT,city_state_zip TEXT,review_status TEXT NOT NULL DEFAULT 'provisional');
  CREATE TABLE household_members(household_id TEXT REFERENCES households(household_id),person_id TEXT REFERENCES persons(person_id),relationship_label TEXT,PRIMARY KEY(household_id,person_id));
  CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons,opted_in INTEGER NOT NULL,consent_at TEXT);
- CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT,group_type TEXT,board_can_add INTEGER);
- CREATE TABLE person_group_memberships(membership_id TEXT PRIMARY KEY,group_id TEXT REFERENCES person_groups,person_id TEXT REFERENCES persons,position TEXT,start_date TEXT,end_date TEXT,display_order INTEGER,UNIQUE(group_id,person_id));
+ CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,group_type TEXT NOT NULL DEFAULT 'static' CHECK(group_type IN ('static','dynamic')),membership_rule TEXT,ordered INTEGER NOT NULL DEFAULT 0);
+ CREATE TABLE person_group_memberships(membership_id TEXT PRIMARY KEY,group_id TEXT REFERENCES person_groups,person_id TEXT REFERENCES persons,position TEXT,notes TEXT,start_date TEXT,end_date TEXT,display_order INTEGER,UNIQUE(group_id,person_id));
  CREATE TABLE relationships(relationship_id TEXT PRIMARY KEY,person_id_1 TEXT REFERENCES persons,person_id_2 TEXT REFERENCES persons,relationship_type TEXT,status TEXT,relationship_label TEXT,reciprocal_label TEXT);
  CREATE TABLE meldatho_subscriptions(subscriber_person_id TEXT REFERENCES persons,memorial_person_id TEXT REFERENCES persons,relationship_choice TEXT,relationship_other TEXT,PRIMARY KEY(subscriber_person_id,memorial_person_id));
  CREATE TABLE comm_audit(person_id TEXT,action TEXT,before_json TEXT,after_json TEXT,actor TEXT);
@@ -26,12 +27,21 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   sql.prepare('INSERT INTO person_directory_preferences VALUES(?,?,NULL)').run(id,opted);
   sql.prepare("INSERT INTO contact_methods VALUES(?,?,'email',?,?,'confirmed')").run('C-'+id,id,id+'@example.test',id+'@example.test');
  }
- sql.exec("INSERT INTO person_groups VALUES('G1','Fixture interest','static',1),('G2','Board','static',1),('G3','Staff-managed interest','static',1); INSERT INTO person_group_memberships VALUES('M1','G3','P00001','Chair',NULL,NULL,NULL)");
+ // Match the actual production group schema (no board_can_add column).
+ sql.exec("INSERT INTO person_groups(group_id,name,group_type,ordered) VALUES('G1','Fixture interest','static',0),('G2','Board','static',0),('G3','Staff-managed interest','static',0),('board','Renamed core group','static',0),('membership','Membership','dynamic',0),('founders','Founders','static',1),('presidents','Presidents','static',1),('G4','Historical Leadership','static',0),('G5','Ordered fixture','static',1),('meldatho-tishrei','Tishrei Meldatho','static',0),('G6','Automatic fixture','dynamic',0),('G7','Notes fixture','static',0); INSERT INTO person_group_memberships(membership_id,group_id,person_id,position,notes) VALUES('M1','G3','P00001','Chair',NULL),('M2','G7','P00001',NULL,'Staff note')");
+ // Exercise the exact additive migration against pre-existing groups/memberships.
+ sql.exec(readFileSync(new URL('../cloudflare/group-self-enrollment.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('../cloudflare/change-history-schema.sql',import.meta.url),'utf8'));
+ assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_groups WHERE self_enrollment<>0").get().n,0);
+ assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_group_memberships").get().n,2);
+ assert.throws(()=>sql.exec("UPDATE person_groups SET self_enrollment=2 WHERE group_id='G1'"));
+ // A mistaken true flag still cannot unlock core, ordered, or automatic groups.
+ sql.exec("UPDATE person_groups SET self_enrollment=1 WHERE group_id NOT IN ('G1','G3','G7')");
  sql.exec("INSERT INTO households VALUES('H1','1 Fixture Street','Example, MA 00000','confirmed'),('H2','2 Other Street','Example, MA 00000','confirmed'); INSERT INTO household_members VALUES('H1','P00001','Head'),('H1','P00002','Spouse'),('H2','P00003','Head')");
  const batchState={beforeBatch:null};
  const db={prepare(q){const bind=(...args)=>({first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),execute:()=>{const stmt=sql.prepare(q); if(stmt.columns().length)return {results:stmt.all(...args)};return {meta:{changes:Number(stmt.run(...args).changes)}}}});return {...bind(),bind}},async batch(ss){if(batchState.beforeBatch){const cb=batchState.beforeBatch;batchState.beforeBatch=null;cb()} sql.exec('BEGIN');try{const r=ss.map(s=>s.execute());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
  const map=new Map(),kv={get:async(k,t)=>t==='json'?JSON.parse(map.get(k)||'null'):map.get(k)??null,put:async(k,v)=>map.set(k,v),delete:async k=>map.delete(k)};
- const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://fixture.test',CONGREGATION_PASSWORD:'fixture-password'};
+ const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://fixture.test',CONGREGATION_PASSWORD:'fixture-password',ADMIN_PASSWORD:'fixture-rabbi',SECRETARY_PASSWORD:'fixture-secretary',PRESIDENT_PASSWORD:'fixture-president',BOARD_PASSWORD:'fixture-board',SESSION_SECRET:'fixture-staff-session'};
  const previousFetch=globalThis.fetch;globalThis.fetch=async()=>{throw Error('Unexpected network call')};
  const request=(path,{token,body,method=body===undefined?'GET':'POST'}={})=>worker.fetch(new Request('https://fixture.test'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
  const ok=async(path,opts)=>{const r=await request(path,opts);assert.equal(r.status,200,path+' '+await r.clone().text());return r.json()};
@@ -46,7 +56,45 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.deepEqual(list.people.map(p=>p.display_name).sort(),['Fixture Owner','Fixture Relative']);
   assert.ok(list.people.every(p=>Object.keys(p).sort().join(',')==='display_name,public_portrait'));
   const draft=async()=>{const s=await ok(me,{token}),{public_portrait,...values}=s.person;return {expected:s.expected,values,optedIn:!!s.consent.opted_in,operations:[]}};
-  const old=await draft(),relations=await ok(me+'?action=relationships',{token}),groups=await ok(me+'?action=groups',{token});
+  const groupAdmin='/groups-editor',groupRoute=me+'?action=groups';
+  const staff={};
+  for(const role of ['rabbi','secretary','president','board']){
+   const loginResult=await ok('/login',{body:{password:'fixture-'+role}});
+   assert.equal(loginResult.role,role);staff[role]=loginResult.token;
+  }
+  const setting=(groupId,enabled,expected=false)=>({operation:'self-enrollment',groupId,enabled,expected});
+  assert.deepEqual((await ok(groupRoute,{token})).groups,[],'Protected flags are never honored');
+  const adminInitial=await ok(groupAdmin+'?id=G1',{token:staff.rabbi});
+  assert.equal(adminInitial.selfEnrollmentEligible,true);
+  assert.equal(adminInitial.selfEnrollmentEnabled,false);
+  await status(groupAdmin,{token,body:setting('G1',true)},403);
+  await status(groupAdmin,{token:staff.board,body:setting('G1',true)},403);
+  await status(groupAdmin,{token:staff.rabbi,body:setting('G1','true')},400);
+  for(const gid of ['G2','board','membership','founders','presidents','G4','G5','meldatho-tishrei','G6']){
+   const g=await ok(groupAdmin+'?id='+gid,{token:staff.rabbi});
+   assert.equal(g.selfEnrollmentEligible,false,gid);
+   assert.equal(g.selfEnrollmentEnabled,false,gid);
+   await status(groupAdmin,{token:staff.rabbi,body:setting(gid,true)},403);
+  }
+  const created=await ok(groupAdmin,{token:staff.rabbi,body:{operation:'create',name:'New fixture Group'}});
+  assert.equal(rows('SELECT self_enrollment FROM person_groups WHERE group_id=?',created.groupId)[0].self_enrollment,0);
+  assert.equal((await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)})).verified,true);
+  assert.equal((await ok(groupAdmin,{token:staff.secretary,body:setting('G3',true)})).verified,true);
+  assert.deepEqual(rows("SELECT entity_type,entity_id,changed_by_role,before_json,after_json FROM change_history ORDER BY entity_id"),[
+   {entity_type:'Group',entity_id:'G1',changed_by_role:'rabbi',before_json:'{"self_enrollment":0}',after_json:'{"self_enrollment":1}'},
+   {entity_type:'Group',entity_id:'G3',changed_by_role:'secretary',before_json:'{"self_enrollment":0}',after_json:'{"self_enrollment":1}'}
+  ].map(x=>Object.assign(Object.create(null),x)));
+  await status(groupAdmin,{token:staff.rabbi,body:setting('G1',false,false)},409);
+  // Audit failure aborts the administrator's policy change in the same batch.
+  sql.exec("CREATE TRIGGER reject_group_audit BEFORE INSERT ON change_history BEGIN SELECT RAISE(ABORT,'synthetic audit rejection'); END");
+  await status(groupAdmin,{token:staff.president,body:setting('G7',true)},409);
+  assert.equal(rows("SELECT self_enrollment FROM person_groups WHERE group_id='G7'")[0].self_enrollment,0);
+  sql.exec("DROP TRIGGER reject_group_audit");
+  // Concurrent administrator changes abort the stale policy update.
+  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=1 WHERE group_id='G7'");
+  await status(groupAdmin,{token:staff.president,body:setting('G7',true)},409);
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',false,true)});
+  const old=await draft(),relations=await ok(me+'?action=relationships',{token}),groups=await ok(groupRoute,{token});
   assert.deepEqual(relations.people.map(p=>p.person_id).sort(),['P00002','P00004']);
   assert.deepEqual(groups.groups.map(g=>g.group_id).sort(),['G1','G3']);
   const groupOp={kind:'groups',expected:groups.expected,selected:['G1','G3']};
@@ -61,6 +109,38 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(rows("SELECT * FROM contact_methods WHERE method_type='phone'").length,1);
   assert.equal(rows('SELECT * FROM comm_audit').length,1);
   await status(save,{token,body:good},409);
+  // Role, term, order, notes, and disabled Groups cannot be changed via self-service.
+  const enrolledGroups=await ok(groupRoute,{token}),groupDraft=await draft();
+  await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1']}] }},403);
+  await status(save,{token,body:{...groupDraft,operations:[{kind:'groups',expected:enrolledGroups.expected,selected:['G1','G2','G3']}] }},400);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G1','G3','G4']}},400);
+  // Revocation between preflight and D1 batch prevents any concurrent Person/group write.
+  const leave={kind:'groups',expected:enrolledGroups.expected,selected:['G3']};
+  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=0 WHERE group_id='G1'");
+  await status(save,{token,body:{...groupDraft,values:{...groupDraft.values,display_name:'Must not commit'},operations:[leave]}},409);
+  assert.equal(rows("SELECT display_name FROM persons WHERE person_id='P00001'")[0].display_name,'Updated Fixture');
+  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
+  await status(groupRoute,{token,body:{expected:enrolledGroups.expected,selected:['G3']}},409);
+  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Legacy group writer also applies the same policy concurrency guard until removed.
+  const legacySnapshot=await ok(groupRoute,{token});
+  batchState.beforeBatch=()=>sql.exec("UPDATE person_groups SET self_enrollment=0 WHERE group_id='G1'");
+  await status(groupRoute,{token,body:{expected:legacySnapshot.expected,selected:['G3']}},409);
+  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
+  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Disabling a group affects eligibility, not the stored membership.
+  await ok(groupAdmin,{token:staff.secretary,body:setting('G1',false,true)});
+  assert.equal((await ok(groupRoute,{token})).groups.some(g=>g.group_id==='G1'),false);
+  assert.equal(rows("SELECT COUNT(*) AS n FROM person_group_memberships WHERE group_id='G1'")[0].n,1);
+  await ok(groupAdmin,{token:staff.rabbi,body:setting('G1',true)});
+  // Staff notes remain intact even if an otherwise ordinary Group is enabled.
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',true)});
+  const notesGroup=await ok(groupRoute,{token});
+  assert.equal(notesGroup.groups.find(g=>g.group_id==='G7').protected,1);
+  await status(save,{token,body:{...await draft(),operations:[{kind:'groups',expected:notesGroup.expected,selected:['G1','G3']}] }},403);
+  assert.equal(rows("SELECT notes FROM person_group_memberships WHERE group_id='G7'")[0].notes,'Staff note');
+  await ok(groupAdmin,{token:staff.president,body:setting('G7',false,true)});
+
   const fresh=await draft();
   await status(save,{token,body:{...fresh,values:{...fresh.values,birth_month:2,birth_day:30}}},400);
   await status(save,{token,body:{...fresh,operations:[{kind:'contact',operation:'remove',contactId:'C-P00001'}]}},403);
