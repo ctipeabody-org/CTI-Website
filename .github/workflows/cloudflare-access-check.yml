@@ -67,4 +67,9 @@ jobs:
               print(json.dumps(rows[0]['results']))
           rows=call('Portrait aggregate inventory',db+'/query',{'sql':"SELECT (SELECT COUNT(*) FROM persons WHERE life_status='living' AND membership_status='Current' AND public_portrait IS NOT NULL AND public_portrait<>'') AS living_with_portrait,(SELECT COUNT(*) FROM persons WHERE life_status='living' AND membership_status='Current' AND public_portrait IS NOT NULL AND public_portrait<>'' AND public_portrait<>'assets/portraits/'||person_id||'.jpg') AS noncanonical_living_portraits,(SELECT COUNT(*) FROM portrait_versions) AS private_versions,(SELECT COUNT(*) FROM change_asset_history WHERE asset_slot='portrait') AS portrait_changes"})
           print(json.dumps(rows[0]['results']))
+          for table in ('persons','contact_methods','person_directory_preferences','households','household_members','person_group_memberships','relationships','meldatho_subscriptions','person_groups'):
+              rows=call(table+' restoration schema',db+'/query',{'sql':"SELECT name,type,sql FROM sqlite_master WHERE tbl_name='"+table+"' AND type IN ('table','index','trigger') ORDER BY type,name"})
+              print(json.dumps(rows[0]['results']))
+          rows=call('Relationship and contact dependencies',db+'/query',{'sql':"SELECT m.name AS table_name,f.[table] AS parent,f.[from] AS child_column,f.[to] AS parent_column,f.on_delete FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type='table' AND f.[table] IN ('contact_methods','relationships','households','household_members','person_group_memberships','meldatho_subscriptions','person_directory_preferences') ORDER BY m.name,f.id,f.seq"})
+          print(json.dumps(rows[0]['results']))
           PY
