@@ -11,7 +11,7 @@ export function createDirectoryFixture({portraits=false}={}){
  CREATE TABLE contact_methods(contact_id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons,method_type TEXT,value TEXT,normalized_value TEXT,review_status TEXT);
  CREATE TABLE households(household_id TEXT PRIMARY KEY,street_address TEXT,city_state_zip TEXT,review_status TEXT NOT NULL DEFAULT 'provisional');
  CREATE TABLE household_members(household_id TEXT REFERENCES households(household_id),person_id TEXT REFERENCES persons(person_id),relationship_label TEXT,PRIMARY KEY(household_id,person_id));
- CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons,opted_in INTEGER NOT NULL,consent_at TEXT);
+ CREATE TABLE person_directory_preferences(person_id TEXT PRIMARY KEY REFERENCES persons,opted_in INTEGER NOT NULL DEFAULT 0 CHECK(typeof(opted_in)='integer' AND opted_in>=0),consent_at TEXT);
  CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,group_type TEXT NOT NULL DEFAULT 'static' CHECK(group_type IN ('static','dynamic')),membership_rule TEXT,ordered INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE person_group_memberships(membership_id TEXT PRIMARY KEY,group_id TEXT REFERENCES person_groups,person_id TEXT REFERENCES persons,position TEXT,notes TEXT,start_date TEXT,end_date TEXT,display_order INTEGER,UNIQUE(group_id,person_id));
  CREATE TABLE relationships(relationship_id TEXT PRIMARY KEY,person_id_1 TEXT REFERENCES persons,person_id_2 TEXT REFERENCES persons,relationship_type TEXT,status TEXT,relationship_label TEXT,reciprocal_label TEXT);

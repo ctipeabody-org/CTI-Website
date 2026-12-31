@@ -4,6 +4,8 @@ on:
     paths:
       - cloudflare/cti-admin-api.js
       - cloudflare/directory-history.js
+      - cloudflare/directory-privacy-levels.sql
+      - cloudflare/change-history-schema.sql
       - cloudflare/directory-portrait.js
       - cloudflare/directory-portrait-recovery.sql
       - tests/directory-portrait.test.mjs
