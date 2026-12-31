@@ -59,6 +59,6 @@ jobs:
           for table in ('person_groups','person_group_memberships','change_history'):
               rows=call(table+' schema',db+'/query',{'sql':"SELECT name, type, sql FROM sqlite_master WHERE tbl_name = '"+table+"' AND type IN ('table','index') ORDER BY type,name"})
               print(json.dumps(rows[0]['results']))
-          rows=call('Group policy inventory',db+'/query',{'sql':"SELECT group_id,group_type,board_can_add FROM person_groups WHERE group_id IN ('membership','dvar-torah','newsletter','service-notifications','events','torah-study','ladies-auxiliary','board','founders','presidents','rabbinical-colleagues','meldatho-subscribers') ORDER BY group_id"})
+          rows=call('Group policy inventory',db+'/query',{'sql':"SELECT group_id,group_type,ordered FROM person_groups WHERE group_id IN ('membership','dvar-torah','newsletter','service-notifications','events','torah-study','ladies-auxiliary','board','founders','presidents','rabbinical-colleagues','meldatho-subscribers') ORDER BY group_id"})
           print(json.dumps(rows[0]['results']))
           PY
