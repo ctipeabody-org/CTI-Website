@@ -44,7 +44,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  await page.locator('#preview-message').evaluate(el=>{el.innerHTML='<div>שלום <strong>edited</strong> <a href="https://example.invalid/source">Source</a></div><div>Second line</div>';el.dispatchEvent(new InputEvent('input',{bubbles:true}));});
  assert.equal(await page.locator('#message').inputValue(),'שלום **edited** [Source](https://example.invalid/source)\nSecond line');
  await page.locator('#review-recipients').click();
- await page.getByText('fixture@example.invalid',{exact:true}).last().waitFor();
+ await page.waitForFunction(()=>document.querySelector('#readiness').textContent.includes('LOCKED'));
  const request=apiCalls.filter(x=>x.path==='/congregational-email').at(-1).body;
  assert.equal(request.audience,'g-admin');assert.match(request.html,/<strong>edited<\/strong>/);assert.match(request.html,/https:\/\/example.invalid\/source/);assert.match(request.html,/שלום/);assert.doesNotMatch(request.html,/contenteditable/);assert.equal(request.action,'preflight');
  await page.locator('#audience').selectOption('g-board');await page.locator('#review-recipients').click();await page.waitForFunction(()=>document.querySelector('#readiness').textContent.includes('LOCKED'));
