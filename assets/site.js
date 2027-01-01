@@ -177,6 +177,7 @@ document.querySelectorAll('.footer-grid').forEach(footer=>{
    if(version!==revision)return;
    if(!session){identity.textContent='';signIn.hidden=false;signOut.hidden=true;return}
    identity.textContent='Signed in as '+session.name;signIn.hidden=true;signOut.hidden=false;
+   if(location.pathname===new URL('website-admin.html',root).pathname&&['rabbi','administrator','torah-author','president','secretary','board'].includes(session.role))location.replace(new URL('admin/index.html',root).href);
   }catch{
    if(version!==revision)return;
    identity.textContent='Unable to verify sign-in';signIn.hidden=true;signOut.hidden=false;
