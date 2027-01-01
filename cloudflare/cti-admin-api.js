@@ -1,3 +1,4 @@
+import {authenticatePerson,readPersonSession,rolePermitted,isAdministrator,isRabbi} from './group-authorization.js';
 import {directoryScope,directoryAuditStatements,identifiedActorGuard,undoDirectoryChange,undoEnrollmentPolicy} from './directory-history.js';
 import {portraitState,previousPortrait,replaceLivingPortrait,recoverPortrait,validatePortraitJpeg} from './directory-portrait.js';
 import '../assets/podcast-match.js';
@@ -146,22 +147,17 @@ const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const json=(obj,status=200,headers={})=>new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
 const hmac=async(secret,msg)=>{const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(msg)))};
 async function passwordCheck(input,secret){if(!secret)return false;const digest=await hmac(secret,'CTI password check');const candidate=await hmac(input,'CTI password check');return eq(digest,candidate)}
-async function issue(role,secret){const payload=b64(enc.encode(JSON.stringify({role,exp:Date.now()+8*3600e3,nonce:crypto.randomUUID()})));return payload+'.'+b64(await hmac(secret,payload))}
-const ADMIN_SESSION_KEY='auth:active-admin-session';
-const permitted=(role,area)=>({torah:['rabbi'],email:['rabbi','secretary'],schedule:['rabbi','secretary'],history:['rabbi','secretary','board'],meldados:['rabbi','secretary','board']})[area]?.includes(role)||false;
+const permitted=rolePermitted;
 const routeArea=path=>path==='/newsletter/upload'?'history':path.startsWith('/torah/')?'torah':path.startsWith('/newsletter/')||path==='/announcements/email'||path.startsWith('/congregational-email')||path==='/mailing-list'||path.startsWith('/unsubscribe/')||path.startsWith('/meldathos/reminder-')||path==='/meldathos/subscribers'?'email':path.startsWith('/events/')?'schedule':path.startsWith('/leadership/')?'history':path.startsWith('/meldados/')?'meldados':null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function verify(req,env){
  const token=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');
- const [p,s]=token.split('.');
- if(!p||!s||!env.SESSION_SECRET)return null;
- let data;
- try{
-  if(!eq(un64(s),await hmac(env.SESSION_SECRET,p)))return null;
-  data=JSON.parse(new TextDecoder().decode(un64(p)));
-  if(!(data.exp>Date.now()&&['rabbi','president','secretary','board'].includes(data.role)))return null;
- }catch{return null}
- return data.role;
+ const session=await readPersonSession(env.CTI_V2_DB,env.CTI_MELDATHO_SUBSCRIPTIONS,token);
+ if(!session||session.role==='congregant')return null;
+ // Torah-only authors may reach Torah and rabbinical communications, never administration.
+ const path=new URL(req.url).pathname;
+ if(session.role==='torah-author'&&!/^\/(torah\/|rabbinical-|congregational-email)/.test(path))return null;
+ return session.role;
 }
 async function gh(env,path,method='GET',body,signal){
 const REPO=env.GITHUB_REPOSITORY;
@@ -327,7 +323,7 @@ if(url.pathname.startsWith('/v2/persons/')){const action=url.pathname.split('/')
 if(url.pathname==='/v2/person-memorial'){
 const role=await verify(request,env);
 if(!role)return respond({error:'Unauthorized'},401);
-if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
 const db=env.CTI_V2_DB;
 const id=url.searchParams.get('id');
 const fields=['hebrew_given_name','hebrew_death_day','hebrew_death_month','hebrew_death_year','biography','memorial_active','public_biography','public_link_url','public_link_label'];
@@ -405,7 +401,7 @@ if(url.pathname==='/congregation/zoom'&&request.method==='POST'){
 if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
  const role=await verify(request,env),rabbi=url.pathname==='/rabbinical-email-templates';
  if(!role)return respond({error:'Unauthorized'},401);
- if(rabbi?role!=='rabbi':!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(rabbi?!isRabbi(role):!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const path=rabbi?'templates/email/rabbinical.json':'templates/email/index.json',file=await gh(env,path);
  const catalog=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
  if(request.method==='GET')return respond({catalog,sha:file.sha,installed:true});
@@ -429,7 +425,7 @@ if(['/email-templates','/rabbinical-email-templates'].includes(url.pathname)){
 if(url.pathname==='/settings/automatic-communications'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
- if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);
  const key='communications:automatic',ids=['birthday','anniversary','meldatho'];
  const stored=await env.CTI_PRIVATE_SETTINGS.get(key,'json');
@@ -445,7 +441,7 @@ if(url.pathname==='/settings/automatic-communications'){
 if(url.pathname==='/settings/congregation/zoom'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
- if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);
  const key='congregation:zoom';
  if(request.method==='GET')return respond({ok:true,settings:await env.CTI_PRIVATE_SETTINGS.get(key,'json')||{url:''}});
@@ -467,7 +463,7 @@ if(url.pathname==='/settings/congregation/zoom'){
 }
 
 if(url.pathname==='/changes'&&request.method==='GET'){
- const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB,where=[],args=[];
  const review=url.searchParams.get('review')||'pending';if(!['pending','confirmed','all'].includes(review))return respond({error:'Invalid review filter'},400);
  if(review==='pending')where.push('c.change_id IS NULL');else if(review==='confirmed')where.push('c.change_id IS NOT NULL');
@@ -477,7 +473,7 @@ if(url.pathname==='/changes'&&request.method==='GET'){
  return respond({entries:rows.slice(0,50),next:rows.length>50?offset+50:null});
 }
 if(url.pathname==='/relationships/review'){
- const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;
  if(request.method==='GET'){
  const rows=(await db.prepare("SELECT v.*,p.display_name AS name FROM meldatho_relationship_reviews v JOIN persons p ON p.person_id=v.subscriber_person_id WHERE v.status='pending' ORDER BY v.updated_at,v.subscriber_person_id,v.memorial_person_id").all()).results;
@@ -493,9 +489,6 @@ if(url.pathname==='/relationships/review'){
  }
  return respond({error:'Method not allowed'},405);
 }
-if(url.pathname==='/login'&&request.method==='POST'){const body=await request.json();if(typeof body.password!=='string'||body.password.length>256)return respond({error:'Invalid password'},400);let role=null;if(await passwordCheck(body.password,env.ADMIN_PASSWORD))role='rabbi';else if(await passwordCheck(body.password,env.SECRETARY_PASSWORD))role='secretary';else if(env.PRESIDENT_PASSWORD&&await passwordCheck(body.password,env.PRESIDENT_PASSWORD))role='president';else if(await passwordCheck(body.password,env.BOARD_PASSWORD))role='board';if(!role)return respond({error:'Incorrect password'},401);if(!env.SESSION_SECRET)return respond({error:'Server session secret is not configured'},503);const session=await issue(role,env.SESSION_SECRET);
- return respond({token:session,role,expiresIn:28800})}
-
 const subs=env.CTI_MELDATHO_SUBSCRIPTIONS;
 const site=ORIGIN;
 const sendMail=async(to,subject,body)=>{
@@ -505,47 +498,41 @@ const sendMail=async(to,subject,body)=>{
 };
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const subKey=async(email)=>'subscriber:'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(email))));
-// One canonical site-wide Person session, independent of staff authorization.
+// A single Person-bound token authenticates both member and appropriate staff tools.
 const memberSessionTtl=8*3600;
 const memberBearer=()=>request.headers.get('Authorization')?.replace(/^Bearer /i,'')||'';
-const personSession=async(value)=>{
- if(typeof value!=='string'||! /^[a-f0-9-]{72}$/.test(value)||!subs)return null;
- const session=await subs.get('person-session:'+value,'json');
- if(!session||session.version!==2)return null;
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(session.email).all()).results;
- return matches.length===1&&matches[0].person_id===session.personId?{personId:session.personId,email:session.email,name:matches[0].display_name}:null;
-};
-if(url.pathname==='/person-session'){
- if(request.method==='POST'&&url.searchParams.get('action')==='logout'){
+const personSession=value=>readPersonSession(env.CTI_V2_DB,subs,value);
+if(url.pathname==='/login'||url.pathname==='/person-session'||url.pathname==='/session'){
+ if(request.method==='POST'&&url.pathname==='/person-session'&&url.searchParams.get('action')==='logout'){
   const t=memberBearer();if(subs&&/^[a-f0-9-]{72}$/.test(t))await subs.delete('person-session:'+t);
   return respond({ok:true});
  }
  if(url.searchParams.has('action'))return respond({error:'Unknown session action'},404);
- if(request.method==='GET'){
+ if(request.method==='GET'&&url.pathname!=='/login'){
   const session=await personSession(memberBearer());
-  return session?respond({name:session.name,email:session.email}):respond({error:'Sign in to continue'},401);
+  if(!session)return respond({error:'Sign in to continue'},401);
+  return respond(session);
  }
- if(request.method!=='POST')return respond({error:'Method not allowed'},405);
- if(!subs||!env.CONGREGATION_PASSWORD)return respond({error:'Authentication temporarily unavailable'},503);
+ if(request.method!=='POST'||url.pathname==='/session')return respond({error:'Method not allowed'},405);
+ if(!subs||!env.CTI_V2_DB)return respond({error:'Authentication temporarily unavailable'},503);
  const ip=request.headers.get('CF-Connecting-IP')||'unknown',attemptKey='person-auth-attempt:'+await subKey(ip)+':'+Math.floor(Date.now()/900000);
  const attempts=Number(await subs.get(attemptKey)||0);
  if(attempts>=10)return respond({error:'Too many sign-in attempts. Please try again in 15 minutes.'},429);
  await subs.put(attemptKey,String(attempts+1),{expirationTtl:1800});
- const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
- if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof b.passcode!=='string'||b.passcode.length>256||!await passwordCheck(b.passcode,env.CONGREGATION_PASSWORD))return respond({error:'Invalid email or congregation password'},401);
- const matches=(await env.CTI_V2_DB.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status='Current' AND p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(email).all()).results;
- if(matches.length!==1)return respond({error:'Email could not be uniquely matched to a current member; contact the office'},409);
+ const b=await request.json().catch(()=>null);
+ const identity=b&&await authenticatePerson(env.CTI_V2_DB,b.email,b.password??b.passcode,env,passwordCheck);
+ if(!identity)return respond({error:'Invalid registered email or password'},401);
  const session=token();
- await subs.put('person-session:'+session,JSON.stringify({version:2,personId:matches[0].person_id,email}),{expirationTtl:memberSessionTtl});
- return respond({token:session,name:matches[0].display_name,email,expiresIn:memberSessionTtl});
+ await subs.put('person-session:'+session,JSON.stringify({version:3,personId:identity.personId,email:identity.email,credential:identity.credential,role:identity.role}),{expirationTtl:memberSessionTtl});
+ return respond({token:session,name:identity.name,email:identity.email,role:identity.role,expiresIn:memberSessionTtl});
 }
 
 if(url.pathname.startsWith('/v2/history-editor/')){
  const session=await personSession(request.headers.get('Authorization')?.replace(/^Bearer /i,''));
  if(!session)return respond({error:'Authentication required'},401);
  const staffToken=request.headers.get('X-CTI-Staff-Session');
- const staffRole=staffToken?await verify(new Request(request.url,{headers:{Authorization:'Bearer '+staffToken}}),env):null;
- if(staffToken&&!['rabbi','secretary'].includes(staffRole))return respond({error:'Historical administration requires Rabbi or Secretary access'},403);
+ if(staffToken&&staffToken!==memberBearer())return respond({error:'Sign in again with your own account'},403);
+ const staffRole=isAdministrator(session.role)?'rabbi':['secretary','president'].includes(session.role)?'secretary':null;
  const actor={personId:session.personId,role:staffRole||'congregant'},db=env.CTI_V2_DB;
  const action=url.pathname.split('/').pop(),id=url.searchParams.get('id');
  try{
@@ -858,7 +845,7 @@ if(['/directory/people','/directory/me'].includes(url.pathname)){
 
 
 if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
- const role=await verify(request,env);if(!['rabbi','president','secretary','board'].includes(role))return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!['rabbi','administrator','president','secretary','board'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;
  const historical=g=>['Founders','Presidents','Historical Leadership','Rabbinic Leadership'].includes(g.name);
  const b=request.method==='POST'?await request.json():null;
@@ -866,10 +853,15 @@ if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
  const id=b?.groupId||url.searchParams.get('id');
  try{
  if(!id&&!b)return respond({groups:(await db.prepare('SELECT group_id,name,group_type,membership_rule FROM person_groups ORDER BY name COLLATE NOCASE').all()).results});
- if(b?.operation==='create'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid group name');if(authorizationGroupName(name)&&role!=='rabbi')return respond({error:'Only full administrators may create authorization Groups'},403);if(await db.prepare('SELECT group_id FROM person_groups WHERE lower(name)=lower(?)').bind(name).first())throw Error('Group already exists');const groupId=crypto.randomUUID();await db.prepare("INSERT INTO person_groups(group_id,name,group_type) VALUES(?,?,'static')").bind(groupId,name).run();return respond({ok:true,groupId,verified:!!await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? AND name=?').bind(groupId,name).first()})}
+ if(b?.operation==='create'){if(!isAdministrator(role))return respond({error:'Only administrators may create Groups'},403);const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid group name');if(authorizationGroupName(name)&&!isAdministrator(role))return respond({error:'Only full administrators may create authorization Groups'},403);if(await db.prepare('SELECT group_id FROM person_groups WHERE lower(name)=lower(?)').bind(name).first())throw Error('Group already exists');const groupId=crypto.randomUUID();await db.prepare("INSERT INTO person_groups(group_id,name,group_type) VALUES(?,?,'static')").bind(groupId,name).run();return respond({ok:true,groupId,verified:!!await db.prepare('SELECT group_id FROM person_groups WHERE group_id=? AND name=?').bind(groupId,name).first()})}
  const group=await db.prepare('SELECT * FROM person_groups WHERE group_id=?').bind(id).first();if(!group)throw Error('Group not found');
  const protectedAuthorizationGroup=authorizationGroupName(group.name)||authorizationGroupName(group.group_id);
- if(b&&protectedAuthorizationGroup&&role!=='rabbi')return respond({error:'Only full administrators may modify authorization Groups'},403);
+ if(b&&protectedAuthorizationGroup&&!isAdministrator(role))return respond({error:'Only full administrators may modify authorization Groups'},403);
+ if(b&&String(group.name).toLowerCase()==='administrators'&&['remove','edit'].includes(b.operation)){
+  const actor=await personSession(memberBearer());
+  const targeted=await db.prepare('SELECT person_id FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first();
+  if(targeted?.person_id===actor?.personId)return respond({error:'Another administrator must change your administrator membership'},403);
+ }
  const selfEnrollmentEligible=!!await db.prepare("SELECT 1 FROM person_groups g WHERE g.group_id=? AND "+selfEnrollmentEligibleSql).bind(id).first();
  const selfEnrollmentEnabled=selfEnrollmentEligible&&group.self_enrollment===1;
 
@@ -880,7 +872,7 @@ if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
  if(b.operation==='self-enrollment'){
   if(!selfEnrollmentEligible)return respond({error:'This Group is not eligible for self-enrollment'},403);
   if(typeof b.enabled!=='boolean'||typeof b.expected!=='boolean')return respond({error:'Invalid enrollment setting'},400);
-  const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+  const actor=await personSession(memberBearer());if(!actor)return respond({error:'Identify yourself first'},401);
   if(b.expected!==selfEnrollmentEnabled)return respond({error:'Group enrollment setting changed; reload'},409);
   if(b.enabled===selfEnrollmentEnabled)return respond({ok:true,verified:true});
   const after=Number(b.enabled),before=Number(selfEnrollmentEnabled),changeId=crypto.randomUUID();
@@ -894,7 +886,7 @@ if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
   return respond({ok:true,verified:saved?.self_enrollment===after&&!!audit,changeId});
  }
  if(group.group_type!=='static'||id.startsWith('meldatho-'))throw Error('This Group is managed automatically');
- if(b.operation==='rename'){const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid name');if(authorizationGroupName(name)&&role!=='rabbi')return respond({error:'Only full administrators may name authorization Groups'},403);if(['Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership','Newsletter','Service Notifications','Events','Dvar Torah','Membership'].includes(group.name))throw Error('Core Group names are fixed');await db.prepare('UPDATE person_groups SET name=? WHERE group_id=?').bind(name,id).run();return respond({ok:true,verified:(await db.prepare('SELECT name FROM person_groups WHERE group_id=?').bind(id).first()).name===name})}
+ if(b.operation==='rename'){if(!isAdministrator(role))return respond({error:'Only administrators may rename Groups'},403);if(protectedAuthorizationGroup)return respond({error:'Authorization Group names are fixed'},403);const name=String(b.name||'').trim();if(!name||name.length>100)throw Error('Invalid name');if(authorizationGroupName(name)&&!isAdministrator(role))return respond({error:'Only full administrators may name authorization Groups'},403);if(['Board','Founders','Presidents','Historical Leadership','Rabbinic Leadership','Newsletter','Service Notifications','Events','Dvar Torah','Membership'].includes(group.name))throw Error('Core Group names are fixed');await db.prepare('UPDATE person_groups SET name=? WHERE group_id=?').bind(name,id).run();return respond({ok:true,verified:(await db.prepare('SELECT name FROM person_groups WHERE group_id=?').bind(id).first()).name===name})}
  if(b.operation==='remove'){await db.prepare('DELETE FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).run();return respond({ok:true,verified:!await db.prepare('SELECT membership_id FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first()})}
  if(!['add','edit'].includes(b.operation))throw Error('Invalid operation');
  const existing=b.operation==='edit'?await db.prepare('SELECT * FROM person_group_memberships WHERE group_id=? AND membership_id=?').bind(id,b.membershipId).first():null;
@@ -909,13 +901,13 @@ if(url.pathname==='/groups-editor'&&['GET','POST'].includes(request.method)){
 }
 
 if(url.pathname==='/person-delete'&&['GET','POST'].includes(request.method)){
- const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Not authorized to delete Persons'},403);
+ const role=await verify(request,env);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Not authorized to delete Persons'},403);
  const db=env.CTI_V2_DB,b=request.method==='POST'?await request.json():null,id=b?.personId||url.searchParams.get('id');
  if(!/^P[0-9]+$/.test(id||''))return respond({error:'Invalid Person ID'},400);
  try{
  const snapshot=await personDeletionSnapshot(db,id);
  if(!b)return respond({personId:id,name:snapshot.person.display_name,dependencies:snapshot.dependencies,blocked:snapshot.blocked,expected:JSON.stringify(snapshot)});
- const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+ const actor=await personSession(memberBearer());if(!actor)return respond({error:'Identify yourself first'},401);
  if(actor.personId===id)throw Error('You cannot delete your own record');
  if(b.expected!==JSON.stringify(snapshot)||b.confirm!==id)throw Error('Record changed or confirmation missing');
  if(snapshot.blocked.length)throw Error('Resolve linked records before deleting: '+snapshot.blocked.map(x=>x.table).join(', '));
@@ -927,34 +919,34 @@ if(url.pathname==='/person-delete'&&['GET','POST'].includes(request.method)){
 }
 
 if(url.pathname==='/changes/portrait-recovery'){
- const role=await verify(request,env);if(!['rabbi','secretary','president'].includes(role))return respond({error:'Staff access required'},403);
+ const role=await verify(request,env);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
  const db=env.CTI_V2_DB;
  if(request.method==='GET')return respond({pending:(await db.prepare("SELECT r.person_id,p.display_name,r.state,r.started_epoch FROM directory_portrait_recovery r JOIN persons p ON p.person_id=r.person_id ORDER BY r.started_epoch").all()).results});
  if(request.method==='POST'){
-  const b=await request.json(),actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+  const b=await request.json(),actor=await personSession(memberBearer());if(!actor)return respond({error:'Identify yourself first'},401);
   if(typeof b.personId!=='string'||!/^P[0-9]+$/.test(b.personId))return respond({error:'Invalid Person'},400);
   try{return respond(await recoverPortrait(livingPortraitArgs(env,b.personId,actor.personId,role)))}catch(e){return respond({error:e.message},409)}
  }
  return respond({error:'Method not allowed'},405);
 }
 if(url.pathname==='/changes/confirm'&&request.method==='POST'){
- const role=await verify(request,env);if(!['rabbi','secretary'].includes(role))return respond({error:'Rabbi or Secretary access required'},403);
- const b=await request.json(),actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself first'},401);
+ const role=await verify(request,env);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Rabbi or Secretary access required'},403);
+ const b=await request.json(),actor=await personSession(memberBearer());if(!actor)return respond({error:'Identify yourself first'},401);
  if(typeof b.changeId!=='string'||!b.changeId||b.changeId.length>150)return respond({error:'Invalid change ID'},400);
  const db=env.CTI_V2_DB;if(!await db.prepare('SELECT change_id FROM change_history WHERE change_id=?').bind(b.changeId).first())return respond({error:'Change not found'},404);
  try{await db.batch([identifiedActorGuard(db,actor),db.prepare('INSERT INTO change_history_confirmations(change_id,confirmed_by_person_id,confirmed_by_role) VALUES(?,?,?) ON CONFLICT(change_id) DO NOTHING').bind(b.changeId,actor.personId,role)])}catch{return respond({error:'Confirmation could not be saved'},409)}
  const saved=await db.prepare('SELECT * FROM change_history_confirmations WHERE change_id=?').bind(b.changeId).first();if(!saved)return respond({error:'Confirmation could not be verified'},409);return respond({ok:true,verified:true,...saved});
 }
 if(url.pathname==='/changes/undo'&&request.method==='POST'){
- const role=await verify(request,env);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
+ const role=await verify(request,env);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Staff access required'},403);
  const b=await request.json();
  // Require both staff authorization and a Person-bound session.
- const actor=await personSession(b.personSession);if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
+ const actor=await personSession(memberBearer());if(!actor)return respond({error:'Identify yourself using your registered email and congregant passcode'},401);
  const db=env.CTI_V2_DB;
  const original=await db.prepare("SELECT * FROM change_history WHERE change_id=?").bind(String(b.changeId||'')).first();
  if(original?.source==='Directory Privacy Migration')return respond({error:'Legacy consent cannot be restored under the new privacy levels'},409);
  if(original&&['item','archive','item_identifications','item_files'].includes(original.entity_type)){
-  if(!['rabbi','secretary'].includes(role))return respond({error:'Historical Undo requires Rabbi or Secretary'},403);
+  if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Historical Undo requires Rabbi or Secretary'},403);
   try{return respond({ok:true,...await undoHistoryMetadata(db,{personId:actor.personId,role},original)})}catch(e){return respond({error:e.message},409)}
  }
  if(original?.entity_type==='Person'&&original.source==='Directory'){try{return respond(await undoDirectoryChange(db,original,actor,role))}catch(e){return respond({error:e.message},409)}}
@@ -1025,7 +1017,7 @@ const readMeldathoMonthGroups=async(personId)=>{
  return [...serviceMonths].filter(m=>ids.has('meldatho-'+m.toLowerCase()));
 };
 if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
- const b=await request.json(),session=await personSession(b.personSession);
+ const b=await request.json(),session=await personSession(memberBearer());
  if(!session)return respond({error:'Authentication required'},401);
  const db=env.CTI_V2_DB;
  const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.death_date AS dateOfDeath,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.membership_status='Meldatho' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
@@ -1069,7 +1061,7 @@ const readRelationalPreferences=async(personId)=>{
  return {memorialIds:rows.map(r=>r.id),relationships:Object.fromEntries(rows.map(r=>[r.id,{choice:r.choice,other:r.other}])),serviceMonths:months};
 };
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
- const b=await request.json(),session=await personSession(b.personSession);
+ const b=await request.json(),session=await personSession(memberBearer());
  if(!session)return respond({error:'Authentication required'},401);
  return respond({name:session.name,...await readRelationalPreferences(session.personId)});
 }
@@ -1082,7 +1074,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
- const session=await personSession(b.personSession);
+ const session=await personSession(memberBearer());
  if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
  if(session){
  const db=env.CTI_V2_DB,statements=[];
@@ -1185,15 +1177,14 @@ if(url.pathname==='/meldathos/reminder-test'&&request.method==='POST'){
  return respond({ok:true});
 }
 if(!role&&!['/unsubscribe/request','/unsubscribe/confirm'].includes(url.pathname))return respond({error:'Please sign in'},401);
-if(url.pathname==='/session')return respond({role});
 if(url.pathname==='/site-colors'&&request.method==='GET'){
- if(!['rabbi','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
+ if(!['rabbi','administrator','president','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
  const file=await gh(env,'content/site-colors.json');
  const data=JSON.parse(new TextDecoder().decode(un64(file.content.replace(/\s/g,''))));
  return respond({colors:data.colors,updatedAt:data.updatedAt||null,updatedBy:data.updatedBy||null,sha:file.sha});
 }
 if(url.pathname==='/site-colors/propose'&&request.method==='POST'){
- if(!['rabbi','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
+ if(!['rabbi','administrator','president','secretary','board'].includes(role))return respond({error:'Access not permitted'},403);
  if(!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Proposal email is not configured'},503);
  const b=await request.json().catch(()=>null);
  const keys=['primary','background','accent'];
@@ -1207,7 +1198,7 @@ if(url.pathname==='/site-colors/propose'&&request.method==='POST'){
  return respond({ok:true,message:'Appearance proposal emailed. Website unchanged.'});
 }
 if(url.pathname==='/site-colors'&&request.method==='POST'){
- if(role!=='rabbi')return respond({error:'Only the Rabbi may publish website colors'},403);
+ if(!isAdministrator(role))return respond({error:'Only administrators may publish website colors'},403);
  if(!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM)return respond({error:'Notification email is not configured; no changes made'},503);
  const b=await request.json();
  const keys=['primary','background','accent'];
@@ -1260,7 +1251,7 @@ if(url.pathname==='/torah/publication'&&request.method==='POST'){
  return respond({ok:true,sha:saved.content.sha,commit:saved.commit.sha,published:b.published});
 }
 if(url.pathname==='/torah/metadata'&&request.method==='POST'){
- if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!isRabbi(role))return respond({error:'Rabbi access required'},403);
  const b=await request.json();
  if(b.confirm!==true||typeof b.recordId!=='string'||!/^[-a-z0-9]{3,100}$/.test(b.recordId)||typeof b.expectedSha!=='string'||!/^[a-f0-9]{40}$/.test(b.expectedSha)||typeof b.title!=='string'||!b.title.trim()||b.title.length>200||typeof b.description!=='string'||b.description.length>1000||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date))return respond({error:'Invalid metadata'},400);
  const date=new Date(b.date+'T12:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==b.date)return respond({error:'Invalid date'},400);
@@ -1307,7 +1298,7 @@ if(url.pathname==='/torah/schedule'&&request.method==='POST'){
  return respond({ok:true,status:'pending',...schedule});
 }
 if(url.pathname==='/torah/email-source'){
- if(role!=='rabbi'||!permitted(role,'torah'))return respond({error:'Access not permitted'},403);
+ if(!isRabbi(role)||!permitted(role,'torah'))return respond({error:'Access not permitted'},403);
  const b=request.method==='POST'?await request.json():{},id=request.method==='GET'?url.searchParams.get('recordId'):b.recordId;
  if(!/^torah-[1-5]-\d{2}-20\d{2}$/.test(id||''))return respond({error:'Invalid weekly record'},400);
  const kv=torahQueue(env),key='email-source:'+id,current=await kv.get(key,'json');
@@ -1332,7 +1323,7 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  let item=catalog.items.find(r=>key(r)===recordId);
  const privateQueue=torahQueue(env),previous=await privateQueue.get('draft:'+recordId,'json');
  let proposed=null;
- if(!item){if(role!=='rabbi')return respond({error:'Rabbi access required for new records'},403);
+ if(!item){if(!isRabbi(role))return respond({error:'Rabbi access required for new records'},403);
  const p=previous?.proposed||body.proposed;
  if(!p||!Number.isInteger(p.book)||p.book<1||p.book>5||!Number.isInteger(p.portion)||p.portion<1||p.portion>12||!Number.isInteger(p.year)||p.year<2000||p.year>2099||typeof p.name!=='string'||!/^[A-Za-z0-9 '()-]{1,60}$/.test(p.name)||typeof p.title!=='string'||!p.title.trim()||p.title.length>200)return respond({error:'Valid new weekly record required'},404);
  proposed={book:p.book,portion:p.portion,year:p.year,name:p.name,title:p.title,category:'weekly',byline:'A Reader’s Edition · Rabbi Phillip Blue',eyebrow:'D’var Torah · '+p.name+' · '+p.year,description:'',podcast:null,legacyIds:[],status:'unpublished'};
@@ -1363,7 +1354,7 @@ if(['/torah/draft','/torah/approve','/torah/publish'].includes(url.pathname)){
  if(!draft||!draftFile)return respond({error:'Save a draft first'},409);
  if(body.expectedDraftSha!==draftFile.sha)return respond({error:'Draft changed. Reload before continuing.'},409);
  if(url.pathname==='/torah/approve'||url.pathname==='/torah/publish'){
-  const immediate=url.pathname==='/torah/publish';if(immediate&&(role!=='rabbi'||body.confirm!==true))return respond({error:'Explicit Rabbi publication confirmation required'},403);
+  const immediate=url.pathname==='/torah/publish';if(immediate&&(!isRabbi(role)||body.confirm!==true))return respond({error:'Explicit Rabbi publication confirmation required'},403);
   if(draft.approved)return respond({ok:true,sha:draft.revision,approved:true});
   const now=new Date();const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);const part=k=>parts.find(p=>p.type===k)?.value;const schedule=immediate?{date:part('year')+'-'+part('month')+'-'+part('day'),time:part('hour')+':'+part('minute'),releaseAt:now.toISOString()}:await torahScheduleTime(env,body.date,body.time||null);if(!immediate&&Date.parse(schedule.releaseAt)<=Date.now())return respond({error:'Choose a future release'},400);
   draft.approved=true;draft.approvedAt=new Date().toISOString();draft.revision=crypto.randomUUID();
@@ -1402,11 +1393,11 @@ if(url.pathname==='/newsletter/import-events'&&request.method==='POST'){
 }
 const validEventDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number(d.slice(0,4))>=2000&&Number.isFinite(Date.parse(d+'T12:00:00Z'))&&new Date(d+'T12:00:00Z').toISOString().slice(0,10)===d;
 const validEventTime=t=>!t||/^(?:0?[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:AM|PM)$/i.test(t);
-if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const events=d.events||[];if(['rabbi','secretary'].includes(role)&&env.CTI_PRIVATE_SETTINGS){for(const e of events)e.zoomUrl=(await env.CTI_PRIVATE_SETTINGS.get('event:zoom:'+e.id,'json'))?.url||''}return respond({events})}
+if(url.pathname==='/events/list'&&request.method==='GET'){if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);const f=await gh(env,'content/events.json');const d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));const events=d.events||[];if(['rabbi','administrator','president','secretary'].includes(role)&&env.CTI_PRIVATE_SETTINGS){for(const e of events)e.zoomUrl=(await env.CTI_PRIVATE_SETTINGS.get('event:zoom:'+e.id,'json'))?.url||''}return respond({events})}
 if(url.pathname==='/events/add'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const b=await request.json();
- if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
+ if(b.zoomUrl!==undefined){if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||Number.isNaN(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'A valid event name and date are required'},400);
  for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
  if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));if(!Array.isArray(d.events))d.events=[];
@@ -1418,7 +1409,7 @@ if(url.pathname==='/events/add'&&request.method==='POST'){
 if(url.pathname==='/events/edit'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
  const b=await request.json();
- if(b.zoomUrl!==undefined){if(!['rabbi','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
+ if(b.zoomUrl!==undefined){if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);if(!env.CTI_PRIVATE_SETTINGS)return respond({error:'Private settings unavailable'},503);if(typeof b.zoomUrl!=='string'||b.zoomUrl.length>2048)return respond({error:'Invalid Zoom URL'},400);if(b.zoomUrl.trim()){try{const z=new URL(b.zoomUrl.trim());if(z.protocol!=='https:'||!/(^|\.)zoom\.us$/.test(z.hostname)||z.username||z.password||z.port)throw Error()}catch{return respond({error:'Enter a valid HTTPS Zoom URL'},400)}}}
  if(typeof b.id!=='string'||typeof b.originalDate!=='string'||typeof b.originalTitle!=='string'||typeof b.title!=='string'||!b.title.trim()||b.title.length>140||typeof b.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||Number(b.date.slice(0,4))<2000||!Number.isFinite(Date.parse(b.date+'T12:00:00Z'))||new Date(b.date+'T12:00:00Z').toISOString().slice(0,10)!==b.date)return respond({error:'Enter a valid event name and date'},400);
  for(const [k,max] of [['time',80],['endTime',80],['location',160],['description',1500]])if(typeof b[k]!=='string'||b[k].length>max)return respond({error:'Invalid '+k},400);
  if(!validEventDate(b.date)||!validEventDate(b.endDate||b.date)||(b.endDate&&b.endDate<b.date)||!validEventTime(b.time)||!validEventTime(b.endTime))return respond({error:'Check event dates and times'},400);const f=await gh(env,'content/events.json'),d=JSON.parse(new TextDecoder().decode(un64(f.content.replace(/\s/g,''))));
@@ -1481,7 +1472,7 @@ if(url.pathname==='/mailing-list'&&(request.method==='GET'||request.method==='PO
 }
 // Unified email workflow. Sending is deliberately gated until domain verification and live testing.
 if(url.pathname==='/congregational-email/error-report-contact'&&request.method==='POST'){
- if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Configuration storage unavailable'},503);
  const b=await request.json(),email=String(b.email||'').trim().toLowerCase();
  if(email.length>254||!/^([^\s@]+)@([^\s@]+)\.([^\s@]+)$/.test(email))return respond({error:'Invalid error report email address'},400);
@@ -1491,7 +1482,7 @@ if(url.pathname==='/congregational-email/error-report-contact'&&request.method==
  return respond({ok:true,email:saved});
 }
 if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
- if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
  if(!env.CTI_MAILING_LISTS)return respond({error:'Configuration storage unavailable'},503);
  const b=await request.json();
  if(b.confirm!==true||typeof b.explicitReplyTo!=='boolean')return respond({error:'Confirm Reply-To policy change'},400);
@@ -1501,7 +1492,7 @@ if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
 if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS?.get('email-config:explicit-reply-to'))==='true';
- return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:role==='rabbi'&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:isAdministrator(role)&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
@@ -1512,7 +1503,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  return respond({ok:true,rows,campaigns,queueInstalled:!!installed,deliveryEnabled:false});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
- if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const b=await request.json();
  if(b.action==='recover'){
@@ -1550,7 +1541,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  return respond({ok:true,status:'cancelled'});
 }
 if(url.pathname==='/rabbinical-recipients'&&request.method==='GET'){
- const role=await verify(request,env);if(role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ const role=await verify(request,env);if(!isRabbi(role))return respond({error:'Rabbi access required'},403);
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
 
  const rows=(await db.prepare("SELECT p.person_id,p.display_name,c.value AS email FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.membership_status<>'Meldatho' AND lower(c.method_type)='email' ORDER BY p.display_name").all()).results;
@@ -1562,7 +1553,7 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  const b=await request.json();
  if(!['shabbat','newsletter','event','custom','rabbinical'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
- if(b.type==='rabbinical'&&role!=='rabbi')return respond({error:'Rabbi access required'},403);
+ if(b.type==='rabbinical'&&!isRabbi(role))return respond({error:'Rabbi access required'},403);
  const fixedReply=b.type==='rabbinical';
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS.get('email-config:explicit-reply-to'))==='true';
  const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(explicitReplyTo?'':'notifications@ctipeabody.org')).trim();
@@ -1642,9 +1633,9 @@ const category=individual?'rabbinical-person':selected.group_id;
  const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision,b.personId,b.recipientEmail,b.templateId]);
  const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
 
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:role==='rabbi'&&configured&&env.CTI_TEST_EMAIL_ENABLED==='true'&&env.EMAIL_ENABLED==='true',testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&configured&&env.CTI_TEST_EMAIL_ENABLED==='true'&&env.EMAIL_ENABLED==='true',testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action==='test'){
-  if(role!=='rabbi'||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
+  if(!isAdministrator(role)||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
   if(!configured||env.CTI_TEST_EMAIL_ENABLED!=='true'||env.EMAIL_ENABLED!=='true')return respond({error:'Test delivery is disabled'},503);
   const to=String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
@@ -1751,7 +1742,7 @@ return respond({error:'Not found'},404)
 }catch(e){return respond({error:e.message||'Unexpected error'},e.status===409?409:e.status===404?404:400)}}};
 
 async function v2PersonRead(request,env,respond,action){
- const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!['rabbi','administrator','president','secretary'].includes(role))return respond({error:'Forbidden'},403);
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
 
   const q=new URL(request.url).searchParams;
@@ -1775,7 +1766,7 @@ async function v2PersonRead(request,env,respond,action){
 
 
 async function v2PersonWrite(request,env,respond,action){
- const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(role!=='rabbi')return respond({error:'Forbidden'},403);const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
+ const role=await verify(request,env);if(!role)return respond({error:'Unauthorized'},401);if(!isAdministrator(role))return respond({error:'Forbidden'},403);const db=env.CTI_V2_DB;if(!db)return respond({error:'Database unavailable'},503);
  if(action==='person-contact-methods'&&['GET','POST'].includes(request.method)){
 
   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='comm_audit'").first())return respond({error:'Install communications schema first'},409);
