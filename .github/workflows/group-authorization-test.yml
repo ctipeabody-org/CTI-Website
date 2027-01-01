@@ -2,7 +2,7 @@ name: Group authorization verification
 on:
   push:
     branches: [main, auth-person-session]
-    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js']
+    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-portrait.test.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js']
 permissions:
   contents: read
 jobs:
