@@ -1,51 +1,58 @@
-name: Verify initial authorization Group identity
+name: Verify current authorization identity
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/auth-bootstrap.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify canonical current Rabbi without printing contact details
+      - name: Read-only login eligibility audit
         working-directory: cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --command="SELECT count(DISTINCT p.person_id) AS n FROM persons p JOIN person_group_memberships m ON m.person_id=p.person_id JOIN person_groups g ON g.group_id=m.group_id WHERE lower(trim(p.display_name)) IN ('phillip blue','rabbi phillip blue') AND p.membership_status<>'Meldatho' AND lower(g.name) IN ('rabbinic leadership','rabbinical leadership') AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now')) AND EXISTS(SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email' AND trim(c.value)<>'')" > /tmp/auth-identity.json
-          python -c "import json; r=json.load(open('/tmp/auth-identity.json')); assert r[0]['success']; assert r[0]['results'][0]['n']==1, 'Current Rabbi identity is not uniquely verified'; print('Current Rabbi identity verified')"
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --command="SELECT count(*) AS existing_authorization_groups FROM person_groups WHERE lower(trim(name)) IN ('administrators','rabbis')"
-      - name: Initialize authorization Groups once
-        if: github.run_attempt == 1
-        working-directory: cloudflare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          cat > /tmp/auth-bootstrap.sql <<'SQL'
-          INSERT INTO person_groups(group_id,name,group_type,self_enrollment)
-          SELECT lower(hex(randomblob(16))),v.name,'static',0
-          FROM (SELECT 'Administrators' AS name UNION ALL SELECT 'Rabbis') v
-          WHERE NOT EXISTS (SELECT 1 FROM person_groups WHERE lower(trim(name)) IN ('administrators','rabbis'));
-          INSERT INTO person_group_memberships(membership_id,group_id,person_id)
-          SELECT lower(hex(randomblob(16))),g.group_id,p.person_id
-          FROM person_groups g CROSS JOIN persons p
-          WHERE g.name IN ('Administrators','Rabbis')
-          AND NOT EXISTS (SELECT 1 FROM person_group_memberships x JOIN person_groups y ON y.group_id=x.group_id WHERE y.name IN ('Administrators','Rabbis'))
-          AND lower(trim(p.display_name)) IN ('phillip blue','rabbi phillip blue')
-          AND p.membership_status<>'Meldatho'
-          AND EXISTS (SELECT 1 FROM person_group_memberships m JOIN person_groups h ON h.group_id=m.group_id WHERE m.person_id=p.person_id AND lower(h.name) IN ('rabbinic leadership','rabbinical leadership') AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now')))
-          AND EXISTS (SELECT 1 FROM contact_methods c WHERE c.person_id=p.person_id AND c.method_type='email' AND trim(c.value)<>'');
+          cat >/tmp/auth-audit.sql <<'SQL'
+          WITH target AS (
+            SELECT p.person_id,p.life_status,p.membership_status
+            FROM persons p
+            WHERE lower(trim(p.display_name)) IN ('phillip blue','rabbi phillip blue')
+          )
+          SELECT
+            (SELECT count(*) FROM target) AS named_records,
+            (SELECT count(*) FROM target WHERE life_status='living') AS living_records,
+            (SELECT count(*) FROM target WHERE membership_status='Current') AS current_member_records,
+            (SELECT count(*) FROM contact_methods c JOIN target t ON t.person_id=c.person_id WHERE lower(trim(c.method_type))='email' AND trim(coalesce(c.value,''))<>'') AS email_records,
+            (SELECT count(*) FROM contact_methods c JOIN target t ON t.person_id=c.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=lower(trim(c.value)) AND trim(coalesce(c.value,''))<>'') AS correctly_normalized_emails,
+            (SELECT count(*) FROM contact_methods c JOIN target t ON t.person_id=c.person_id WHERE c.method_type='email' AND lower(c.normalized_value)=lower(trim(c.value)) AND trim(coalesce(c.value,''))<>'' AND (SELECT count(DISTINCT p.person_id) FROM persons p JOIN contact_methods k ON p.person_id=k.person_id WHERE p.life_status='living' AND k.method_type='email' AND lower(k.normalized_value)=lower(c.normalized_value))=1) AS unique_login_emails,
+            (SELECT count(DISTINCT t.person_id) FROM target t JOIN person_group_memberships m ON t.person_id=m.person_id JOIN person_groups g ON m.group_id=g.group_id WHERE lower(trim(g.name))='administrators' AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS active_administrators,
+            (SELECT count(DISTINCT t.person_id) FROM target t JOIN person_group_memberships m ON t.person_id=m.person_id JOIN person_groups g ON m.group_id=g.group_id WHERE lower(trim(g.name))='rabbis' AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS active_rabbis;
           SQL
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --command="SELECT count(*) AS n FROM person_groups WHERE lower(trim(name)) IN ('administrators','rabbis')" > /tmp/auth-groups.json
-          python -c "import json; r=json.load(open('/tmp/auth-groups.json')); assert r[0]['success'] and r[0]['results'][0]['n']==0, 'Bootstrap refused: authorization Groups already exist'"
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --file=/tmp/auth-bootstrap.sql
-          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --command="SELECT g.name,count(m.person_id) AS n,count(CASE WHEN lower(trim(p.display_name)) IN ('phillip blue','rabbi phillip blue') THEN 1 END) AS rabbi FROM person_groups g LEFT JOIN person_group_memberships m ON m.group_id=g.group_id LEFT JOIN persons p ON p.person_id=m.person_id WHERE g.name IN ('Administrators','Rabbis') GROUP BY g.name" > /tmp/auth-verified.json
-          python -c "import json; r=json.load(open('/tmp/auth-verified.json')); assert r[0]['success']; assert len(r[0]['results'])==2 and all(x['n']==1 and x['rabbi']==1 for x in r[0]['results']); print('Both authorization Groups and sole initial member verified')"
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --json --file=/tmp/auth-audit.sql > /tmp/auth-audit.json
+          python - <<'PY'
+          import json
+          data=json.load(open('/tmp/auth-audit.json'))
+          assert data[0]['success']
+          print(json.dumps(data[0]['results'][0], indent=2))
+          PY
+      - name: Confirm required secret names exist without reading secret values
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 secret list --format json > /tmp/auth-secret-names.json
+          python - <<'PY'
+          import json
+          names={s['name'] for s in json.load(open('/tmp/auth-secret-names.json'))}
+          for name in ['ADMIN_PASSWORD','PRESIDENT_PASSWORD','SECRETARY_PASSWORD','BOARD_PASSWORD','CONGREGATION_PASSWORD']:
+              print(name + ': ' + ('configured' if name in names else 'not listed'))
+          PY
