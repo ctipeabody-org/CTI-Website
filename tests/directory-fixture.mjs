@@ -34,6 +34,8 @@ export function createDirectoryFixture({portraits=false}={}){
  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_groups WHERE self_enrollment<>0").get().n,0);
  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM person_group_memberships").get().n,2);
  assert.throws(()=>sql.exec("UPDATE person_groups SET self_enrollment=2 WHERE group_id='G1'"));
+ // Authenticated staff test identities are actual Persons with canonical memberships.
+ sql.exec("INSERT INTO person_groups(group_id,name,group_type) VALUES('auth-admin','Administrators','static'),('auth-rabbi','Rabbis','static'),('auth-secretary','Secretary','static'); INSERT INTO person_group_memberships(membership_id,group_id,person_id,position) VALUES('auth1','auth-admin','P00001',NULL),('auth2','auth-rabbi','P00001',NULL),('auth3','auth-admin','P00002',NULL),('auth4','auth-rabbi','P00002',NULL),('auth5','auth-secretary','P00002',NULL),('auth6','G2','P00003','President')");
  // A mistaken true flag still cannot unlock core, ordered, or automatic groups.
  sql.exec("UPDATE person_groups SET self_enrollment=1 WHERE group_id NOT IN ('G1','G3','G7')");
  sql.exec("INSERT INTO households VALUES('H1','1 Fixture Street','Example, MA 00000','confirmed'),('H2','2 Other Street','Example, MA 00000','confirmed'); INSERT INTO household_members VALUES('H1','P00001','Head'),('H1','P00002','Spouse'),('H2','P00003','Head')");
