@@ -10,6 +10,12 @@ CREATE TABLE IF NOT EXISTS comm_email_campaigns(
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS comm_email_campaigns_queue ON comm_email_campaigns(status,created_at,campaign_key);
+-- An optional release timestamp is stored with the immutable D1 campaign.
+CREATE TABLE IF NOT EXISTS comm_email_schedule(
+ campaign_key TEXT PRIMARY KEY REFERENCES comm_email_campaigns(campaign_key) ON DELETE RESTRICT,
+ release_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comm_email_schedule_release ON comm_email_schedule(release_at,campaign_key);
 CREATE TABLE IF NOT EXISTS comm_email_attachment_chunks(
  campaign_key TEXT NOT NULL REFERENCES comm_email_campaigns(campaign_key) ON DELETE RESTRICT,
  attachment_index INTEGER NOT NULL CHECK(attachment_index>=0),
