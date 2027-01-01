@@ -7,6 +7,7 @@ function fixture(){
  const kv=new Map();
  const db={prepare(sql){return {bind(...args){return {all:async()=>query(sql,args),first:async()=>({life_status:'living',membership_status:'Current'})}},all:async()=>query(sql,[])}}};
  function query(sql,args){
+  if(sql.includes('sqlite_master'))return {results:[]};
   if(sql.includes('contact_methods'))return {results:roles.has(args[0])?[{person_id:args[0],display_name:'Test Person'}]:[]};
   if(sql.includes('JOIN person_groups'))return {results:(roles.get(args[0])||[]).map(name=>({name}))};
   if(sql.includes('SELECT group_id,name,group_type'))return {results:[{group_id:'admin',name:'Administrators',group_type:'static'}]};
@@ -58,4 +59,16 @@ test('Secretary cannot create or edit authorization groups',async()=>{
  const a=await call('/login',{body:{email:'secretary@example.test',password:'secretary-pw'}});
  assert.equal(a.data.role,'secretary');
  assert.equal((await call('/groups-editor',{token:a.data.token,body:{operation:'create',name:'Administrators'}})).status,403);
+});
+
+test('Canonical diagnostics require administrator authority and reject writes',async()=>{
+ const {call}=fixture();
+ assert.equal((await call('/database/diagnostics')).status,401);
+ const sec=await call('/login',{body:{email:'secretary@example.test',password:'secretary-pw'}});
+ assert.equal((await call('/database/diagnostics',{token:sec.data.token})).status,403);
+ const author=await call('/login',{body:{email:'author@example.test',password:'rabbi-pw'}});
+ assert.equal((await call('/database/diagnostics',{token:author.data.token})).status,401);
+ const rabbi=await call('/login',{body:{email:'rabbi@example.test',password:'rabbi-pw'}});
+ assert.equal((await call('/database/diagnostics',{token:rabbi.data.token,body:{}})).status,405);
+ const report=await call('/database/diagnostics',{token:rabbi.data.token});assert.equal(report.status,200);assert.equal(report.data.readOnly,true);assert.equal(report.data.ok,false);
 });
