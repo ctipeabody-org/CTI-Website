@@ -4,7 +4,7 @@ window.CTIPersonSession=(()=>{
  const key='ctiPersonSessionV2',staffKey='ctiInstitutionalAdminSession';
  const directory=new URL('../directory.html',document.currentScript.src),root=new URL('.',directory);
  const token=()=>localStorage.getItem(key)||'';
- const clear=()=>localStorage.removeItem(key);
+ const clear=()=>{localStorage.removeItem(key);localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey)};
  async function call(path,body,credential=token()){
   const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',authorization:'Bearer '+credential},body:body===undefined?undefined:JSON.stringify(body)});
   const data=await r.json();
@@ -14,8 +14,12 @@ window.CTIPersonSession=(()=>{
  async function authenticate({email,passcode}){
   const previous=token(),r=await call('/person-session',{email:email.trim().toLowerCase(),passcode},'');
   if(!r.token)throw Error('Sign-in could not be verified');
-  if(previous&&previous!==r.token){await call('/person-session?action=logout',{},previous);localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey)}
-  localStorage.setItem(key,r.token);return {...r,token:r.token};
+  if(previous&&previous!==r.token)await call('/person-session?action=logout',{},previous);
+  localStorage.setItem(key,r.token);
+  // Existing staff tools read the same Person token; there is no second session.
+  if(r.role&&r.role!=='congregant')localStorage.setItem(staffKey,r.token);else localStorage.removeItem(staffKey);
+  sessionStorage.removeItem(staffKey);
+  return {...r,token:r.token};
  }
  async function current(){if(!token())return null;try{return {...await call('/person-session'),token:token()}}catch(e){if(e.status===401)return null;throw e}}
  async function logout(){const t=token();if(t)await call('/person-session?action=logout',{},t);clear();localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey)}

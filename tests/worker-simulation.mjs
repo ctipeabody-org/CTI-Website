@@ -50,10 +50,24 @@ console.log('PASS future release protection, due Reader publication, podcast pre
 Object.assign(env,{ADMIN_PASSWORD:'fixture-rabbi',SECRETARY_PASSWORD:'fixture-secretary',BOARD_PASSWORD:'fixture-board',MELDADOS_PASSWORD:'fixture-memorial',CONGREGATION_PASSWORD:'fixture-congregation',SESSION_SECRET:'fixture-session-secret'});
 const privateSettings=new Map();
 env.CTI_PRIVATE_SETTINGS={async get(k){return privateSettings.has(k)?JSON.parse(privateSettings.get(k)):null},async put(k,v){privateSettings.set(k,v)}};
-async function request(path,body,token){return worker.fetch(new Request('https://test.invalid'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env)}
+// Synthetic identities exercise the actual D1-backed login contract.
+const authUsers={rabbi:['Administrators','Rabbis'],secretary:['Secretary'],board:['Board']};
+const authKv=new Map();
+env.CTI_MELDATHO_SUBSCRIPTIONS={get:async(k,t)=>t==='json'?JSON.parse(authKv.get(k)||'null'):authKv.get(k),put:async(k,v)=>authKv.set(k,v),delete:async k=>authKv.delete(k)};
+function authDb(other){
+ return {prepare(sql){
+  if(sql.startsWith('SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods'))return {bind(email){const role=email.split('@')[0];return {all:async()=>({results:authUsers[role]?[{person_id:'auth-'+role,display_name:role}]:[]})}}};
+  if(sql.startsWith('SELECT membership_status,life_status FROM persons'))return {bind(){return {first:async()=>({membership_status:'Current',life_status:'living'})}}};
+  if(sql.startsWith('SELECT g.name,m.position FROM person_group_memberships'))return {bind(id){return {all:async()=>({results:(authUsers[id.slice(5)]||[]).map(name=>({name}))})}}};
+  if(other)return other.prepare(sql);
+  if(sql.startsWith('SELECT group_id FROM person_groups'))return {bind(){return {first:async()=>null}}};
+  throw Error('Unexpected database query '+sql);
+ },...(other?.batch?{batch:other.batch.bind(other)}:{})};
+}
+async function request(path,body,token){return worker.fetch(new Request('https://test.invalid'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}),{...env,CTI_V2_DB:authDb(env.CTI_V2_DB)})}
 const sessions={};
 for(const [password,role] of [['fixture-rabbi','rabbi'],['fixture-secretary','secretary'],['fixture-board','board']]){
- const res=await request('/login',{password});assert.equal(res.status,200);const data=await res.json();assert.equal(data.role,role);assert.ok(data.token);sessions[role]=data.token;
+ const res=await request('/login',{email:role+'@example.test',password});assert.equal(res.status,200);const data=await res.json();assert.equal(data.role,role);assert.ok(data.token);sessions[role]=data.token;
 }
 for(const password of ['fixture-congregation','fixture-memorial','wrong'])assert.equal((await request('/login',{password})).status,401);
 
@@ -107,10 +121,10 @@ env.RESEND_API_KEY='fixture-only';
 const draft={type:'custom',subject:'Fixture',html:'<div><a href="'+env.SITE_ORIGIN+'/unsubscribe.html">Unsubscribe</a></div>',text:'Fixture',action:'preflight'};
 for(const role of ['board'])assert.equal((await request('/congregational-email',draft,sessions[role])).status,403);
 for(const role of ['rabbi','secretary']){
- const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,503);assert.match((await res.json()).error,/Persons database unavailable/);
+ const res=await request('/congregational-email',draft,sessions[role]);assert.equal(res.status,400);assert.match((await res.json()).error,/Unknown Group/);
 }
 assert.equal((await request('/congregational-email',{...draft,html:'<div>Missing unsubscribe</div>'},sessions.rabbi)).status,400);
-assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,503);
+assert.equal((await request('/congregational-email',{...draft,action:'send',confirm:true},sessions.rabbi)).status,400);
 console.log('PASS email preflight, deduplication, suppression and delivery lock');
 
 const events='content/events.json';

@@ -19,6 +19,7 @@ test('real living portrait routes, private restore, stale revision, compensation
  const state={beforeBatch:null,afterCommit:false};
  const db={prepare(q){const bind=(...args)=>{args=args.map(a=>Array.isArray(a)?new Uint8Array(a):a);return {first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),execute:()=>{const s=sql.prepare(q);return s.columns().length?{results:s.all(...args)}:{meta:{changes:Number(s.run(...args).changes)}}}}};return {...bind(),bind}},async batch(ss){if(state.beforeBatch){const cb=state.beforeBatch;state.beforeBatch=null;cb()}sql.exec('BEGIN');let r;try{r=ss.map(s=>s.execute());sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}if(state.afterCommit){state.afterCommit=false;throw Error('Lost batch response')}return r}};
  const kvMap=new Map(),kv={get:async(k,t)=>t==='json'?JSON.parse(kvMap.get(k)||'null'):kvMap.get(k)??null,put:async(k,v)=>kvMap.set(k,v),delete:async k=>kvMap.delete(k)};
+ sql.exec("CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT); CREATE TABLE person_group_memberships(group_id TEXT,person_id TEXT,position TEXT,start_date TEXT,end_date TEXT); INSERT INTO person_groups VALUES('auth-admin','Administrators'),('auth-rabbi','Rabbis'),('auth-board','Board'); INSERT INTO person_group_memberships VALUES('auth-admin','P00001',NULL,NULL,NULL),('auth-rabbi','P00001',NULL,NULL,NULL),('auth-board','P00002',NULL,NULL,NULL)");
  const env={CTI_V2_DB:db,CTI_MELDATHO_SUBSCRIPTIONS:kv,SITE_ORIGIN:'https://fixture.test',CONGREGATION_PASSWORD:'fixture-password',MELDADOS_PASSWORD:'fixture-passcode',ADMIN_PASSWORD:'fixture-rabbi',BOARD_PASSWORD:'fixture-board',SESSION_SECRET:'fixture-secret',GITHUB_REPOSITORY:'fixture/fixture',GITHUB_TOKEN:'fixture-only'};
  const files=new Map([[path('P00001'),red]]),writes=[];
  const blob=b=>createHash('sha1').update(b).digest('hex');
@@ -45,9 +46,9 @@ test('real living portrait routes, private restore, stale revision, compensation
   await result(port,{},401);
   const token=(await result('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
   const other=(await result('/person-session',{body:{email:'p00002@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
-  await result('/person-session',{body:{email:'p00003@example.test',passcode:env.CONGREGATION_PASSWORD}},409);
-  const rabbi=(await result('/login',{body:{password:env.ADMIN_PASSWORD}})).token;
-  const board=(await result('/login',{body:{password:env.BOARD_PASSWORD}})).token;
+  await result('/person-session',{body:{email:'p00003@example.test',passcode:env.CONGREGATION_PASSWORD}},401);
+  const rabbi=(await result('/login',{body:{email:'p00001@example.test',password:env.ADMIN_PASSWORD}})).token;
+  const board=(await result('/login',{body:{email:'p00002@example.test',password:env.BOARD_PASSWORD}})).token;
   const actor=(await result('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}})).token;
   const first=await read(token);assert.equal(first.revision,null);assert.equal(first.path,path('P00001'));
   await upload(token,first,wrong,400);assert.equal(writes.length,0);

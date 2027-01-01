@@ -15,7 +15,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
  const me='/directory/me',save=me+'?action=save',login='/person-session';
  try{
   await status('/directory/people',{},401);
-  await status(login,{body:{email:'p00005@example.test',passcode:env.CONGREGATION_PASSWORD}},409);
+  await status(login,{body:{email:'p00005@example.test',passcode:env.CONGREGATION_PASSWORD}},401);
   const {token}=await ok(login,{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const list=await ok('/directory/people',{token});
   assert.deepEqual(list.people.map(p=>p.display_name).sort(),['Fixture Owner','Fixture Relative']);
@@ -24,12 +24,12 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   const groupAdmin='/groups-editor',groupRoute=me+'?action=groups';
   const staff={};
   for(const role of ['rabbi','secretary','president','board']){
-   const loginResult=await ok('/login',{body:{password:'fixture-'+role}});
+   const loginResult=await ok('/login',{body:{email:({rabbi:'p00001@example.test',secretary:'p00002@example.test',president:'p00003@example.test',board:'p00003@example.test'})[role],password:'fixture-'+role}});
    assert.equal(loginResult.role,role);staff[role]=loginResult.token;
   }
   const {token:personSession}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const setting=(groupId,enabled,expected=false)=>({operation:'self-enrollment',groupId,enabled,expected,personSession});
-  await status(groupAdmin,{token:staff.rabbi,body:{...setting('G1',true),personSession:undefined}},401);
+  await status(groupAdmin,{body:{...setting('G1',true),personSession:undefined}},403);
   assert.deepEqual((await ok(groupRoute,{token})).groups,[],'Protected flags are never honored');
   const adminInitial=await ok(groupAdmin+'?id=G1',{token:staff.rabbi});
   assert.equal(adminInitial.selfEnrollmentEligible,true);
@@ -242,7 +242,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(afterCombined.households.length,2);
   const savedState=allState(),changeCount=rows("SELECT change_id FROM change_history").length;
   await status(undoPath,{token:staff.board,body:undo(combined.change_id)},403);
-  await status(undoPath,{token:staff.rabbi,body:{changeId:combined.change_id}},401);
+  await status(undoPath,{body:{changeId:combined.change_id}},403);
   // Concurrent change to an associated household survives; the entire Undo is rejected.
   const movedId=afterCombined.households.find(h=>h.household_id!==selfHouse.household_id).household_id;
   batchState.beforeBatch=()=>sql.prepare("INSERT INTO household_members VALUES(?,'P00003',NULL)").run(movedId);
@@ -259,7 +259,7 @@ test('directory draft authorization, atomicity, audit, eligibility and logout',a
   assert.equal(restored.verified,true);
   assert.equal(allState(),originalState,'Every original ID, association, source, timestamp and value restored exactly');
   const reversal=rows("SELECT * FROM change_history WHERE undo_of_change_id=?",combined.change_id)[0];
-  assert.equal(reversal.changed_by_person_id,'P00001');assert.equal(reversal.changed_by_role,'secretary');
+  assert.equal(reversal.changed_by_person_id,'P00002');assert.equal(reversal.changed_by_role,'secretary');
   assert.equal(reversal.before_json,combined.after_json);assert.equal(reversal.after_json,combined.before_json);
   await status(undoPath,{token:staff.rabbi,body:undo(combined.change_id)},409);
   await status(undoPath,{token:staff.rabbi,body:undo(reversal.change_id)},409);
@@ -367,7 +367,7 @@ test('four privacy levels, new family members and confirmed history use the same
  const status=async(path,opts,code)=>{const r=await request(path,opts);assert.equal(r.status,code,await r.text())};
  try{
   const {token}=await ok('/person-session',{body:{email:'p00001@example.test',passcode:env.CONGREGATION_PASSWORD}});
-  const {token:staff}=await ok('/login',{body:{password:env.ADMIN_PASSWORD}});
+  const {token:staff}=await ok('/login',{body:{email:'p00001@example.test',password:env.ADMIN_PASSWORD}});
   const {token:other}=await ok('/person-session',{body:{email:'p00002@example.test',passcode:env.CONGREGATION_PASSWORD}});
   const me='/directory/me',save=me+'?action=save',people='/directory/people',profile=people+'?action=profile&id=P00001';
   const draft=async(privacy)=>{const r=await ok(me,{token});const {public_portrait,...values}=r.person;return {expected:r.expected,values,optedIn:privacy??r.consent?.opted_in??0,operations:[]}};
@@ -406,7 +406,7 @@ test('four privacy levels, new family members and confirmed history use the same
   assert.equal(JSON.parse(history.after_json).familyPersons.length,2);
   const body={changeId:history.change_id,personSession:token};
   await status('/changes/confirm',{token,body},403);
-  await status('/changes/confirm',{token:staff,body:{changeId:history.change_id}},401);
+  await status('/changes/confirm',{body:{changeId:history.change_id}},403);
   const confirmed=await ok('/changes/confirm',{token:staff,body});
   assert.equal(confirmed.confirmed_by_person_id,'P00001');
   assert.equal((await ok('/changes/confirm',{token:staff,body:{...body,personSession:other}})).confirmed_by_person_id,'P00001');

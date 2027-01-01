@@ -11,6 +11,10 @@ for(const withNotes of [false,true])test('real Worker sessions, co-creator, priv
  INSERT INTO persons VALUES('P1','Test owner','living','Current',NULL,NULL),('P2','Test co-creator','living','Current',NULL,NULL),('P3','Test reviewer','living','Current',NULL,NULL);
  CREATE TABLE contact_methods(person_id TEXT REFERENCES persons,method_type TEXT,normalized_value TEXT);
  INSERT INTO contact_methods VALUES('P1','email','owner@example.test'),('P2','email','co@example.test'),('P3','email','reviewer@example.test');
+ CREATE TABLE person_groups(group_id TEXT PRIMARY KEY,name TEXT);
+ CREATE TABLE person_group_memberships(group_id TEXT,person_id TEXT,position TEXT,start_date TEXT,end_date TEXT);
+ INSERT INTO person_groups VALUES('admin','Administrators'),('rabbis','Rabbis');
+ INSERT INTO person_group_memberships VALUES('admin','P3',NULL,NULL,NULL),('rabbis','P3',NULL,NULL,NULL);
  CREATE TABLE items(item_id TEXT PRIMARY KEY,title TEXT,item_type TEXT,caption TEXT,original_caption TEXT,description TEXT,date_label TEXT,provenance TEXT,transcript TEXT,publication_status TEXT DEFAULT 'draft',intake_status TEXT DEFAULT 'incomplete');
  CREATE TABLE item_collections(collection_id TEXT PRIMARY KEY,title TEXT,description TEXT,collection_type TEXT,presentation_type TEXT,date_label TEXT,cover_item_id TEXT,key_item_id TEXT,cover_person_id TEXT,obituary_person_id TEXT,publication_status TEXT,appear_on_timeline INTEGER DEFAULT 0);
  CREATE TABLE item_files(item_id TEXT REFERENCES items,role TEXT,sequence INTEGER,revision INTEGER DEFAULT 1,github_path TEXT,source_path TEXT,sha256 TEXT,size_bytes INTEGER,width INTEGER,height INTEGER,verification_status TEXT,PRIMARY KEY(item_id,role,sequence,revision));
@@ -35,8 +39,9 @@ for(const withNotes of [false,true])test('real Worker sessions, co-creator, priv
  try{
   assert.equal((await request(prefix+'workspace')).status,401);
   const login=async email=>(await ok('/person-session',{body:{email,passcode:env.CONGREGATION_PASSWORD}})).token;
-  const owner=await login('owner@example.test'),co=await login('co@example.test'),staffPerson=await login('reviewer@example.test');
-  const admin=await ok('/login',{body:{password:env.ADMIN_PASSWORD}}),staff=admin.token;
+  const owner=await login('owner@example.test'),co=await login('co@example.test');
+  const admin=await ok('/login',{body:{email:'reviewer@example.test',password:env.ADMIN_PASSWORD}}),staff=admin.token,staffPerson=staff;
+  assert.equal((await request(prefix+'workspace',{token:owner,staff})).status,403,'Cannot attach another Person’s staff token');
   assert.ok(staff,'staff session issued');
   const draft={collection_type:'album',title:'Test album',description:'Synthetic test only',item_ids:[]};
   let archive=(await ok(prefix+'archive',{token:owner,body:draft})).archive;
@@ -99,7 +104,7 @@ for(const withNotes of [false,true])test('real Worker sessions, co-creator, priv
   const edited=await ok(prefix+'item?id='+itemId,{token:staffPerson,staff,body:{expected:item,values:{...values,caption:'Temporary change'},publication_status:'published'}});
   assert.equal(edited.item.caption,'Temporary change');
   const change=sql.prepare("SELECT change_id FROM change_history WHERE entity_type='item' AND summary='Update historical Item' AND json_extract(after_json,'$.caption')='Temporary change'").get().change_id;
-  assert.equal((await request('/changes/undo',{token:staff,body:{changeId:change}})).status,401);
+  assert.equal((await request('/changes/undo',{token:owner,body:{changeId:change}})).status,403);
   const undone=await ok('/changes/undo',{token:staff,body:{changeId:change,personSession:staffPerson}});
   assert.equal(undone.verified,true);assert.equal(undone.item.caption,'Synthetic caption');
   assert.equal((await request('/changes/undo',{token:staff,body:{changeId:change,personSession:staffPerson}})).status,409);

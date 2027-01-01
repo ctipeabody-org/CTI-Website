@@ -1,2 +1,33 @@
-/* CTI login helper: token stored in this browser with an expiring server token, not in GitHub. */
-window.CTIAuth=(()=>{const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';const key='ctiInstitutionalAdminSession';function token(){return localStorage.getItem(key)||''}async function api(path,body){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}async function login(password){const r=await api('/login',{password});localStorage.setItem(key,r.token);try{const verified=await api('/session');if(verified.role!==r.role)throw Error('Session role mismatch');return r}catch(e){localStorage.removeItem(key);throw Error('Password accepted, but the new session could not be verified. Please wait a moment and try again. '+e.message)}}async function logout(){const member=localStorage.getItem('ctiPersonSessionV2');if(member){try{const r=await fetch(base+'/person-session?action=logout',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+member},body:'{}'});if(!r.ok)throw Error('Could not sign out')}catch(e){alert(e.message);return}}localStorage.removeItem('ctiPersonSessionV2');localStorage.removeItem(key);location.href='login.html'}async function requireRole(admin=false){try{const r=await api('/session');return r}catch(e){localStorage.removeItem(key);location.replace('login.html?next='+encodeURIComponent(location.pathname+location.search)+'&reason='+encodeURIComponent('Your session is no longer valid. Please sign in again.'));throw e}}return {api,login,logout,requireRole,token}})();
+/* One Person-bound CTI session. Administration access is determined by the Worker. */
+window.CTIAuth=(()=>{
+ const base='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
+ const key='ctiPersonSessionV2',staffKey='ctiInstitutionalAdminSession';
+ const token=()=>localStorage.getItem(key)||'';
+ async function api(path,body){
+  const r=await fetch(base+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
+ }
+ async function login(email,password){
+  const r=await CTIPersonSession.authenticate({email,passcode:password});
+  const verified=await api('/session');
+  if(verified.role!==r.role||verified.email!==r.email)throw Error('Session verification failed. Please sign in again.');
+  return r;
+ }
+ async function logout(){
+  if(token()){try{await api('/person-session?action=logout',{})}catch(e){alert(e.message);return}}
+  localStorage.removeItem(key);localStorage.removeItem(staffKey);sessionStorage.removeItem(staffKey);location.href='login.html';
+ }
+ async function requireRole(){
+  try{
+   const r=await api('/session');
+   if(r.role==='congregant'){location.replace('../directory.html');throw Error('This account has no staff access');}
+   return r;
+  }catch(e){
+   if(e.message==='This account has no staff access')throw e;
+   localStorage.removeItem(key);localStorage.removeItem(staffKey);
+   location.replace('login.html?next='+encodeURIComponent(location.pathname+location.search)+'&reason='+encodeURIComponent('Please sign in again with your registered email and password.'));
+   throw e;
+  }
+ }
+ return {api,login,logout,requireRole,token};
+})();
