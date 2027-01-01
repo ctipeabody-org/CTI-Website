@@ -14,6 +14,7 @@ $('scheduleTime').addEventListener('change',()=>{scheduleOverride=true;$('schedu
 $('resetSchedule').onclick=()=>{scheduleOverride=false;void updateSchedule(true)};
 const escapeHtml=s=>CTITorahMarkdown.escape(s);
 let currentEmailHtml='',sharedEmailFrame=null;
+function setPreview(id,html){if($(id).srcdoc!==html)$(id).srcdoc=html;}
 fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
 function cleanReaderBody(text,title,byline,eyebrow){
  const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n');
@@ -45,7 +46,7 @@ function updatePreviews(mode, draft){
  const serviceDate=$('scheduleDate').value||'';
  const serviceMessage=$('scheduleStatus').textContent.startsWith('Friday services scheduled');
  const serviceBlock=serviceMessage?'<h2>Shabbat Services</h2><p>'+escapeHtml(serviceDate)+'</p><p><a class="link" href="'+site+'services.html">Service Information</a></p>':'';
- if(!sharedEmailFrame){if(editing)return '<p>Email framework unavailable.</p>';$('readerPreview').srcdoc=reader;$('emailPreview').srcdoc='<p>Email framework loading or unavailable.</p>';currentEmailHtml='';return}
+ if(!sharedEmailFrame){if(editing)return '<p>Email framework unavailable.</p>';setPreview('readerPreview',reader);setPreview('emailPreview','<p>Email framework loading or unavailable.</p>');currentEmailHtml='';return}
  const article=sharedEmailFrame.cloneNode(true);
  article.querySelector('#preview-heading').textContent=title;
  const heading=article.querySelector('#preview-heading');
@@ -65,7 +66,7 @@ function updatePreviews(mode, draft){
  const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
  if(mode==='email')return email;
  currentEmailHtml=email;
- $('readerPreview').srcdoc=reader;$('emailPreview').srcdoc=email;
+ setPreview('readerPreview',reader);setPreview('emailPreview',email);
 }
 $('openEmailWindow').addEventListener('click',()=>{if(!currentEmailHtml){alert('Email framework is not ready.');return}const popup=window.open('','_blank');if(!popup){alert('Please allow pop-ups to open the email.');return;}popup.document.open();popup.document.write(currentEmailHtml);popup.document.close();popup.focus();});
 let recoveryKey=null;
