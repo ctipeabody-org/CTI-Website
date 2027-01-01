@@ -1017,7 +1017,7 @@ const readMeldathoMonthGroups=async(personId)=>{
  return [...serviceMonths].filter(m=>ids.has('meldatho-'+m.toLowerCase()));
 };
 if(url.pathname==='/meldathos/update-request'&&request.method==='POST'){
- const b=await request.json(),session=await personSession(memberBearer());
+ const b=await request.json(),session=await personSession(b.personSession||memberBearer());
  if(!session)return respond({error:'Authentication required'},401);
  const db=env.CTI_V2_DB;
  const eligible=(await db.prepare("SELECT DISTINCT p.person_id AS id,p.display_name AS name,p.hebrew_given_name AS hebrewName,p.hebrew_death_day AS day,p.hebrew_death_month AS month,p.hebrew_death_year AS year,p.death_date AS dateOfDeath,p.public_biography AS biography FROM persons p JOIN relationships r ON ((r.person_id_1=p.person_id AND r.person_id_2=?) OR (r.person_id_2=p.person_id AND r.person_id_1=?)) WHERE p.membership_status='Meldatho' AND p.memorial_active=1 AND r.status IN ('confirmed','confirmed_by_user') ORDER BY p.display_name").bind(session.personId,session.personId).all()).results;
@@ -1061,7 +1061,7 @@ const readRelationalPreferences=async(personId)=>{
  return {memorialIds:rows.map(r=>r.id),relationships:Object.fromEntries(rows.map(r=>[r.id,{choice:r.choice,other:r.other}])),serviceMonths:months};
 };
 if(url.pathname==='/meldathos/preferences'&&request.method==='POST'){
- const b=await request.json(),session=await personSession(memberBearer());
+ const b=await request.json(),session=await personSession(b.personSession||memberBearer());
  if(!session)return respond({error:'Authentication required'},401);
  return respond({name:session.name,...await readRelationalPreferences(session.personId)});
 }
@@ -1074,7 +1074,7 @@ if(url.pathname==='/meldathos/subscribe'&&request.method==='POST'){
  const valid=new Set(people.map(p=>p.id));
  if(ids.some(id=>!valid.has(id)))return respond({error:'A selected memorial is unavailable'},400);
  if(!validMemorialRelationships(ids,b.relationships))return respond({error:'Specify a relationship for each selected memorial'},400);
- const session=await personSession(memberBearer());
+ const session=await personSession(b.personSession||memberBearer());
  if(b.personSession&&(!session||session.email!==email))return respond({error:'Your person session expired or does not match your email'},401);
  if(session){
  const db=env.CTI_V2_DB,statements=[];
