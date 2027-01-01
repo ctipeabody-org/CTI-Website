@@ -287,7 +287,7 @@ async function processEmailCampaigns(env){
  if(!await groupSendingReady(env))return {status:'locked'};
  const db=env.CTI_V2_DB;
  if(!db||!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS)throw Error('Campaign dependencies unavailable');
- const campaign=await db.prepare("SELECT * FROM comm_email_campaigns WHERE status='queued' ORDER BY created_at,campaign_key LIMIT 1").first();
+ const campaign=await db.prepare("SELECT c.*,s.release_at FROM comm_email_campaigns c LEFT JOIN comm_email_schedule s ON s.campaign_key=c.campaign_key WHERE c.status='queued' AND (s.release_at IS NULL OR s.release_at<=?) ORDER BY c.created_at,c.campaign_key LIMIT 1").bind(new Date().toISOString()).first();
  if(!campaign)return {status:'idle'};
  const claim=await db.prepare("UPDATE comm_email_campaigns SET status='processing' WHERE campaign_key=? AND status='queued'").bind(campaign.campaign_key).run();
  if(claim.meta?.changes!==1)return {status:'busy'};
@@ -1508,7 +1508,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  const db=env.CTI_V2_DB;if(!db)return respond({error:'Persons database unavailable'},503);
  const rows=(await db.prepare("SELECT category,occurrence_key,status,COUNT(*) AS count,MIN(created_at) AS created_at FROM comm_delivery_history WHERE occurrence_key LIKE 'email:%' GROUP BY category,occurrence_key,status ORDER BY created_at DESC LIMIT 200").all()).results;
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
- const campaigns=installed?(await db.prepare("SELECT campaign_key,category,subject,recipient_count,status,created_at FROM comm_email_campaigns ORDER BY created_at DESC LIMIT 100").all()).results:[];
+ const campaigns=installed?(await db.prepare("SELECT c.campaign_key,c.category,c.subject,c.recipient_count,c.status,c.created_at,s.release_at FROM comm_email_campaigns c LEFT JOIN comm_email_schedule s ON s.campaign_key=c.campaign_key ORDER BY c.created_at DESC LIMIT 100").all()).results:[];
  return respond({ok:true,rows,campaigns,queueInstalled:!!installed,deliveryEnabled:!!installed&&await groupSendingReady(env)});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
@@ -1564,6 +1564,13 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&!isRabbi(role))return respond({error:'Rabbi access required'},403);
  const sender=communicationSender(env,b.type);
+ let releaseAt=null;
+ if(b.scheduleDate!==undefined||b.scheduleTime!==undefined||b.action==='schedule'){
+  if(b.type!=='rabbinical'||b.recipientMode!=='list'||typeof b.scheduleDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.scheduleDate)||typeof b.scheduleTime!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(b.scheduleTime))return respond({error:'Choose a valid Eastern date and time for scheduled Rabbi group delivery'},400);
+  try{releaseAt=torahNYInstant(b.scheduleDate,b.scheduleTime)}catch(e){return respond({error:'Invalid Eastern schedule date or time'},400)}
+  if(b.action==='send')return respond({error:'Use Schedule Email for a scheduled draft'},400);
+  if(b.action==='schedule'&&Date.parse(releaseAt)<=Date.now())return respond({error:'Choose a future email release time'},400);
+ }
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS.get('email-config:explicit-reply-to'))==='true';
  const replyTo=String(b.replyTo??(b.type==='rabbinical'?'rabbi@ctipeabody.org':explicitReplyTo?'':'notifications@ctipeabody.org')).trim();
  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(replyTo))return respond({error:'Enter a valid Reply-To email address'},400);
@@ -1639,9 +1646,9 @@ const category=individual?'rabbinical-person':selected.group_id;
  const enabled=!individual&&await groupSendingReady(env,sender)&&!!await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value))))).map(v=>v.toString(16).padStart(2,'0')).join('');
  const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision,b.personId,b.recipientEmail,b.templateId]);
- const reviewFingerprint=await digest([draftHash,recipients,sender||null]);
+ const reviewFingerprint=await digest([draftHash,recipients,sender||null,releaseAt]);
 
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&controlledTestReady(env,sender),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,sender:sender||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,releaseAt,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&controlledTestReady(env,sender),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,sender:sender||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action==='test'){
   if(!isAdministrator(role)||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
   if(!controlledTestReady(env,sender))return respond({error:'Test delivery is disabled'},503);
@@ -1656,7 +1663,7 @@ const category=individual?'rabbinical-person':selected.group_id;
   await env.CTI_MAILING_LISTS.put(receiptKey(env,sender),JSON.stringify({providerId:receipt.id,sender:sender,testRecipient:to,sentAt:new Date().toISOString()}));
   return respond({ok:true,test:true,providerId:receipt.id,recipient:to});
  }
- if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
+ if(!['send','schedule'].includes(b.action)||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
  if(recipients.length>500)return respond({error:'Campaign exceeds current 500-recipient reservation limit'},400);
@@ -1682,9 +1689,9 @@ const category=individual?'rabbinical-person':selected.group_id;
  }
  const serialized=JSON.stringify(payload);
  if(enc.encode(serialized).length>1800000)return respond({error:'Campaign exceeds current durable storage limit'},400);
- const claims=[db.prepare("INSERT INTO comm_email_campaigns(campaign_key,category,subject,review_fingerprint,payload_json,recipient_count) VALUES(?,?,?,?,?,?)").bind(campaignKey,category,b.subject,reviewFingerprint,serialized,recipients.length),...attachmentClaims,...recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey))];
+ const claims=[db.prepare("INSERT INTO comm_email_campaigns(campaign_key,category,subject,review_fingerprint,payload_json,recipient_count) VALUES(?,?,?,?,?,?)").bind(campaignKey,category,b.subject,reviewFingerprint,serialized,recipients.length),...(releaseAt?[db.prepare("INSERT INTO comm_email_schedule(campaign_key,release_at) VALUES(?,?)").bind(campaignKey,releaseAt)]:[]),...attachmentClaims,...recipients.map(email=>db.prepare("INSERT INTO comm_delivery_history(delivery_id,category,recipient,occurrence_key,status) VALUES(?,?,?,?, 'pending')").bind(crypto.randomUUID(),category,email,campaignKey))];
  try{await db.batch(claims)}catch(e){return respond({error:'Unable to reserve campaign. Check delivery history before retrying.'},409)}
- return respond({ok:true,status:'queued',campaignKey,eligible:recipients.length,submitted:0},202);
+ return respond({ok:true,status:releaseAt?'scheduled':'queued',campaignKey,releaseAt,eligible:recipients.length,submitted:0},202);
 }
 if(url.pathname==='/newsletter/email'&&request.method==='POST'){
  if(!permitted(role,routeArea(url.pathname)||'history'))return respond({error:'Access not permitted for this role'},403);
