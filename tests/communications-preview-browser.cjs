@@ -5,7 +5,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  await new Promise(r=>server.listen(0,'127.0.0.1',r)); const origin='http://127.0.0.1:'+server.address().port;
  let browser;try{
  browser=await ({chromium,webkit})[process.env.CTI_BROWSER||'chromium'].launch();
- const page=await browser.newPage();let apiCalls=[],role='secretary',failGroups=false;
+ const page=await browser.newPage();let apiCalls=[],role='secretary',failGroups=false,retiredSourceRequests=0;
  const groups=[{group_id:'g-board',name:'Board'},{group_id:'g-admin',name:'Administrators'},{group_id:'g-torah',name:'Dvar Torah'},{group_id:'g-service',name:'Service Notifications'},{group_id:'g-event',name:'Events'},{group_id:'g-news',name:'Newsletter'}];
  const defaultTemplate={label:'Fixture',subject:'Fixture',heading:'Heading',message:'שלום **bold** [Source](https://example.invalid/source)',greeting:''};
  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
@@ -24,7 +24,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   if(q.includes('fixture-portion-folder'))return json({files:[{id:'fixture-year-folder',name:'5787',mimeType:folder}]});
   if(q.includes('fixture-year-folder'))return json({files:[{id:'fixture-reader-file',name:'2027 — Shemot — ReaderPath — Fixture — APPROVED',mimeType:doc},{id:'fixture-email-file',name:'2027 — Shemot — EmailPath — Fixture — APPROVED',mimeType:doc}]});
   if(u.pathname.includes('fixture-reader-file'))return route.fulfill({body:'# Fixture Torah\n\nReader fixture.',headers});
-  if(u.pathname.includes('fixture-email-file'))return route.fulfill({body:'Subject: Fixture subject\n\nשלום **email** [Source](https://example.invalid/source)',headers});
+  if(u.pathname.includes('fixture-email-file'))return route.fulfill({body:'Subject: **Fixture subject**\n\nשלום **email** [Source](https://example.invalid/source)',headers});
   return json({files:[]});
  }
  if(u.hostname==='www.hebcal.com')return json({items:[{category:'parashat',title:'Parashat Shemot',date:'2027-01-02'}]});
@@ -47,13 +47,13 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  if(u.hostname==='ctipeabody-org.github.io'){
   if(u.pathname.endsWith('/services.json'))return json({services:[]});
   if(u.pathname.endsWith('/newsletters.json'))return json({issues:[]});
-  if(u.pathname.endsWith('/meldados.json'))throw Error('Retired Meldatho JSON must not be requested');
+  if(u.pathname.endsWith('/meldados.json')){retiredSourceRequests++;return route.fulfill({status:404,contentType:'text/html',body:'<html>Not Found</html>',headers})}
  }
  return route.abort();
  });
  await page.goto(origin+'/admin/email.html?type=custom');
  await page.locator('#audience option[value="g-admin"]').waitFor({state:'attached'});
- assert.doesNotMatch(await page.locator('#status').innerText(),/Could not load all source records/);
+ assert.doesNotMatch(await page.locator('#status').innerText(),/Could not load all source records/);assert.equal(retiredSourceRequests,0);
  assert.deepEqual(await page.locator('#audience option').evaluateAll(es=>es.map(e=>e.value)),['',...groups.map(g=>g.group_id)]);
  await page.locator('#audience').selectOption('g-admin');
  await page.locator('#preview-message').waitFor();
