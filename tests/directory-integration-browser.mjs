@@ -56,7 +56,7 @@ try{
  const logicalState=()=>JSON.stringify(['persons','contact_methods','households','household_members','person_groups','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences'].map(t=>rows('SELECT * FROM '+t).map(r=>JSON.stringify(r)).sort()));
  sql.exec("UPDATE person_directory_preferences SET opted_in=3 WHERE person_id='P00002'");
  const original=logicalState();
- const signStaff=async()=>{await page.goto(base+'/admin/login.html');await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/admin/groups.html')};
+ const signStaff=async()=>{await page.goto(base+'/admin/login.html');await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/admin/groups.html');await page.locator('#detail').waitFor({state:'visible'})};
  // Staff enables one Group via real staff UI and authenticated Person identity.
  await signStaff();
  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('G1');
