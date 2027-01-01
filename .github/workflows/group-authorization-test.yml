@@ -2,7 +2,7 @@ name: Group authorization verification
 on:
   push:
     branches: [main, auth-person-session]
-    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-portrait.test.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js']
+    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-portrait.test.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js','assets/site.js','website-admin.html','tests/directory-browser.cjs']
 permissions:
   contents: read
 jobs:
@@ -18,5 +18,23 @@ jobs:
       - run: node tests/admin-smoke.cjs
       - run: node tests/rabbi-regression.cjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium webkit
+      - run: node tests/directory-browser.cjs
       - run: node --experimental-sqlite tests/directory-integration-browser.mjs
       - run: CTI_BROWSER=webkit node --experimental-sqlite tests/directory-integration-browser.mjs
+      - name: Inventory shared public account header coverage
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,re
+          files=subprocess.check_output(['git','ls-files','*.html'],text=True).splitlines()
+          public=[]
+          missing=[]
+          for name in files:
+              if name.startswith(('admin/','assets/','content/','tests/')): continue
+              source=Path(name).read_text(errors='replace')
+              if re.search(r'<header\b',source,re.I) and re.search(r'class=["\'][^"\']*\bnav\b',source,re.I):
+                  public.append(name)
+                  if 'assets/site.js' not in source: missing.append(name)
+          print('Public pages with canonical header:',len(public))
+          print('Pages without shared site script:',missing)
+          PY
