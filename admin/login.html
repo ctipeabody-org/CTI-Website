@@ -5,7 +5,7 @@ function openWorkspace(session){
  let safeNext=null;
  if(next){try{
   const u=new URL(next,root);
-  if(u.origin===root.origin&&u.pathname.startsWith(root.pathname)&&u.pathname.endsWith('.html')&&u.pathname!==location.pathname&&!u.pathname.includes(String.fromCharCode(92)))safeNext=u;
+  if(u.origin===root.origin&&u.pathname.startsWith(root.pathname)&&(u.pathname.endsWith('.html')||u.pathname===root.pathname)&&u.pathname!==location.pathname&&!u.pathname.includes(String.fromCharCode(92)))safeNext=u;
  }catch{}}
  if(session.role==='congregant'&&safeNext?.pathname.startsWith(admin.pathname))safeNext=null;
  location.replace(safeNext?.href||(session.role==='congregant'?'../directory.html':'index.html'));
