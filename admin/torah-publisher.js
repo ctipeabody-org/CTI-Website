@@ -17,7 +17,7 @@ let currentEmailHtml='',sharedEmailFrame=null;
 let emailReview=null,emailReviewContext='',emailSending=false,deliveryRole='';
 function resetEmailReview(){emailReview=null;emailReviewContext='';$('testTorahEmail').disabled=true;$('sendTorahEmail').disabled=true;$('torahRecipientDetails').hidden=true;$('torahRecipientList').replaceChildren();$('torahEmailStatus').textContent='';}
 function syncEmailSubject(){const text=$('email').value;const key=recoveryKey||'';if($('torahEmailSubject').dataset.key===key)return;$('torahEmailSubject').dataset.key=key;const subject=text.match(/^Subject:\s*(.+)$/im)?.[1]?.trim()||source?.title||'';$('torahEmailSubject').value=subject;resetEmailReview();}
-$('torahEmailSubject').addEventListener('input',resetEmailReview);
+$('torahEmailSubject').addEventListener('input',resetEmailReview);$('torahEmailReplyTo').addEventListener('input',resetEmailReview);
 function setPreview(id,html){if($(id).srcdoc!==html)$(id).srcdoc=html;}
 fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
 function cleanReaderBody(text,title,byline,eyebrow){
@@ -76,20 +76,21 @@ $('openEmailWindow').addEventListener('click',()=>{if(!currentEmailHtml){alert('
 let recoveryKey=null;
 async function torahEmailPayload(){
  if(deliveryRole!=='rabbi'||!currentEmailHtml||!$('email').value.trim())throw Error('Load an approved EmailPath first.');
+ const replyTo=$('torahEmailReplyTo').value.trim();if(!replyTo||!$('torahEmailReplyTo').checkValidity())throw Error('Enter a valid Reply-To address.');
  const subject=$('torahEmailSubject').value.trim();if(!subject||subject.length>200)throw Error('Enter an email subject.');
  const {groups}=await CTIAuth.api('/groups-editor');const matches=groups.filter(g=>g.name==='Dvar Torah');if(matches.length!==1)throw Error('Dvar Torah Group unavailable or ambiguous.');
  const doc=new DOMParser().parseFromString(currentEmailHtml,'text/html'),table=doc.body.querySelector('table');
  if(!table||!table.querySelector('a[href$="unsubscribe.html"]'))throw Error('Email template or unsubscribe link missing.');
  const text=[$('torahEmailSubject').value,$('email').value.replace(/^CTI CONGREGATIONAL EMAIL[^\n]*\n?/im,'').replace(/^Subject:[^\n]*\n?/im,'').replace(/^Status:[^\n]*\n?/im,'').trim(),'Unsubscribe: '+table.querySelector('a[href$="unsubscribe.html"]').href].filter(Boolean).join('\n\n');
- return {type:'rabbinical',recipientMode:'list',audience:matches[0].group_id,subject,html:table.outerHTML,text,replyTo:'rabbi@ctipeabody.org'};
+ return {type:'rabbinical',recipientMode:'list',audience:matches[0].group_id,subject,html:table.outerHTML,text,replyTo};
 }
 async function reviewTorahEmail(){
- resetEmailReview();const seq=loadId,context=currentEmailHtml+'\n'+$('torahEmailSubject').value;
+ resetEmailReview();const seq=loadId,context=currentEmailHtml+'\n'+$('torahEmailSubject').value+'\n'+$('torahEmailReplyTo').value;
  $('torahEmailStatus').textContent='Checking current Dvar Torah recipients…';
  try{const payload=await torahEmailPayload();const result=await CTIAuth.api('/congregational-email',{...payload,action:'preflight'});
- if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value)return;
+ if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value+'\n'+$('torahEmailReplyTo').value)return;
  emailReview=result;emailReviewContext=context;
- $('torahEmailStatus').textContent=result.eligible+' eligible · '+result.suppressed+' suppressed · '+(result.enabled&&result.configured?'Sending enabled':'Live sending locked');
+ $('torahEmailSender').textContent=result.sender||'Not configured';$('torahEmailStatus').textContent=result.eligible+' eligible · '+result.suppressed+' suppressed · '+(result.enabled&&result.configured?'Sending enabled':'Live sending locked');
  for(const r of result.recipients||[]){const li=document.createElement('li');li.textContent=r.email;$('torahRecipientList').append(li)}
  $('torahRecipientDetails').hidden=false;
  $('testTorahEmail').disabled=!result.testEnabled||!result.testRecipient;
@@ -99,11 +100,11 @@ async function reviewTorahEmail(){
 async function deliverTorahEmail(test){
  if(emailSending||!emailReview)return;
  const review=emailReview,context=emailReviewContext,seq=loadId;
- if(context!==currentEmailHtml+'\n'+$('torahEmailSubject').value){resetEmailReview();return}
+ if(context!==currentEmailHtml+'\n'+$('torahEmailSubject').value+'\n'+$('torahEmailReplyTo').value){resetEmailReview();return}
  if(test?(!review.testEnabled||!review.testRecipient):(!review.enabled||!review.configured||!review.eligible))return;
  if(!confirm(test?'Send one test email to '+review.testRecipient+'?':'Send the reviewed Dvar Torah to '+review.eligible+' eligible recipients? This cannot be undone.'))return;
  emailSending=true;$('testTorahEmail').disabled=true;$('sendTorahEmail').disabled=true;
- try{const payload=await torahEmailPayload();if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value)throw Error('Message changed; review again.');
+ try{const payload=await torahEmailPayload();if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value+'\n'+$('torahEmailReplyTo').value)throw Error('Message changed; review again.');
  const result=await CTIAuth.api('/congregational-email',{...payload,action:test?'test':'send',confirm:true,reviewFingerprint:review.reviewFingerprint,...(test?{testRecipient:review.testRecipient,testAttempt:crypto.randomUUID()}:{})});
  resetEmailReview();$('torahEmailStatus').textContent=test?'Test submitted. Confirm it arrived before enabling live delivery.':result.status==='queued'?'Campaign queued for '+result.eligible+' recipients. Check Sent Email History.':'Submission status: '+result.status;
  }catch(e){resetEmailReview();$('torahEmailStatus').textContent='Delivery stopped: '+e.message+'. Check delivery history before retrying.'}finally{emailSending=false}
