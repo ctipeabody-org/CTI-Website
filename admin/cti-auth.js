@@ -32,5 +32,8 @@ window.CTIAuth=(()=>{
    throw e;
   }
  }
+ const loadedWith=token();
+ window.addEventListener('storage',e=>{if((e.key===key||e.key===null)&&e.oldValue&&e.oldValue!==e.newValue)location.reload()});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&token()!==loadedWith)location.reload()});
  return {api,login,logout,requireRole,token};
 })();
