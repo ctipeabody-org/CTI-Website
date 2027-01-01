@@ -176,7 +176,7 @@ document.querySelectorAll('.footer-grid').forEach(footer=>{
    const session=await (await sessionApi()).current();
    if(version!==revision)return;
    if(!session){identity.textContent='';signIn.hidden=false;signOut.hidden=true;return}
-   identity.textContent='Signed in as '+session.name;signIn.hidden=true;signOut.hidden=false;
+   identity.textContent=session.name?'Signed in as '+session.name:'Signed in';signIn.hidden=true;signOut.hidden=false;
    if(location.pathname===new URL('website-admin.html',root).pathname&&['rabbi','administrator','torah-author','president','secretary','board'].includes(session.role))location.replace(new URL('admin/index.html',root).href);
   }catch{
    if(version!==revision)return;
@@ -195,7 +195,7 @@ document.querySelectorAll('.footer-grid').forEach(footer=>{
   if(e.oldValue&&e.oldValue!==e.newValue){location.reload();return}
   refresh();
  });
- window.addEventListener('pageshow',refresh);
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});
  else refresh();
 })();
