@@ -122,6 +122,11 @@ function relationshipInsert(db,r){return db.prepare('INSERT INTO relationships(r
 const siteOrigin=env=>(env.SITE_ORIGIN||'').replace(/\/$/,'');
 const enc=new TextEncoder();
 const sendResend=(env,options)=>{if(env.EMAIL_ENABLED!=='true')throw Error('Email delivery is disabled');return fetch('https://api.resend.com/emails',options)};
+// Controlled single-address testing and manual Group campaigns are independent of
+// legacy newsletter or automatic reminder activation.
+const controlledTestTo=env=>String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
+const controlledTestReady=env=>env.CTI_TEST_EMAIL_ENABLED==='true'&&!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM)&&/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(controlledTestTo(env));
+const groupSendingReady=async env=>{if(env.CTI_GROUP_EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true'||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM||!env.CTI_MAILING_LISTS||!env.CTI_V2_DB)return false;const receipt=await env.CTI_MAILING_LISTS.get('email-config:controlled-test-receipt','json');return !!(receipt?.providerId&&receipt.sender===env.CTI_ANNOUNCE_EMAIL_FROM&&receipt.testRecipient===controlledTestTo(env)&&Number.isFinite(Date.parse(receipt.sentAt)));};
 
 // Calendar attachment generation uses the same rules as the browser export.
 const eventCalendar=(()=>{
@@ -275,8 +280,7 @@ async function communicationRecipients(db,env,category){
 }
 const dbDigest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value)))),x=>x.toString(16).padStart(2,'0')).join('');
 async function processEmailCampaigns(env){
- const enabled=false;
- if(!enabled||env.EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true')return {status:'locked'};
+ if(!await groupSendingReady(env))return {status:'locked'};
  const db=env.CTI_V2_DB;
  if(!db||!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS)throw Error('Campaign dependencies unavailable');
  const campaign=await db.prepare("SELECT * FROM comm_email_campaigns WHERE status='queued' ORDER BY created_at,campaign_key LIMIT 1").first();
@@ -301,11 +305,12 @@ async function processEmailCampaigns(env){
   const rows=(await db.prepare("SELECT delivery_id,recipient FROM comm_delivery_history WHERE occurrence_key=? AND status='pending' ORDER BY delivery_id LIMIT 10").bind(campaign.campaign_key).all()).results;
   for(const row of rows){
    if(!eligible.has(row.recipient)||await env.CTI_MAILING_LISTS.get('unsubscribed:'+row.recipient)){await pause();return {status:'paused',reason:'Recipient eligibility changed'};}
+   if(!await groupSendingReady(env)){await pause();return {status:'paused',reason:'Group delivery disabled'};}
    // Reserve uncertain before the external side effect. Interrupted work is never automatically retried.
    const reservation=await db.prepare("UPDATE comm_delivery_history SET status='uncertain' WHERE delivery_id=? AND status='pending'").bind(row.delivery_id).run();
    if(reservation.meta?.changes!==1){await pause();return {status:'paused'};}
    const hash=await dbDigest(row.recipient);
-   const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+campaign.campaign_key.slice(6)+'-'+hash},body:JSON.stringify({...payload,to:[row.recipient]})});
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-'+campaign.campaign_key.slice(6)+'-'+hash},body:JSON.stringify({...payload,to:[row.recipient]})});
    if(!response.ok){if(response.status<500&&response.status!==429)await db.prepare("UPDATE comm_delivery_history SET status='failed' WHERE delivery_id=?").bind(row.delivery_id).run();await pause();return {status:'paused'};}
    const receipt=await response.json();
    if(typeof receipt.id!=='string'||!receipt.id){await pause();return {status:'paused'};}
@@ -1492,7 +1497,7 @@ if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
 if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS?.get('email-config:explicit-reply-to'))==='true';
- return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:isAdministrator(role)&&env.EMAIL_ENABLED==='true'&&env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&!!env.CTI_ANNOUNCE_EMAIL_FROM&&!!env.CTI_TEST_EMAIL_TO,testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,deliveryEnabled:false});
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:isAdministrator(role)&&controlledTestReady(env),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,deliveryEnabled:await groupSendingReady(env)});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
@@ -1500,7 +1505,7 @@ if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  const rows=(await db.prepare("SELECT category,occurrence_key,status,COUNT(*) AS count,MIN(created_at) AS created_at FROM comm_delivery_history WHERE occurrence_key LIKE 'email:%' GROUP BY category,occurrence_key,status ORDER BY created_at DESC LIMIT 200").all()).results;
  const installed=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
  const campaigns=installed?(await db.prepare("SELECT campaign_key,category,subject,recipient_count,status,created_at FROM comm_email_campaigns ORDER BY created_at DESC LIMIT 100").all()).results:[];
- return respond({ok:true,rows,campaigns,queueInstalled:!!installed,deliveryEnabled:false});
+ return respond({ok:true,rows,campaigns,queueInstalled:!!installed,deliveryEnabled:!!installed&&await groupSendingReady(env)});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='POST'){
  if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
@@ -1613,7 +1618,7 @@ const category=individual?'rabbinical-person':selected.group_id;
   if(typeof b.personId!=='string'||typeof b.recipientEmail!=='string')return respond({error:'Select a person and email address'},400);
   const email=b.recipientEmail.trim().toLowerCase();
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(email))return respond({error:'Invalid email'},400);
-  const p=await db.prepare("SELECT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.membership_status<>'Meldatho' AND lower(c.method_type)='email' AND lower(trim(c.value))=?").bind(b.personId,email).first();
+  const p=await db.prepare("SELECT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.person_id=? AND p.life_status='living' AND p.membership_status<>'Meldatho' AND lower(c.method_type)='email' AND lower(trim(c.value))=?").bind(b.personId,email).first();
   if(!p)return respond({error:'Recipient no longer available'},409);
   const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first();
   const invalid=verification&&(await db.prepare("SELECT status FROM email_verification WHERE email=?").bind(email).first())?.status==='invalid';
@@ -1628,23 +1633,24 @@ const category=individual?'rabbinical-person':selected.group_id;
  const unique=records.map(x=>x.email);
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
  const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
- const enabled=false; // Keep sending locked until verified sender and controlled delivery tests.
+ const enabled=!individual&&await groupSendingReady(env)&&!!await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value))))).map(v=>v.toString(16).padStart(2,'0')).join('');
  const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision,b.personId,b.recipientEmail,b.templateId]);
  const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
 
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&configured&&env.CTI_TEST_EMAIL_ENABLED==='true'&&env.EMAIL_ENABLED==='true',testRecipient:role==='rabbi'?env.CTI_TEST_EMAIL_TO||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&controlledTestReady(env),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action==='test'){
   if(!isAdministrator(role)||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
-  if(!configured||env.CTI_TEST_EMAIL_ENABLED!=='true'||env.EMAIL_ENABLED!=='true')return respond({error:'Test delivery is disabled'},503);
-  const to=String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
+  if(!controlledTestReady(env))return respond({error:'Test delivery is disabled'},503);
+  const to=controlledTestTo(env);
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
   if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Review the exact message again'},409);
   if(b.testAttempt!==undefined&&!/^[a-f0-9-]{36}$/i.test(b.testAttempt))return respond({error:'Invalid test attempt'},400);
   const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:['custom','rabbinical'].includes(b.type)&&b.attachments?.length?{attachments:b.attachments}:{})};
-  const response=await sendResend(env,{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM,b.testAttempt||null])},body:JSON.stringify(payload)});
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM,b.testAttempt||null])},body:JSON.stringify(payload)});
   if(!response.ok)return respond({error:'Test submission not confirmed',providerStatus:response.status},502);
   const receipt=await response.json();if(!receipt.id)return respond({error:'Test receipt missing; inspect provider before retrying'},502);
+  await env.CTI_MAILING_LISTS.put('email-config:controlled-test-receipt',JSON.stringify({providerId:receipt.id,sender:env.CTI_ANNOUNCE_EMAIL_FROM,testRecipient:to,sentAt:new Date().toISOString()}));
   return respond({ok:true,test:true,providerId:receipt.id,recipient:to});
  }
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
@@ -1912,11 +1918,11 @@ async function v2GroupRecipients(db,env,category){
 if(!group)throw Error('Unknown recipient group');
 const preferenceKeys={Newsletter:'newsletter','Dvar Torah':'torah','Service Notifications':'service',Events:'event',Membership:'membership','Torah Study':'study',Board:'board','Ladies’ Auxiliary':'auxiliary','Rabbinical Colleagues':'rabbinical'};
 const preferenceKey=preferenceKeys[group.name]||group.group_id;
-const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.group_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group.group_id,preferenceKey).all()).results;
+const rows=(await db.prepare("SELECT p.person_id,p.display_name,p.membership_status,p.life_status,f.preference,c.value AS email,EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.group_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))) AS in_group,EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) AS associate FROM persons p LEFT JOIN comm_preferences f ON f.person_id=p.person_id AND f.category=? LEFT JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' ORDER BY p.person_id").bind(group.group_id,preferenceKey).all()).results;
 const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e),norm=e=>String(e||'').trim().toLowerCase();
 const legacy=new Set(),addresses=new Map(),missing=new Map();
   for(const r of rows){const email=norm(r.email);let reason,eligible=false;
-   if(r.membership_status==='Meldatho')reason='Deceased';
+   if(r.membership_status==='Meldatho'||r.life_status!=='living')reason='Deceased or unconfirmed life status';
    else if(r.preference==='unsubscribed')reason='Unsubscribed';
    else if(group.name==='Membership'&&r.membership_status==='Current'){reason='Current member';eligible=true}
    else if(group.name==='Dvar Torah'&&(r.membership_status==='Current'||r.associate)){reason='Dvar Torah eligibility';eligible=true}
@@ -1929,7 +1935,7 @@ const legacy=new Set(),addresses=new Map(),missing=new Map();
   for(const email of legacy)if(!addresses.has(email))addresses.set(email,[]);
   const verification=await db.prepare("SELECT name FROM sqlite_master WHERE name='email_verification' AND type='table'").first()?new Map((await db.prepare('SELECT email,status FROM email_verification').all()).results.map(x=>[norm(x.email),x.status])):new Map();
   const all=[...addresses.keys()].sort(),result=[];
-  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
+  for(let i=0;i<all.length;i+=20){result.push(...await Promise.all(all.slice(i,i+20).map(async email=>{const people=addresses.get(email),suppressed=!!await env.CTI_MAILING_LISTS.get('unsubscribed:'+email),conflict=people.some(p=>['Unsubscribed','Deceased or unconfirmed life status'].includes(p.reason)),invalid=verification.get(email)==='invalid',eligible=!invalid&&!suppressed&&!conflict&&people.some(p=>p.eligible);return {email,people,legacy:legacy.has(email),eligible,reason:invalid?'Invalid email':suppressed?'Address suppressed':conflict?'Shared address or person requires review':eligible?'Database eligible':people.length?'Eligibility not confirmed':'Legacy address not matched'}})))}
   const outcomeTable=await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_provider_outcomes' AND type='table'").first();
   if(outcomeTable){
    const flagged=new Set((await db.prepare("SELECT DISTINCT h.recipient FROM comm_delivery_history h JOIN comm_provider_outcomes o ON o.delivery_id=h.delivery_id WHERE o.last_event IN ('bounced','complained')").all()).results.map(x=>norm(x.recipient)));
