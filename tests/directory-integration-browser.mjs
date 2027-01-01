@@ -39,12 +39,9 @@ try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=env.SITE_ORIGIN='http://127.0.0.1:'+server.address().port;
  const apiBase='https://cti-admin-api.congregation-tifereth-israel.workers.dev';
- const login=await worker.fetch(new Request(apiBase+'/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:env.ADMIN_PASSWORD})}),env);
- assert.equal(login.status,200);const staffToken=(await login.json()).token;
  browser=await ({chromium,webkit})[process.env.CTI_BROWSER||'chromium'].launch();
  const page=await browser.newPage({viewport:{width:1200,height:900}});
  page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(({base,staffToken})=>{if(location.origin===base)localStorage.setItem('ctiInstitutionalAdminSession',staffToken)},{base,staffToken});
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin===base)return route.continue();
@@ -59,16 +56,16 @@ try{
  const logicalState=()=>JSON.stringify(['persons','contact_methods','households','household_members','person_groups','person_group_memberships','relationships','meldatho_subscriptions','person_directory_preferences'].map(t=>rows('SELECT * FROM '+t).map(r=>JSON.stringify(r)).sort()));
  sql.exec("UPDATE person_directory_preferences SET opted_in=3 WHERE person_id='P00002'");
  const original=logicalState();
- const identify=async()=>{await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel(/(?:CTI|Congregant) passcode/i).fill(env.CONGREGATION_PASSWORD);await page.getByRole('button',{name:'Identify',exact:true}).click();await page.getByText('Identified as Fixture Relative',{exact:true}).waitFor()};
+ const signStaff=async()=>{await page.goto(base+'/admin/login.html');await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/admin/groups.html')};
  // Staff enables one Group via real staff UI and authenticated Person identity.
- await page.goto(base+'/admin/groups.html');
+ await signStaff();
  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('G1');
  await page.getByRole('heading',{name:'Fixture interest',exact:true}).waitFor();
  const policy=page.getByLabel('Allow congregants to join or leave this Group in Edit My Information');
  await policy.waitFor();await policy.check();
  const savePolicy=page.getByRole('button',{name:'Save enrollment setting'});
- assert.equal(await savePolicy.isDisabled(),true);
- await identify();await savePolicy.click();
+ assert.equal(await savePolicy.isDisabled(),false);
+ await savePolicy.click();
  await page.getByText('Enrollment setting saved and verified',{exact:true}).waitFor();
  assert.equal(rows("SELECT self_enrollment FROM person_groups WHERE group_id='G1'")[0].self_enrollment,1);
  assert.equal(rows("SELECT changed_by_person_id FROM change_history WHERE source='Groups'")[0].changed_by_person_id,'P00002');
@@ -166,8 +163,8 @@ try{
  await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
  assert.equal(await page.locator('#editor').isVisible(),false);
  // Staff review and undo both saves, then the policy; existing rows are restored.
- await page.goto(base+'/admin/changes.html');
- await page.getByText('Change history loaded.',{exact:true}).waitFor();await identify();
+ await signStaff();await page.goto(base+'/admin/changes.html');
+ await page.getByText('Change history loaded.',{exact:true}).waitFor();
  const undoEntry=async summary=>{
   const entry=page.locator('article').filter({has:page.getByText(summary,{exact:true})});
   await entry.waitFor();
