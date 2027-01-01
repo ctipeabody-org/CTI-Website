@@ -1,0 +1,16 @@
+name: Group authorization verification
+on:
+  push:
+    branches: [main]
+    paths: ['cloudflare/group-authorization.js','tests/group-authorization.test.mjs','.github/workflows/group-authorization-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/group-authorization.test.mjs
