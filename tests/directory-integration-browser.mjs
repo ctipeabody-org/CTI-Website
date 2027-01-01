@@ -99,12 +99,14 @@ try{
  await page.getByLabel('Street address').fill('42 Fixture Road');
  await page.getByLabel('This is my own separate mailing address',{exact:false}).check();
  const family=page.locator('section').filter({has:page.getByRole('heading',{name:'Family relationships',exact:true})}).last();
- const addRelation=family.locator('form');
+ await family.getByRole('button',{name:'Add Meldatho',exact:true}).click();
+ const addRelation=family.locator('form').filter({has:page.getByRole('heading',{name:'Add Meldatho',exact:true})});
  await addRelation.locator('select').nth(0).selectOption('deceased');
  await addRelation.locator('select').nth(1).selectOption('P00004');
  await addRelation.locator('select').nth(2).selectOption('friend');
  assert.equal(await addRelation.getByLabel('Receive Meldatho notifications').isChecked(),true);
- await addRelation.getByRole('button',{name:'Add family relationship',exact:true}).click();
+ await addRelation.getByLabel('Fixture Memorial was my:').waitFor();
+ await addRelation.getByRole('button',{name:'Add Meldatho relationship',exact:true}).click();
  await page.getByLabel('Fixture interest',{exact:true}).check();
  const bitmap=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=320;c.height=440;const g=c.getContext('2d');g.fillStyle='#2468a0';g.fillRect(0,0,320,440);return c.toDataURL('image/png').split(',')[1]});
  await page.getByLabel('Upload or replace portrait').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(bitmap,'base64')});
@@ -131,7 +133,8 @@ try{
  assert.equal(rows("SELECT * FROM change_history WHERE source='Portrait'").length,1);
  assert.equal(rows("SELECT * FROM comm_audit").length,0);
  // A new household member is added in a separate audited save.
- const addNew=page.locator('form').filter({has:page.getByRole('heading',{name:'Add Family Member'})});
+ await page.getByRole('button',{name:'Add Person',exact:true}).click();
+ const addNew=page.locator('form').filter({has:page.getByRole('heading',{name:'Add Person',exact:true})});
  await addNew.getByLabel('Find or add a person').selectOption('new');
  await addNew.getByLabel('First name').fill('Synthetic');
  await addNew.getByLabel('Last name').fill('Son');
