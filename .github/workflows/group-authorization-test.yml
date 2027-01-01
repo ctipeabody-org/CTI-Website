@@ -1,8 +1,8 @@
 name: Group authorization verification
 on:
   push:
-    branches: [main, auth-person-session]
-    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-portrait.test.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js','assets/site.js','website-admin.html','tests/directory-browser.cjs']
+    branches: [main, auth-person-session, phase2-communications-2027-01-01]
+    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','tests/history-worker-integration.test.mjs','tests/directory-worker.test.mjs','tests/worker-simulation.mjs','tests/directory-fixture.mjs','tests/directory-portrait.test.mjs','tests/directory-integration-browser.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js','assets/site.js','website-admin.html','tests/directory-browser.cjs','tests/communications-preview-browser.cjs','tests/communications-queue.test.mjs','cloudflare/communications-queue.sql']
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-sqlite --test tests/group-authorization.test.mjs tests/person-authentication.test.mjs tests/history-worker-integration.test.mjs tests/directory-worker.test.mjs tests/directory-portrait.test.mjs
+      - run: node --experimental-sqlite --test tests/group-authorization.test.mjs tests/person-authentication.test.mjs tests/history-worker-integration.test.mjs tests/directory-worker.test.mjs tests/directory-portrait.test.mjs tests/communications-queue.test.mjs
       - run: node tests/worker-simulation.mjs
       - run: node tests/admin-smoke.cjs
       - run: node tests/rabbi-regression.cjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1 && npx playwright install --with-deps chromium webkit
       - run: node tests/directory-browser.cjs
+      - run: node tests/communications-preview-browser.cjs
+      - run: CTI_BROWSER=webkit node tests/communications-preview-browser.cjs
       - run: node --experimental-sqlite tests/directory-integration-browser.mjs
       - run: CTI_BROWSER=webkit node --experimental-sqlite tests/directory-integration-browser.mjs
       - name: Inventory shared public account header coverage

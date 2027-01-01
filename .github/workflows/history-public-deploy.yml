@@ -3,7 +3,7 @@ name: Deploy public History API
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/change-history-schema.sql', 'cloudflare/directory-privacy-levels.sql', 'cloudflare/cti-admin-api.js', 'tests/history-public.test.mjs', 'tests/history-*-browser.test.mjs', 'assets/history-contribute.js', 'history-contribute.html']
+    paths: ['.github/workflows/history-public-deploy.yml', 'cloudflare/history-*.js', 'cloudflare/history-private-assets.sql', 'cloudflare/history-finalization.sql', 'cloudflare/group-self-enrollment.sql', 'cloudflare/directory-portrait-recovery.sql', 'cloudflare/directory-portrait.js', 'cloudflare/directory-history.js', 'cloudflare/change-history-schema.sql', 'cloudflare/directory-privacy-levels.sql', 'cloudflare/cti-admin-api.js', 'cloudflare/communications-queue.sql', 'tests/communications-queue.test.mjs', 'tests/history-public.test.mjs', 'tests/history-*-browser.test.mjs', 'assets/history-contribute.js', 'history-contribute.html']
 concurrency:
   group: history-public-deploy
   cancel-in-progress: false
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tests/worker-simulation.mjs && node --experimental-sqlite --test tests/directory-worker.test.mjs tests/directory-portrait.test.mjs tests/history-public.test.mjs tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs tests/history-worker-integration.test.mjs
+      - run: node tests/worker-simulation.mjs && node --experimental-sqlite --test tests/directory-worker.test.mjs tests/directory-portrait.test.mjs tests/history-public.test.mjs tests/history-editor-auth.test.mjs tests/history-archive-editor.test.mjs tests/history-intake.test.mjs tests/history-identification-editor.test.mjs tests/history-private-storage.test.mjs tests/history-enhancement.test.mjs tests/history-worker-integration.test.mjs tests/communications-queue.test.mjs
       - name: Verify shared editor browser workflows before deployment
         run: |
           npm install --no-save --package-lock=false playwright
@@ -38,6 +38,7 @@ jobs:
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=portrait-versions-schema.sql
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=directory-portrait-recovery.sql
           npx --yes wrangler@4 d1 execute cti-v2 --remote --file=change-history-schema.sql
+          npx --yes wrangler@4 d1 execute cti-v2 --remote --file=communications-queue.sql
       - name: Widen directory privacy level constraint and reset legacy consent once
         working-directory: cloudflare
         env:

@@ -1,0 +1,50 @@
+name: Communications production readiness audit
+on:
+  push:
+    branches: [phase2-communications-2027-01-01]
+    paths: ['.github/workflows/communications-readiness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check readiness without sending messages or changing configuration
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']
+          def request(path,body=None):
+              req=urllib.request.Request(base+path,data=json.dumps(body).encode() if body is not None else None,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit('Read-only audit HTTP '+str(e.code))
+              if not data.get('success'): raise SystemExit('Read-only audit failed')
+              return data['result']
+          settings=request('/workers/scripts/cti-admin-api/settings')
+          bindings={b['name']:b for b in settings.get('bindings',[])}
+          for key in ['RESEND_API_KEY','CTI_ANNOUNCE_EMAIL_FROM','CTI_TEST_EMAIL_TO','CTI_MAILING_LISTS','CTI_V2_DB','PRESIDENT_PASSWORD']:
+              print(key+' configured: '+str(key in bindings))
+          for key in ['EMAIL_ENABLED','CTI_TEST_EMAIL_ENABLED','CTI_CAMPAIGN_QUEUE_ENABLED','SCHEDULED_ENABLED','TORAH_SCHEDULED_ENABLED']:
+              b=bindings.get(key,{})
+              print(key+': '+('true' if b.get('text')=='true' else 'false' if b.get('text')=='false' else 'unset or secret'))
+          db='/d1/database/'+bindings['CTI_V2_DB']['id']+'/query'
+          def query(sql):
+              result=request(db,{'sql':sql})
+              if not all(r.get('success') for r in result): raise SystemExit('D1 read query failed')
+              return result[0]['results']
+          tables=query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('comm_delivery_history','comm_provider_outcomes','comm_email_campaigns','comm_email_attachment_chunks','email_verification','person_groups','person_group_memberships','person_associates','comm_preferences') ORDER BY name")
+          print('Communications tables: '+', '.join(r['name'] for r in tables))
+          print('Existing delivery schema: '+json.dumps(query("SELECT sql FROM sqlite_master WHERE type='table' AND name='comm_delivery_history'")))
+          print('Required Groups: '+json.dumps(query("SELECT name,COUNT(*) AS n FROM person_groups WHERE name IN ('Dvar Torah','Board','Administrators','Newsletter','Events','Service Notifications') GROUP BY name ORDER BY name")))
+          if any(t['name']=='comm_email_campaigns' for t in tables):
+              print('Campaign counts by status: '+json.dumps(query("SELECT status,COUNT(*) AS n FROM comm_email_campaigns GROUP BY status")))
+          print('Dvar Torah distinct addresses before suppression review: '+str(query("SELECT COUNT(DISTINCT lower(trim(c.value))) AS n FROM persons p JOIN contact_methods c ON c.person_id=p.person_id AND lower(c.method_type)='email' WHERE p.membership_status<>'Meldatho' AND trim(c.value)<>'' AND (p.membership_status='Current' OR EXISTS(SELECT 1 FROM person_associates a WHERE a.person_id=p.person_id AND a.active=1) OR EXISTS(SELECT 1 FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=p.person_id AND g.name='Dvar Torah' AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))))")[0]['n']))
+          print('No email request, recipient records, secret values or production changes.')
+          PY

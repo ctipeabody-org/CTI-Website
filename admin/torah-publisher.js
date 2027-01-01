@@ -14,6 +14,11 @@ $('scheduleTime').addEventListener('change',()=>{scheduleOverride=true;$('schedu
 $('resetSchedule').onclick=()=>{scheduleOverride=false;void updateSchedule(true)};
 const escapeHtml=s=>CTITorahMarkdown.escape(s);
 let currentEmailHtml='',sharedEmailFrame=null;
+let emailReview=null,emailReviewContext='',emailSending=false,deliveryRole='';
+function resetEmailReview(){emailReview=null;emailReviewContext='';$('testTorahEmail').disabled=true;$('sendTorahEmail').disabled=true;$('torahRecipientDetails').hidden=true;$('torahRecipientList').replaceChildren();$('torahEmailStatus').textContent='';}
+function syncEmailSubject(){const text=$('email').value;const key=recoveryKey||'';if($('torahEmailSubject').dataset.key===key)return;$('torahEmailSubject').dataset.key=key;const subject=text.match(/^Subject:\s*(.+)$/im)?.[1]?.trim()||source?.title||'';$('torahEmailSubject').value=subject;resetEmailReview();}
+$('torahEmailSubject').addEventListener('input',resetEmailReview);
+function setPreview(id,html){if($(id).srcdoc!==html)$(id).srcdoc=html;}
 fetch('../templates/email/framework.html',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Email framework unavailable');const frame=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('article.letter');if(!frame||!['heading','message','extra','closing'].every(f=>frame.querySelector('#preview-'+f)))throw Error('Invalid email framework');sharedEmailFrame=frame;updatePreviews()}).catch(e=>{$('emailPreview').srcdoc='<p>Email framework unavailable. Reload before exporting.</p>';console.error(e)});
 function cleanReaderBody(text,title,byline,eyebrow){
  const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n');
@@ -25,12 +30,12 @@ function cleanReaderBody(text,title,byline,eyebrow){
 function updatePreviews(mode, draft){
  const editing=mode==='reader'||mode==='email';
  const readerText=mode==='reader'?draft:$('reader').value,emailText=mode==='email'?draft:$('email').value;
- if(!editing){$('editReader').disabled=!readerText.trim();$('editEmail').disabled=!emailText.trim();}
+ if(!editing){$('editReader').disabled=!readerText.trim();$('editEmail').disabled=!emailText.trim();$('torahEmailDelivery').hidden=deliveryRole!=='rabbi'||!emailText.trim();syncEmailSubject();resetEmailReview();}
  const record=source;
  const title=record?.title||readerText.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
  const byline=record?.byline||'Rabbi Phillip Blue',eyebrow=record?.eyebrow||'D’var Torah';
  const body=CTITorahMarkdown.render(cleanReaderBody(readerText,title,byline,eyebrow));
- const reader='<!doctype html><html><head><meta charset="utf-8"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
+ const reader='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src &apos;none&apos;; object-src &apos;none&apos;; base-uri &apos;self&apos;; form-action &apos;none&apos;"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
  if(mode==='reader')return reader;
  const raw=emailText.replace(/\r\n?/g,'\n');
  const clean=raw.replace(/^CTI CONGREGATIONAL EMAIL[^\n]*\n?/im,'').replace(/^Subject:[^\n]*\n?/im,'').replace(/^Status:[^\n]*\n?/im,'').trim();
@@ -45,12 +50,12 @@ function updatePreviews(mode, draft){
  const serviceDate=$('scheduleDate').value||'';
  const serviceMessage=$('scheduleStatus').textContent.startsWith('Friday services scheduled');
  const serviceBlock=serviceMessage?'<h2>Shabbat Services</h2><p>'+escapeHtml(serviceDate)+'</p><p><a class="link" href="'+site+'services.html">Service Information</a></p>':'';
- if(!sharedEmailFrame){if(editing)return '<p>Email framework unavailable.</p>';$('readerPreview').srcdoc=reader;$('emailPreview').srcdoc='<p>Email framework loading or unavailable.</p>';currentEmailHtml='';return}
+ if(!sharedEmailFrame){if(editing)return '<p>Email framework unavailable.</p>';setPreview('readerPreview',reader);setPreview('emailPreview','<p>Email framework loading or unavailable.</p>');currentEmailHtml='';return}
  const article=sharedEmailFrame.cloneNode(true);
  article.querySelector('#preview-heading').textContent=title;
  const heading=article.querySelector('#preview-heading');
  const by=document.createElement('p');by.textContent=byline;heading.after(by);
- const message=article.querySelector('#preview-message');const content=document.createElement('div');content.className='body';content.innerHTML=emailBody;message.replaceWith(content);
+ const message=article.querySelector('#preview-message');const content=document.createElement('div');content.className='body';content.id='editable-email-body';content.innerHTML=emailBody;message.replaceWith(content);
  article.querySelector('#preview-extra').innerHTML=serviceBlock;
  article.querySelector('#preview-closing').textContent='';
  for(const el of article.querySelectorAll('[href],[src]'))for(const attr of ['href','src'])if(el.hasAttribute(attr)){const v=el.getAttribute(attr);if(v.startsWith('../'))el.setAttribute(attr,new URL(v.slice(3),site).href)}
@@ -62,13 +67,49 @@ function updatePreviews(mode, draft){
  content.style.cssText='text-align:left;font:17px/1.75 Georgia,serif;color:#244642';
  article.querySelector('footer').style.cssText='border-top:1px solid #d8c8a8;padding-top:20px;margin-top:24px;font-size:13px';
  for(const link of article.querySelectorAll('a.link'))link.style.cssText='display:inline-block;background:#174a66;color:white;text-decoration:none;padding:13px 24px;border-radius:4px';
- const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
+ const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src &apos;none&apos;; object-src &apos;none&apos;; form-action &apos;none&apos;"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
  if(mode==='email')return email;
  currentEmailHtml=email;
- $('readerPreview').srcdoc=reader;$('emailPreview').srcdoc=email;
+ setPreview('readerPreview',reader);setPreview('emailPreview',email);
 }
 $('openEmailWindow').addEventListener('click',()=>{if(!currentEmailHtml){alert('Email framework is not ready.');return}const popup=window.open('','_blank');if(!popup){alert('Please allow pop-ups to open the email.');return;}popup.document.open();popup.document.write(currentEmailHtml);popup.document.close();popup.focus();});
 let recoveryKey=null;
+async function torahEmailPayload(){
+ if(deliveryRole!=='rabbi'||!currentEmailHtml||!$('email').value.trim())throw Error('Load an approved EmailPath first.');
+ const subject=$('torahEmailSubject').value.trim();if(!subject||subject.length>200)throw Error('Enter an email subject.');
+ const {groups}=await CTIAuth.api('/groups-editor');const matches=groups.filter(g=>g.name==='Dvar Torah');if(matches.length!==1)throw Error('Dvar Torah Group unavailable or ambiguous.');
+ const doc=new DOMParser().parseFromString(currentEmailHtml,'text/html'),table=doc.body.querySelector('table');
+ if(!table||!table.querySelector('a[href$="unsubscribe.html"]'))throw Error('Email template or unsubscribe link missing.');
+ const text=[$('torahEmailSubject').value,$('email').value.replace(/^CTI CONGREGATIONAL EMAIL[^\n]*\n?/im,'').replace(/^Subject:[^\n]*\n?/im,'').replace(/^Status:[^\n]*\n?/im,'').trim(),'Unsubscribe: '+table.querySelector('a[href$="unsubscribe.html"]').href].filter(Boolean).join('\n\n');
+ return {type:'rabbinical',recipientMode:'list',audience:matches[0].group_id,subject,html:table.outerHTML,text,replyTo:'rabbi@ctipeabody.org'};
+}
+async function reviewTorahEmail(){
+ resetEmailReview();const seq=loadId,context=currentEmailHtml+'\n'+$('torahEmailSubject').value;
+ $('torahEmailStatus').textContent='Checking current Dvar Torah recipients…';
+ try{const payload=await torahEmailPayload();const result=await CTIAuth.api('/congregational-email',{...payload,action:'preflight'});
+ if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value)return;
+ emailReview=result;emailReviewContext=context;
+ $('torahEmailStatus').textContent=result.eligible+' eligible · '+result.suppressed+' suppressed · '+(result.enabled&&result.configured?'Sending enabled':'Live sending locked');
+ for(const r of result.recipients||[]){const li=document.createElement('li');li.textContent=r.email;$('torahRecipientList').append(li)}
+ $('torahRecipientDetails').hidden=false;
+ $('testTorahEmail').disabled=!result.testEnabled||!result.testRecipient;
+ $('sendTorahEmail').disabled=!(result.enabled&&result.configured&&result.eligible);
+ }catch(e){$('torahEmailStatus').textContent='Review failed: '+e.message}
+}
+async function deliverTorahEmail(test){
+ if(emailSending||!emailReview)return;
+ const review=emailReview,context=emailReviewContext,seq=loadId;
+ if(context!==currentEmailHtml+'\n'+$('torahEmailSubject').value){resetEmailReview();return}
+ if(test?(!review.testEnabled||!review.testRecipient):(!review.enabled||!review.configured||!review.eligible))return;
+ if(!confirm(test?'Send one test email to '+review.testRecipient+'?':'Send the reviewed Dvar Torah to '+review.eligible+' eligible recipients? This cannot be undone.'))return;
+ emailSending=true;$('testTorahEmail').disabled=true;$('sendTorahEmail').disabled=true;
+ try{const payload=await torahEmailPayload();if(seq!==loadId||context!==currentEmailHtml+'\n'+$('torahEmailSubject').value)throw Error('Message changed; review again.');
+ const result=await CTIAuth.api('/congregational-email',{...payload,action:test?'test':'send',confirm:true,reviewFingerprint:review.reviewFingerprint,...(test?{testRecipient:review.testRecipient,testAttempt:crypto.randomUUID()}:{})});
+ resetEmailReview();$('torahEmailStatus').textContent=test?'Test submitted. Confirm it arrived before enabling live delivery.':result.status==='queued'?'Campaign queued for '+result.eligible+' recipients. Check Sent Email History.':'Submission status: '+result.status;
+ }catch(e){resetEmailReview();$('torahEmailStatus').textContent='Delivery stopped: '+e.message+'. Check delivery history before retrying.'}finally{emailSending=false}
+}
+$('reviewTorahEmail').onclick=reviewTorahEmail;$('testTorahEmail').onclick=()=>deliverTorahEmail(true);$('sendTorahEmail').onclick=()=>deliverTorahEmail(false);
+
 function rememberEdition(mode,text){if(!recoveryKey)return;try{localStorage.setItem(recoveryKey+':'+mode,JSON.stringify({text,at:new Date().toISOString()}))}catch(e){throw Error('Local draft recovery unavailable: '+e.message)}}
 function recoverEdition(mode,original){try{const saved=JSON.parse(localStorage.getItem(recoveryKey+':'+mode)||'null');if(saved&&typeof saved.text==='string'&&saved.text!==original&&confirm('Recover your locally edited '+mode+' edition saved '+saved.at+'? Cancel uses the Drive original without deleting your saved copy.'))return saved.text}catch(e){console.warn('Draft recovery unavailable',e)}return original}
 let remoteRevision=null,remoteReady=false;
@@ -76,9 +117,9 @@ async function recoverRemote(seq){
  remoteReady=false;remoteRevision=null;if(!source)return;
  const key=CTITorahFiles.key(source);
  try{const result=await CTIAuth.api('/torah/draft?recordId='+encodeURIComponent(key));if(seq!==loadId)return;
- remoteRevision=result.sha||null;remoteReady=true;
+ remoteRevision=result.sha||null;remoteReady=true;attachPreview('reader');
  const d=result.draft;if(d&&!d.approved&&typeof d.content==='string'&&d.content!==$('reader').value&&confirm('Recover private Reader draft saved '+(d.updatedAt||'previously')+'? This replaces the current preview only.')){$('reader').value=d.content;rememberEdition('reader',d.content);updatePreviews()}
- }catch(e){if(seq===loadId){if(proposedRecord&&/404|Valid new weekly record required/i.test(e.message)){remoteReady=true;return}publication('Private draft lookup unavailable: '+e.message)}}
+ }catch(e){if(seq===loadId){if(proposedRecord&&/404|Valid new weekly record required/i.test(e.message)){remoteReady=true;attachPreview('reader');return}publication('Private draft lookup unavailable: '+e.message)}}
 }
 async function savePrivateReader(text,seq){
  if(!source||seq!==loadId||!remoteReady)throw Error('Private draft not ready. Reload the edition before saving.');
@@ -88,8 +129,38 @@ async function savePrivateReader(text,seq){
  const result=await CTIAuth.api('/torah/draft',{recordId:key,...(proposedRecord?{proposed:record}:{}),sourceSha:src.sha,...(manuscriptSource?{manuscriptSource}:{}),expectedDraftSha,content:cleanReaderBody(text,record.title,record.byline,record.eyebrow)});
  if(!result.sha)throw Error('Private draft revision missing');if(seq===loadId)remoteRevision=result.sha;
 }
-function openEditor(mode){const seq=loadId;CTIContentEditor.open({title:mode==='reader'?'Edit Reader Edition':'Edit Friday Email Edition',fields:[{key:'text',label:'Markdown content',value:$(mode).value,multiline:true}],preview:({text})=>updatePreviews(mode,text),onSave:async({text})=>{if(seq!==loadId)throw Error('Selection changed; edits were not applied.');rememberEdition(mode,text);$(mode).value=text;updatePreviews();if(mode==='reader'){$('publish').disabled=!source||!text.trim();$('publishNow').disabled=$('publish').disabled;}if(mode==='reader'&&source){try{await savePrivateReader(text,seq);say('Reader saved privately to Cloudflare and this browser. Drive unchanged.')}catch(e){say('Reader saved locally only: '+e.message)}}else say('Edited '+mode+' edition returned. Drive original unchanged.')}})}
-$('editReader').onclick=()=>openEditor('reader');$('editEmail').onclick=()=>openEditor('email');
+// The body in each actual preview is the editor. Keep unsaved/source metadata
+// separate from the canonical text so title, subject and Drive provenance survive.
+function previewBody(mode){const doc=$(mode+'Preview').contentDocument;return doc?.querySelector(mode==='reader'?'.sermon':'#editable-email-body')}
+function sourcePrefix(mode,text){
+ if(mode==='reader'){
+  const title=source?.title||text.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
+  const clean=cleanReaderBody(text,title,source?.byline||'Rabbi Phillip Blue',source?.eyebrow||'D’var Torah');
+  const index=clean?text.indexOf(clean):-1;return index>0?text.slice(0,index):'';
+ }
+ const lines=text.split('\n');const prefix=[];
+ while(lines.length&&(!lines[0].trim()||/^(CTI CONGREGATIONAL EMAIL|Subject:|Status:)/i.test(lines[0])))prefix.push(lines.shift());
+ return prefix.length?prefix.join('\n')+'\n':'';
+}
+function attachPreview(mode){
+ const el=previewBody(mode),toolbar=$(mode+'Toolbar');
+ if(!el||!$(mode).value.trim()||!recoveryKey||mode==='reader'&&source&&!remoteReady){toolbar.replaceChildren();return}
+ if(el.dataset.ctiPreviewBound==='true')return;el.dataset.ctiPreviewBound='true';const seq=loadId,prefix=sourcePrefix(mode,$(mode).value);
+ CTIPreviewEditor.bind(el,body=>{
+  if(seq!==loadId)return;
+  const text=prefix+CTIPreviewEditor.body(body);
+  $(mode).value=text;
+  try{rememberEdition(mode,text);say('Edited '+mode+' draft saved in this browser. Drive original unchanged.')}catch(e){say(e.message)}
+  if(mode==='email'){currentEmailHtml=updatePreviews('email',text);resetEmailReview()}
+  if(mode==='reader'){$('publish').disabled=!!selected?.holiday||!source||!body.textContent.trim();$('publishNow').disabled=!source||!body.textContent.trim()}
+ },toolbar);
+}
+for(const mode of ['reader','email'])$(mode+'Preview').addEventListener('load',()=>attachPreview(mode));
+async function savePreview(mode){
+ const seq=loadId,text=$(mode).value;if(!text.trim()||!recoveryKey)return;
+ try{rememberEdition(mode,text);if(mode==='reader'&&source){await savePrivateReader(text,seq);if(seq!==loadId)return;if($(mode).value!==text){say('Earlier Reader revision saved privately; newer edits remain in this browser. Save again.');return}say('Reader draft saved privately. Drive original unchanged.')}else say('Email draft saved in this browser. Drive original unchanged.');updatePreviews()}catch(e){if(seq===loadId)say('Draft saved in this browser only: '+e.message)}
+}
+$('editReader').onclick=()=>savePreview('reader');$('editEmail').onclick=()=>savePreview('email');
 $('reader').addEventListener('input',updatePreviews);$('email').addEventListener('input',updatePreviews);
 async function drive(path,options={}){if(!token||Date.now()>expires)throw Error('Google Drive session expired. Reconnect.');const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});if(!r.ok)throw Error('Google Drive error '+r.status);return r}
 async function children(id){let all=[],next='';do{const q=encodeURIComponent("'"+id+"' in parents and trashed = false");const r=await drive('files?q='+q+'&fields='+encodeURIComponent('nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink,version)')+'&page_size=1000'+(next?'&page_token='+encodeURIComponent(next):''));const d=await r.json();all.push(...d.files||[]);next=d.nextPageToken||''}while(next);return all}
@@ -150,5 +221,5 @@ $('editMetadata').onclick=async()=>{
  }catch(e){publication('Metadata editor unavailable: '+e.message)}
 };
 
-CTIAuth.requireRole(true).then(async(session)=>{if(!['rabbi','torah-author'].includes(session?.role)){const notice=document.createElement('p');notice.className='card status';notice.setAttribute('role','alert');notice.textContent='Rabbi access required';$('main').before(notice);return}$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
+CTIAuth.requireRole(true).then(async(session)=>{if(!['rabbi','torah-author'].includes(session?.role)){const notice=document.createElement('p');notice.className='card status';notice.setAttribute('role','alert');notice.textContent='Rabbi access required';$('main').before(notice);return}deliveryRole=session.role;$('main').hidden=false;try{const r=await fetch('../content/dvar-torah/index.json',{cache:'no-store'});if(!r.ok)throw Error('Unable to load CTI sermon catalog');records=(await r.json()).items||[];for(const record of [...records].sort((a,b)=>(b.date||'').localeCompare(a.date||''))){$('historicalRecord').append(new Option((record.date||record.year)+' — '+record.title,CTITorahFiles.key(record)))}}catch(e){say(e.message)}}).catch(()=>{});
 })();
