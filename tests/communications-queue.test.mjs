@@ -11,7 +11,7 @@ test('manual Group delivery requires controlled test receipt, explicit flags and
  CREATE TABLE comm_delivery_history (delivery_id TEXT PRIMARY KEY,category TEXT NOT NULL,recipient TEXT NOT NULL,occurrence_key TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','sent','failed','uncertain')),provider_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(category,recipient,occurrence_key));
  INSERT INTO person_groups(group_id,name,group_type) VALUES('torah-g','Dvar Torah','dynamic');
  INSERT INTO person_associates VALUES('P00005',1);
- INSERT INTO contact_methods VALUES('DUPE','P00002','email','p00001@example.test','p00001@example.test','confirmed');
+ INSERT INTO contact_methods VALUES('DUPE','P00005','email','p00002@example.test','p00002@example.test','confirmed');
  INSERT INTO comm_preferences VALUES('P00003','torah','unsubscribed');
  `);
  const ddl=readFileSync(new URL('../cloudflare/communications-queue.sql',import.meta.url),'utf8');sql.exec(ddl);sql.exec(ddl);
