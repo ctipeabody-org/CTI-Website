@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resolvePermissions} from '../cloudflare/group-authorization.js';
+const groups=(...names)=>names.map(name=>({name}));
+test('Administrator does not inherit Torah authorship',()=>{const p=resolvePermissions(groups('Administrators'));assert.equal(p.areas.administration,true);assert.equal(p.areas.torah,false)});
+test('Rabbi does not inherit administration',()=>{const p=resolvePermissions(groups('Rabbis'));assert.equal(p.areas.torah,true);assert.equal(p.areas.administration,false)});
+test('Current Rabbi can hold both independent memberships',()=>{const p=resolvePermissions(groups('Administrators','Rabbis'));assert.equal(p.areas.torah,true);assert.equal(p.areas.administration,true)});
+test('President and Secretary have equivalent functional access',()=>{assert.deepEqual(resolvePermissions(groups('President')).areas,resolvePermissions(groups('Secretary')).areas)});
+test('Board positions are recognized without granting administration',()=>{const p=resolvePermissions([{name:'Board',position:'Secretary'}]);assert.equal(p.areas.email,true);assert.equal(p.areas.administration,false);assert.equal(p.areas.torah,false)});
+test('Ordinary membership grants no staff areas',()=>{const p=resolvePermissions(groups('Membership'),true);assert.equal(p.congregant,true);assert.ok(Object.values(p.areas).every(v=>!v))});
+test('Historical rabbinic leadership does not grant authorship',()=>{assert.equal(resolvePermissions(groups('Rabbinic Leadership')).areas.torah,false)});
