@@ -35,7 +35,7 @@ function updatePreviews(mode, draft){
  const title=record?.title||readerText.split('\n').find(x=>x.startsWith('# '))?.slice(2)||'D’var Torah';
  const byline=record?.byline||'Rabbi Phillip Blue',eyebrow=record?.eyebrow||'D’var Torah';
  const body=CTITorahMarkdown.render(cleanReaderBody(readerText,title,byline,eyebrow));
- const reader='<!doctype html><html><head><meta charset="utf-8"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
+ const reader='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src &apos;none&apos;; object-src &apos;none&apos;; base-uri &apos;self&apos;; form-action &apos;none&apos;"><base href="../"><link rel="stylesheet" href="assets/styles.css"><style>body{margin:0}.page-hero{padding:24px 0}.wrap{width:calc(100% - 36px);max-width:900px;margin:auto}.sermon{padding:18px 0 45px}</style></head><body><section class="page-hero"><div class="wrap"><div class="eyebrow">'+escapeHtml(eyebrow)+'</div><h1>'+escapeHtml(title)+'</h1><p class="lead">'+escapeHtml(byline)+'</p></div></section><section><div class="wrap content sermon">'+body+'</div></section></body></html>';
  if(mode==='reader')return reader;
  const raw=emailText.replace(/\r\n?/g,'\n');
  const clean=raw.replace(/^CTI CONGREGATIONAL EMAIL[^\n]*\n?/im,'').replace(/^Subject:[^\n]*\n?/im,'').replace(/^Status:[^\n]*\n?/im,'').trim();
@@ -67,7 +67,7 @@ function updatePreviews(mode, draft){
  content.style.cssText='text-align:left;font:17px/1.75 Georgia,serif;color:#244642';
  article.querySelector('footer').style.cssText='border-top:1px solid #d8c8a8;padding-top:20px;margin-top:24px;font-size:13px';
  for(const link of article.querySelectorAll('a.link'))link.style.cssText='display:inline-block;background:#174a66;color:white;text-decoration:none;padding:13px 24px;border-radius:4px';
- const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
+ const email='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src &apos;none&apos;; object-src &apos;none&apos;; form-action &apos;none&apos;"><title>'+escapeHtml(title)+'</title></head><body style="margin:0;background:#f6f4ef;padding:30px 12px">'+CTIEmailLayout.render(article)+'</body></html>';
  if(mode==='email')return email;
  currentEmailHtml=email;
  setPreview('readerPreview',reader);setPreview('emailPreview',email);
