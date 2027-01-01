@@ -135,3 +135,66 @@ document.querySelectorAll('.footer-grid').forEach(footer=>{
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',updateFooter);
   else updateFooter();
 })();
+
+// Shared site-wide account location. Never revoke on navigation.
+(()=>{
+ const script=document.currentScript?.src||document.querySelector('script[src*="assets/site.js"]')?.src;
+ const header=document.querySelector('body > header .nav');
+ if(!header||!script||header.querySelector('.cti-site-account'))return;
+ const root=new URL('../',script),key='ctiPersonSessionV2';
+ const account=document.createElement('div');account.className='cti-site-account';
+ const identity=document.createElement('span');identity.id='cti-site-account-name';identity.setAttribute('aria-live','polite');
+ const signIn=document.createElement('a');signIn.textContent='Sign in';signIn.className='cti-account-action';
+ const login=new URL('admin/login.html',root);login.searchParams.set('next',location.pathname+location.search+location.hash);signIn.href=login.href;
+ const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';signOut.setAttribute('aria-label','Sign out of CTI');signOut.className='cti-account-action';signOut.hidden=true;
+ account.append(identity,signIn,signOut);
+ const menu=header.querySelector('.menu');if(menu)header.insertBefore(account,menu);else header.appendChild(account);
+ const style=document.createElement('style');style.textContent=`
+ .nav:has(.cti-site-account){position:relative}
+ .cti-site-account{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--deep);font-size:14px;line-height:1.3}
+ .cti-site-account [hidden]{display:none!important}
+ .cti-site-account .cti-account-action{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 12px;border:1px solid var(--deep);border-radius:7px;background:transparent;color:var(--deep);text-decoration:none;font:inherit;font-weight:650;white-space:nowrap;cursor:pointer}
+ .cti-site-account .cti-account-action:hover,.cti-site-account .cti-account-action:focus-visible{background:var(--deep);color:white}
+ .cti-site-account .cti-account-action:disabled{opacity:.6;cursor:wait}
+ @media(min-width:821px){.cti-site-account{position:absolute;right:0;top:3px}.nav:has(.cti-site-account) .links{padding-top:26px}}
+ @media(max-width:820px){.nav:has(.cti-site-account){gap:8px}.cti-site-account{margin-left:auto;flex-wrap:wrap;gap:4px 8px;max-width:min(46vw,260px)}.cti-site-account span{text-align:right;overflow-wrap:anywhere}.cti-site-account .cti-account-action{min-height:34px;padding:5px 9px}}
+ `;document.head.appendChild(style);
+ let driver,revision=0;
+ function sessionApi(){
+  if(window.CTIPersonSession)return Promise.resolve(window.CTIPersonSession);
+  if(!driver)driver=new Promise((resolve,reject)=>{
+   const el=document.createElement('script');el.src=new URL('person-session.js?v=20270101-session',script).href;
+   el.onload=()=>resolve(window.CTIPersonSession);el.onerror=()=>{driver=null;reject(Error('Sign-in service unavailable'))};document.head.appendChild(el);
+  });
+  return driver;
+ }
+ async function refresh(){
+  const version=++revision;
+  if(!localStorage.getItem(key)){identity.textContent='';signIn.hidden=false;signOut.hidden=true;return}
+  signIn.hidden=true;
+  try{
+   const session=await (await sessionApi()).current();
+   if(version!==revision)return;
+   if(!session){identity.textContent='';signIn.hidden=false;signOut.hidden=true;return}
+   identity.textContent='Signed in as '+session.name;signIn.hidden=true;signOut.hidden=false;
+  }catch{
+   if(version!==revision)return;
+   identity.textContent='Unable to verify sign-in';signIn.hidden=true;signOut.hidden=false;
+  }
+ }
+ signOut.onclick=async()=>{
+  signOut.disabled=true;
+  try{await (await sessionApi()).logout();location.reload()}
+  catch(e){identity.textContent=e.message;signOut.disabled=false}
+ };
+ window.addEventListener('cti:session-changed',refresh);
+ window.addEventListener('storage',e=>{
+  if(e.key!==key&&e.key!==null)return;
+  // An explicit account change in another tab must also clear private editors in this tab.
+  if(e.oldValue&&e.oldValue!==e.newValue){location.reload();return}
+  refresh();
+ });
+ window.addEventListener('pageshow',refresh);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});
+ else refresh();
+})();
