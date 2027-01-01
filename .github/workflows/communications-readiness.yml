@@ -41,6 +41,7 @@ jobs:
               return result[0]['results']
           tables=query("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('comm_delivery_history','comm_provider_outcomes','comm_email_campaigns','comm_email_attachment_chunks','email_verification','person_groups','person_group_memberships','person_associates','comm_preferences') ORDER BY name")
           print('Communications tables: '+', '.join(r['name'] for r in tables))
+          print('Existing delivery schema: '+json.dumps(query("SELECT sql FROM sqlite_master WHERE type='table' AND name='comm_delivery_history'")))
           print('Required Groups: '+json.dumps(query("SELECT name,COUNT(*) AS n FROM person_groups WHERE name IN ('Dvar Torah','Board','Administrators','Newsletter','Events','Service Notifications') GROUP BY name ORDER BY name")))
           if any(t['name']=='comm_email_campaigns' for t in tables):
               print('Campaign counts by status: '+json.dumps(query("SELECT status,COUNT(*) AS n FROM comm_email_campaigns GROUP BY status")))
