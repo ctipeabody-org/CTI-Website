@@ -34,7 +34,7 @@ jobs:
           for key in ['EMAIL_ENABLED','CTI_TEST_EMAIL_ENABLED','CTI_CAMPAIGN_QUEUE_ENABLED','SCHEDULED_ENABLED','TORAH_SCHEDULED_ENABLED']:
               b=bindings.get(key,{})
               print(key+': '+('true' if b.get('text')=='true' else 'false' if b.get('text')=='false' else 'unset or secret'))
-          db='/d1/database/9e48f330-f3f3-4ca6-8975-51f8468cc050/query'
+          db='/d1/database/'+bindings['CTI_V2_DB']['id']+'/query'
           def query(sql):
               result=request(db,{'sql':sql})
               if not all(r.get('success') for r in result): raise SystemExit('D1 read query failed')
