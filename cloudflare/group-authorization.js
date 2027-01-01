@@ -15,3 +15,24 @@ export async function currentPermissions(db,personId) {
  const {results}=await db.prepare("SELECT g.name,m.position FROM person_group_memberships m JOIN person_groups g ON g.group_id=m.group_id WHERE m.person_id=? AND (m.start_date IS NULL OR m.start_date<=date('now')) AND (m.end_date IS NULL OR m.end_date>=date('now'))").bind(personId).all();
  return resolvePermissions(results,person.membership_status==='Current');
 }
+
+ // Existing shared passwords authenticate only a Person entitled to use them.
+export async function authenticatePerson(db,email,password,env,passwordCheck) {
+ email=String(email||'').trim().toLowerCase();
+ if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||!password||password.length>256)return null;
+ const {results}=await db.prepare("SELECT DISTINCT p.person_id,p.display_name FROM persons p JOIN contact_methods c ON c.person_id=p.person_id WHERE p.life_status='living' AND c.method_type='email' AND lower(c.normalized_value)=?").bind(email).all();
+ if(results.length!==1)return null;
+ const person=results[0],permissions=await currentPermissions(db,person.person_id);
+ if(!permissions)return null;
+ const candidates=[
+ ['rabbi',permissions.rabbi,env.ADMIN_PASSWORD],
+ ['administrator',permissions.administrator,env.PRESIDENT_PASSWORD],
+ ['secretary',permissions.secretary||permissions.president,env.SECRETARY_PASSWORD],
+ ['board',permissions.board,env.BOARD_PASSWORD],
+ ['congregant',permissions.congregant,env.CONGREGATION_PASSWORD]
+ ];
+ for(const [credential,allowed,secret] of candidates){
+  if(allowed&&secret&&await passwordCheck(password,secret))return {personId:person.person_id,name:person.display_name,email,credential,permissions};
+ }
+ return null;
+}
