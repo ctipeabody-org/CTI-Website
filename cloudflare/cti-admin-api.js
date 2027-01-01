@@ -125,8 +125,12 @@ const sendResend=(env,options)=>{if(env.EMAIL_ENABLED!=='true')throw Error('Emai
 // Controlled single-address testing and manual Group campaigns are independent of
 // legacy newsletter or automatic reminder activation.
 const controlledTestTo=env=>String(env.CTI_TEST_EMAIL_TO||'').trim().toLowerCase();
-const controlledTestReady=env=>env.CTI_TEST_EMAIL_ENABLED==='true'&&!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM)&&/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(controlledTestTo(env));
-const groupSendingReady=async env=>{if(env.CTI_GROUP_EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true'||!env.RESEND_API_KEY||!env.CTI_ANNOUNCE_EMAIL_FROM||!env.CTI_MAILING_LISTS||!env.CTI_V2_DB)return false;const receipt=await env.CTI_MAILING_LISTS.get('email-config:controlled-test-receipt','json');return !!(receipt?.providerId&&receipt.sender===env.CTI_ANNOUNCE_EMAIL_FROM&&receipt.testRecipient===controlledTestTo(env)&&Number.isFinite(Date.parse(receipt.sentAt)));};
+const rabbiSender=env=>env.CTI_RABBI_EMAIL_FROM||'rabbi@ctipeabody.org';
+const communicationSender=(env,type)=>type==='rabbinical'?rabbiSender(env):env.CTI_ANNOUNCE_EMAIL_FROM;
+const senderAllowed=(env,sender)=>!!sender&&[env.CTI_ANNOUNCE_EMAIL_FROM,rabbiSender(env)].includes(sender);
+const receiptKey=(env,sender)=>sender===env.CTI_ANNOUNCE_EMAIL_FROM?'email-config:controlled-test-receipt':'email-config:controlled-test-receipt:rabbi';
+const controlledTestReady=(env,sender=env.CTI_ANNOUNCE_EMAIL_FROM)=>env.CTI_TEST_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&senderAllowed(env,sender)&&/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(controlledTestTo(env));
+const groupSendingReady=async (env,sender)=>{if(env.CTI_GROUP_EMAIL_ENABLED!=='true'||env.CTI_CAMPAIGN_QUEUE_ENABLED!=='true'||!env.RESEND_API_KEY||!env.CTI_MAILING_LISTS||!env.CTI_V2_DB)return false;if(sender===undefined)return await groupSendingReady(env,env.CTI_ANNOUNCE_EMAIL_FROM||null)||await groupSendingReady(env,rabbiSender(env));if(!senderAllowed(env,sender))return false;const receipt=await env.CTI_MAILING_LISTS.get(receiptKey(env,sender),'json');return !!(receipt?.providerId&&receipt.sender===sender&&receipt.testRecipient===controlledTestTo(env)&&Number.isFinite(Date.parse(receipt.sentAt)));};
 
 // Calendar attachment generation uses the same rules as the browser export.
 const eventCalendar=(()=>{
@@ -305,7 +309,7 @@ async function processEmailCampaigns(env){
   const rows=(await db.prepare("SELECT delivery_id,recipient FROM comm_delivery_history WHERE occurrence_key=? AND status='pending' ORDER BY delivery_id LIMIT 10").bind(campaign.campaign_key).all()).results;
   for(const row of rows){
    if(!eligible.has(row.recipient)||await env.CTI_MAILING_LISTS.get('unsubscribed:'+row.recipient)){await pause();return {status:'paused',reason:'Recipient eligibility changed'};}
-   if(!await groupSendingReady(env)){await pause();return {status:'paused',reason:'Group delivery disabled'};}
+   if(!await groupSendingReady(env,payload.from)){await pause();return {status:'paused',reason:'Sender delivery disabled or unverified'};}
    // Reserve uncertain before the external side effect. Interrupted work is never automatically retried.
    const reservation=await db.prepare("UPDATE comm_delivery_history SET status='uncertain' WHERE delivery_id=? AND status='pending'").bind(row.delivery_id).run();
    if(reservation.meta?.changes!==1){await pause();return {status:'paused'};}
@@ -1497,7 +1501,7 @@ if(url.pathname==='/congregational-email/config'&&request.method==='POST'){
 if(url.pathname==='/congregational-email/config'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS?.get('email-config:explicit-reply-to'))==='true';
- return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,fixedRabbiReplyTo:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:isAdministrator(role)&&controlledTestReady(env),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,deliveryEnabled:await groupSendingReady(env)});
+ return respond({ok:true,provider:'Resend',configured:!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM),sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,rabbiSender:rabbiSender(env),rabbiReplyToDefault:'rabbi@ctipeabody.org',editableReplyToDefault:explicitReplyTo?'':'notifications@ctipeabody.org',explicitReplyTo,testEnabled:isAdministrator(role)&&controlledTestReady(env),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,deliveryEnabled:await groupSendingReady(env)});
 }
 if(url.pathname==='/congregational-email/history'&&request.method==='GET'){
  if(!permitted(role,'email'))return respond({error:'Access not permitted'},403);
@@ -1559,11 +1563,10 @@ if(url.pathname==='/congregational-email'&&request.method==='POST'){
  if(!['shabbat','newsletter','event','custom','rabbinical'].includes(b.type)||typeof b.subject!=='string'||!b.subject.trim()||b.subject.length>200||typeof b.html!=='string'||b.html.length>80000||typeof b.text!=='string'||b.text.length>20000)return respond({error:'Invalid email draft'},400);
  if(!/^<(div|table)[\s>]/i.test(b.html.trim())||!b.html.includes('unsubscribe.html'))return respond({error:'Email template or unsubscribe link is missing'},400);
  if(b.type==='rabbinical'&&!isRabbi(role))return respond({error:'Rabbi access required'},403);
- const fixedReply=b.type==='rabbinical';
+ const sender=communicationSender(env,b.type);
  const explicitReplyTo=env.CTI_REQUIRE_EXPLICIT_REPLY_TO==='true'||(await env.CTI_MAILING_LISTS.get('email-config:explicit-reply-to'))==='true';
- const replyTo=fixedReply?'rabbi@ctipeabody.org':String(b.replyTo??(explicitReplyTo?'':'notifications@ctipeabody.org')).trim();
+ const replyTo=String(b.replyTo??(b.type==='rabbinical'?'rabbi@ctipeabody.org':explicitReplyTo?'':'notifications@ctipeabody.org')).trim();
  if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(replyTo))return respond({error:'Enter a valid Reply-To email address'},400);
- if(fixedReply&&b.replyTo!==undefined&&b.replyTo!==replyTo)return respond({error:'Rabbinical Reply-To is fixed'},400);
  let eventAttachment=null,attachmentRevision=null;
  if(b.type==='event'){
   if(typeof b.eventId!=='string'||!b.eventId)return respond({error:'Select a published event'},400);
@@ -1632,32 +1635,31 @@ const category=individual?'rabbinical-person':selected.group_id;
  }
  const unique=records.map(x=>x.email);
  const recipients=records.filter(x=>x.eligible).map(x=>x.email);
- const configured=!!(env.RESEND_API_KEY&&env.CTI_ANNOUNCE_EMAIL_FROM);
- const enabled=!individual&&await groupSendingReady(env)&&!!await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
+ const configured=!!(env.RESEND_API_KEY&&sender);
+ const enabled=!individual&&await groupSendingReady(env,sender)&&!!await db.prepare("SELECT name FROM sqlite_master WHERE name='comm_email_campaigns' AND type='table'").first();
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(JSON.stringify(value))))).map(v=>v.toString(16).padStart(2,'0')).join('');
  const draftHash=await digest([b.type,b.subject,b.html,b.text,b.eventId,b.issueUrl,b.attachments,replyTo,category,attachmentRevision,b.personId,b.recipientEmail,b.templateId]);
- const reviewFingerprint=await digest([draftHash,recipients,env.CTI_ANNOUNCE_EMAIL_FROM||null]);
+ const reviewFingerprint=await digest([draftHash,recipients,sender||null]);
 
- if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&controlledTestReady(env),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,sender:env.CTI_ANNOUNCE_EMAIL_FROM||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
+ if(b.action==='preflight')return respond({ok:true,total:unique.length,suppressed:records.filter(x=>!x.eligible).length,recipientSource:'persons',reviewFingerprint,category,recipients:records.filter(x=>x.eligible).map(x=>({email:x.email,names:x.people.filter(p=>p.eligible).map(p=>p.name)})),eligible:recipients.length,configured,enabled,testEnabled:isAdministrator(role)&&controlledTestReady(env,sender),testRecipient:isAdministrator(role)?controlledTestTo(env)||null:null,sender:sender||null,siteOrigin:siteOrigin(env),replyTo,attachmentCount:b.type==='custom'?(b.attachments||[]).length:['newsletter','event'].includes(b.type)?1:0,attachmentBytes:b.type==='custom'?(b.attachments||[]).reduce((n,f)=>n+Math.floor(f.content.length*3/4)-(f.content.endsWith('==')?2:f.content.endsWith('=')?1:0),0):null});
  if(b.action==='test'){
   if(!isAdministrator(role)||b.confirm!==true)return respond({error:'Rabbi test confirmation required'},403);
-  if(!controlledTestReady(env))return respond({error:'Test delivery is disabled'},503);
+  if(!controlledTestReady(env,sender))return respond({error:'Test delivery is disabled'},503);
   const to=controlledTestTo(env);
   if(!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to)||b.testRecipient!==to)return respond({error:'Confirm the configured test address'},400);
   if(b.reviewFingerprint!==reviewFingerprint)return respond({error:'Review the exact message again'},409);
   if(b.testAttempt!==undefined&&!/^[a-f0-9-]{36}$/i.test(b.testAttempt))return respond({error:'Invalid test attempt'},400);
-  const payload={from:env.CTI_ANNOUNCE_EMAIL_FROM,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:['custom','rabbinical'].includes(b.type)&&b.attachments?.length?{attachments:b.attachments}:{})};
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,env.CTI_ANNOUNCE_EMAIL_FROM,b.testAttempt||null])},body:JSON.stringify(payload)});
+  const payload={from:sender,to:[to],subject:'[CTI TEST] '+b.subject.trim(),html:b.html,text:b.text,...(replyTo?{reply_to:replyTo}:{}),...(eventAttachment?{attachments:[eventAttachment]}:newsletterAttachment?{attachments:[newsletterAttachment]}:['custom','rabbinical'].includes(b.type)&&b.attachments?.length?{attachments:b.attachments}:{})};
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json','Idempotency-Key':'cti-test-'+await digest([draftHash,to,sender,b.testAttempt||null])},body:JSON.stringify(payload)});
   if(!response.ok)return respond({error:'Test submission not confirmed',providerStatus:response.status},502);
   const receipt=await response.json();if(!receipt.id)return respond({error:'Test receipt missing; inspect provider before retrying'},502);
-  await env.CTI_MAILING_LISTS.put('email-config:controlled-test-receipt',JSON.stringify({providerId:receipt.id,sender:env.CTI_ANNOUNCE_EMAIL_FROM,testRecipient:to,sentAt:new Date().toISOString()}));
+  await env.CTI_MAILING_LISTS.put(receiptKey(env,sender),JSON.stringify({providerId:receipt.id,sender:sender,testRecipient:to,sentAt:new Date().toISOString()}));
   return respond({ok:true,test:true,providerId:receipt.id,recipient:to});
  }
  if(b.action!=='send'||b.confirm!==true)return respond({error:'Explicit send confirmation required'},400);
  if(!configured||!enabled)return respond({error:'Live sending is locked pending verified DNS, provider setup, and durable delivery safeguards'},503);
  if(!recipients.length)return respond({error:'No eligible recipients'},400);
  if(recipients.length>500)return respond({error:'Campaign exceeds current 500-recipient reservation limit'},400);
- const sender=env.CTI_ANNOUNCE_EMAIL_FROM;
  if(!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(sender)&&!/^.{1,80}<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/.test(sender))return respond({error:'Invalid sender configuration'},503);
  const site=siteOrigin(env)+'/';
  if(!b.html.includes(site+'unsubscribe.html'))return respond({error:'Unsubscribe URL must match configured website origin'},400);
