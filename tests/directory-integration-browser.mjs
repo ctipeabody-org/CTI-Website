@@ -59,6 +59,15 @@ try{
  const signStaff=async()=>{await page.goto(base+'/admin/login.html');await page.getByLabel('Registered email').fill('p00002@example.test');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/admin/groups.html');await page.locator('#detail').waitFor({state:'visible'})};
  // Staff enables one Group via real staff UI and authenticated Person identity.
  await signStaff();
+ const existingToken=await page.evaluate(()=>localStorage.getItem('ctiPersonSessionV2'));
+ const loginCount=calls.filter(c=>c.path==='/person-session'&&c.action===null).length;
+ await page.goto(base+'/resources.html');
+ await page.getByText('Signed in as Fixture Relative',{exact:true}).waitFor();
+ await page.getByRole('link',{name:'Website Admin',exact:true}).click();
+ await page.waitForURL('**/admin/groups.html');await page.locator('#detail').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ctiPersonSessionV2')),existingToken);
+ await page.goto(base+'/admin/login.html');await page.waitForURL('**/admin/groups.html');await page.locator('#detail').waitFor({state:'visible'});
+ assert.equal(calls.filter(c=>c.path==='/person-session'&&c.action===null).length,loginCount,'Public/Admin navigation and a direct login revisit must not request another password');
  await page.getByRole('combobox',{name:'Group',exact:true}).selectOption('G1');
  await page.getByRole('heading',{name:'Fixture interest',exact:true}).waitFor();
  const policy=page.getByLabel('Allow congregants to join or leave this Group in Edit My Information');
@@ -71,7 +80,7 @@ try{
  assert.equal(rows("SELECT changed_by_person_id FROM change_history WHERE source='Groups'")[0].changed_by_person_id,'P00002');
  // Congregant browses private Directory and stages every category in one draft.
  await page.goto(base+'/directory.html');
- await page.getByRole('button',{name:'Sign out'}).waitFor();await page.getByRole('button',{name:'Sign out'}).click();
+ await page.getByRole('button',{name:'Sign out of CTI',exact:true}).waitFor();await page.getByRole('button',{name:'Sign out of CTI',exact:true}).click();
  await page.getByLabel('Registered email').fill('p00001@example.test');
  await page.getByLabel('Congregation password').fill(env.CONGREGATION_PASSWORD);
  await page.getByRole('button',{name:'Authenticate',exact:true}).click();
@@ -157,7 +166,7 @@ try{
  await page.goto(base+'/directory.html');
  await page.getByLabel('Search directory').waitFor();
  assert.equal(calls.filter(c=>c.path==='/person-session'&&c.action===null).length,memberLoginCount,'Directory, Meldatho Update and Notifications reuse one sign-in');
- await page.getByRole('button',{name:'Sign out'}).click();
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await page.getByRole('button',{name:'Authenticate',exact:true}).waitFor();
  await page.goto(base+'/update-meldatho.html?id=P00004');
  await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
