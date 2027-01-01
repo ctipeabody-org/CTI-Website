@@ -11,9 +11,23 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
  await page.route('**/*',async route=>{
  const u=new URL(route.request().url()),method=route.request().method();
+ if(u.origin===origin&&u.pathname.endsWith('/docs/rabbinical-reconciliation-2026-12-19.json'))return route.fulfill({json:{records:[]}});
+ if(u.origin===origin&&u.pathname.endsWith('/content/dvar-torah/index.json'))return route.fulfill({json:{items:[{book:2,portion:1,year:2027,name:'Shemot',title:'Fixture Torah',category:'weekly',date:'2027-01-01',status:'published'}]}});
  if(u.origin===origin)return route.continue();
  if(method==='OPTIONS')return route.fulfill({status:204,headers});
  const json=(data,status=200)=>route.fulfill({json:data,status,headers});
+ if(u.hostname==='accounts.google.com')return route.fulfill({contentType:'application/javascript',body:'window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({access_token:"fixture",expires_in:3600})})}}};'});
+ if(u.hostname==='www.googleapis.com'){
+  const folder='application/vnd.google-apps.folder',doc='application/vnd.google-apps.document';
+  const q=u.searchParams.get('q')||'';
+  if(q.includes('1Wi2TdXf0v-psdEULePqceghjZG5Ns9uF'))return json({files:[{id:'fixture-portion-folder',name:'2-1 Shemot',mimeType:folder}]});
+  if(q.includes('fixture-portion-folder'))return json({files:[{id:'fixture-year-folder',name:'5787',mimeType:folder}]});
+  if(q.includes('fixture-year-folder'))return json({files:[{id:'fixture-reader-file',name:'2027 — Shemot — ReaderPath — Fixture — APPROVED',mimeType:doc},{id:'fixture-email-file',name:'2027 — Shemot — EmailPath — Fixture — APPROVED',mimeType:doc}]});
+  if(u.pathname.includes('fixture-reader-file'))return route.fulfill({body:'# Fixture Torah\n\nReader fixture.',headers});
+  if(u.pathname.includes('fixture-email-file'))return route.fulfill({body:'Subject: Fixture subject\n\nשלום **email** [Source](https://example.invalid/source)',headers});
+  return json({files:[]});
+ }
+ if(u.hostname==='www.hebcal.com')return json({items:[{category:'parashat',title:'Parashat Shemot',date:'2027-01-02'}]});
  if(u.hostname.includes('workers.dev')){
   const b=method==='POST'?route.request().postDataJSON():null;
   apiCalls.push({path:u.pathname,body:b});
@@ -27,6 +41,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   if(u.pathname==='/torah/source')return json({sha:'source',content:'שלום **bold** [Source](https://example.invalid/source)\n\nNext paragraph.'});
   if(u.pathname==='/torah/draft')return json(method==='POST'?{sha:'draft'}:{sha:null,draft:null});
   if(u.pathname==='/torah/schedule')return json({item:null});
+  if(u.pathname==='/torah/email-source')return json({ok:true,item:{}});
   return json({error:'unexpected fixture API'},404)
  }
  if(u.hostname==='ctipeabody-org.github.io'){
@@ -60,6 +75,13 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  await page.locator('#editReader').click();await page.waitForFunction(()=>document.querySelector('#selectionStatus').textContent.includes('saved privately'));
  const saved=apiCalls.filter(x=>x.path==='/torah/draft'&&x.body).at(-1).body;
  assert.match(saved.content,/שלום \*\*revised\*\*/);assert.match(saved.content,/Second paragraph/);
+ await page.locator('#connect').click();await page.locator('#year').waitFor();await page.waitForFunction(()=>document.querySelector('#email').value.includes('Fixture subject'));
+ const emailEditor=page.frameLocator('#emailPreview').locator('#editable-email-body[contenteditable="true"]');await emailEditor.waitFor();
+ await emailEditor.evaluate(el=>{el.innerHTML='<p>שלום <strong>revised email</strong> <a href="https://example.invalid/source">Source</a></p>';el.dispatchEvent(new InputEvent('input',{bubbles:true}))});
+ assert.match(await page.locator('#email').inputValue(),/\*\*revised email\*\*/);
+ assert.equal(await page.locator('#torahEmailSubject').inputValue(),'Fixture subject');
+ await page.locator('#reviewTorahEmail').click();await page.waitForFunction(()=>document.querySelector('#torahEmailStatus').textContent.includes('Live sending locked'));
+ const torah=apiCalls.filter(x=>x.path==='/congregational-email').at(-1).body;assert.equal(torah.audience,'g-torah');assert.equal(torah.subject,'Fixture subject');assert.match(torah.html,/<strong>revised email<\/strong>/);assert.match(torah.html,/https:\/\/example.invalid\/source/);assert.equal(await page.locator('#sendTorahEmail').isDisabled(),true);
  assert.equal(apiCalls.filter(x=>x.path==='/congregational-email'&&x.body?.action!=='preflight').length,0);
  console.log('PASS canonical Groups, secretary inline formatting, locked preflight, group failure closure and direct Reader draft save');
  }finally{await browser?.close();server.close()}
