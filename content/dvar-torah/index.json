@@ -282,6 +282,21 @@
       ],
       "status": "published",
       "date": "2026-09-21"
+    },
+    {
+      "book": 2,
+      "portion": 1,
+      "year": 2027,
+      "name": "Shemot",
+      "title": "**A Name Worth Remembering**",
+      "category": "weekly",
+      "byline": "A Reader’s Edition · Rabbi Phillip Blue",
+      "eyebrow": "D’var Torah · Shemot · January 1, 2027",
+      "description": "",
+      "podcast": "https://podcasts.apple.com/us/podcast/a-name-worth-remembering/id6821008829?i=1000810441322&uo=4",
+      "legacyIds": [],
+      "status": "published",
+      "date": "2027-01-01"
     }
   ]
 }
