@@ -1,8 +1,8 @@
 name: Group authorization verification
 on:
   push:
-    branches: [main]
-    paths: ['cloudflare/group-authorization.js','tests/group-authorization.test.mjs','.github/workflows/group-authorization-test.yml']
+    branches: [main, auth-person-session]
+    paths: ['cloudflare/group-authorization.js','cloudflare/cti-admin-api.js','tests/group-authorization.test.mjs','tests/person-authentication.test.mjs','.github/workflows/group-authorization-test.yml','admin/**','assets/person-session.js']
 permissions:
   contents: read
 jobs:
@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/group-authorization.test.mjs
+      - run: node --test tests/group-authorization.test.mjs tests/person-authentication.test.mjs
