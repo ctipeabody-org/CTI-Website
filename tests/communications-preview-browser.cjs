@@ -47,12 +47,13 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  if(u.hostname==='ctipeabody-org.github.io'){
   if(u.pathname.endsWith('/services.json'))return json({services:[]});
   if(u.pathname.endsWith('/newsletters.json'))return json({issues:[]});
-  if(u.pathname.endsWith('/meldados.json'))return json({people:[]});
+  if(u.pathname.endsWith('/meldados.json'))throw Error('Retired Meldatho JSON must not be requested');
  }
  return route.abort();
  });
  await page.goto(origin+'/admin/email.html?type=custom');
  await page.locator('#audience option[value="g-admin"]').waitFor({state:'attached'});
+ assert.doesNotMatch(await page.locator('#status').innerText(),/Could not load all source records/);
  assert.deepEqual(await page.locator('#audience option').evaluateAll(es=>es.map(e=>e.value)),['',...groups.map(g=>g.group_id)]);
  await page.locator('#audience').selectOption('g-admin');
  await page.locator('#preview-message').waitFor();
