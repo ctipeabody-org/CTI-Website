@@ -76,9 +76,9 @@ async function recoverRemote(seq){
  remoteReady=false;remoteRevision=null;if(!source)return;
  const key=CTITorahFiles.key(source);
  try{const result=await CTIAuth.api('/torah/draft?recordId='+encodeURIComponent(key));if(seq!==loadId)return;
- remoteRevision=result.sha||null;remoteReady=true;
+ remoteRevision=result.sha||null;remoteReady=true;attachPreview('reader');
  const d=result.draft;if(d&&!d.approved&&typeof d.content==='string'&&d.content!==$('reader').value&&confirm('Recover private Reader draft saved '+(d.updatedAt||'previously')+'? This replaces the current preview only.')){$('reader').value=d.content;rememberEdition('reader',d.content);updatePreviews()}
- }catch(e){if(seq===loadId){if(proposedRecord&&/404|Valid new weekly record required/i.test(e.message)){remoteReady=true;return}publication('Private draft lookup unavailable: '+e.message)}}
+ }catch(e){if(seq===loadId){if(proposedRecord&&/404|Valid new weekly record required/i.test(e.message)){remoteReady=true;attachPreview('reader');return}publication('Private draft lookup unavailable: '+e.message)}}
 }
 async function savePrivateReader(text,seq){
  if(!source||seq!==loadId||!remoteReady)throw Error('Private draft not ready. Reload the edition before saving.');
@@ -103,8 +103,8 @@ function sourcePrefix(mode,text){
 }
 function attachPreview(mode){
  const el=previewBody(mode),toolbar=$(mode+'Toolbar');
- if(!el||!$(mode).value.trim()||!recoveryKey){toolbar.replaceChildren();return}
- const seq=loadId,prefix=sourcePrefix(mode,$(mode).value);
+ if(!el||!$(mode).value.trim()||!recoveryKey||mode==='reader'&&source&&!remoteReady){toolbar.replaceChildren();return}
+ if(el.dataset.ctiPreviewBound==='true')return;el.dataset.ctiPreviewBound='true';const seq=loadId,prefix=sourcePrefix(mode,$(mode).value);
  CTIPreviewEditor.bind(el,body=>{
   if(seq!==loadId)return;
   const text=prefix+CTIPreviewEditor.body(body);
