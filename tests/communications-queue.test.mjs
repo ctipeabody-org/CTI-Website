@@ -43,6 +43,14 @@ test('manual Group delivery requires controlled test receipt, explicit flags and
   assert.equal(rows("SELECT COUNT(*) AS n FROM comm_delivery_history WHERE status='sent'")[0].n,3);
   assert.deepEqual(rows('PRAGMA foreign_key_check'),[]);
   pending=[];await worker.scheduled({},env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(network.length,4);
+  // A scheduled campaign reserves all recipients but must not submit any before release.
+  const planned={...body,subject:'Scheduled Torah',scheduleDate:'2099-01-02',scheduleTime:'14:30'};
+  const plan=await call('/congregational-email',{...planned,action:'preflight'},token);assert.equal(plan.status,200);assert.equal(plan.data.releaseAt,'2099-01-02T19:30:00.000Z');
+  assert.equal((await call('/congregational-email',{...planned,scheduleTime:'14:31',action:'schedule',confirm:true,reviewFingerprint:plan.data.reviewFingerprint},token)).status,409);
+  const scheduled=await call('/congregational-email',{...planned,action:'schedule',confirm:true,reviewFingerprint:plan.data.reviewFingerprint},token);assert.equal(scheduled.status,202,JSON.stringify(scheduled.data));assert.equal(scheduled.data.status,'scheduled');assert.equal(scheduled.data.releaseAt,plan.data.releaseAt);assert.equal(network.length,4);
+  pending=[];await worker.scheduled({},env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(network.length,4,'No early provider submissions');
+  sql.prepare('UPDATE comm_email_schedule SET release_at=? WHERE campaign_key=?').run('2000-01-01T00:00:00.000Z',scheduled.data.campaignKey);
+  pending=[];await worker.scheduled({},env,{waitUntil:p=>pending.push(p)});await Promise.all(pending);assert.equal(network.length,7,'Due campaign is processed');assert.ok(network.slice(4).every(x=>x.from===env.CTI_RABBI_EMAIL_FROM));
   env.CTI_GROUP_EMAIL_ENABLED='false';assert.equal((await pre()).enabled,false);
  }finally{globalThis.fetch=prior}
 });
