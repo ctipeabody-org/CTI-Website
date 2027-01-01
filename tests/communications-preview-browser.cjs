@@ -67,7 +67,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  failGroups=true;await page.reload();await page.locator('#audience option').first().waitFor({state:'attached'});await page.waitForFunction(()=>document.querySelector('#audience-hint').textContent.includes('Groups unavailable'));
  assert.equal(await page.locator('#audience').isDisabled(),true);const count=apiCalls.filter(x=>x.path==='/congregational-email').length;
  await page.locator('#review-recipients').click();await page.waitForFunction(()=>document.querySelector('#readiness').textContent.includes('Groups unavailable'));assert.equal(apiCalls.filter(x=>x.path==='/congregational-email').length,count);
- role='rabbi';await page.goto(origin+'/admin/torah-studio.html');await page.locator('#historicalRecord option').nth(1).waitFor({state:'attached'});
+ failGroups=false;role='rabbi';await page.goto(origin+'/admin/torah-studio.html');await page.locator('#historicalRecord option').nth(1).waitFor({state:'attached'});
  await page.locator('#historicalRecord').selectOption({index:1});await page.locator('#loadHistorical').click();
  const editor=page.frameLocator('#readerPreview').locator('.sermon[contenteditable="true"]');await editor.waitFor();
  await editor.evaluate(el=>{el.innerHTML='<p>שלום <strong>revised</strong> <a href="https://example.invalid/source">Source</a></p><p>Second paragraph</p>';el.dispatchEvent(new InputEvent('input',{bubbles:true}))});
@@ -80,7 +80,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
  await emailEditor.evaluate(el=>{el.innerHTML='<p>שלום <strong>revised email</strong> <a href="https://example.invalid/source">Source</a></p>';el.dispatchEvent(new InputEvent('input',{bubbles:true}))});
  assert.match(await page.locator('#email').inputValue(),/\*\*revised email\*\*/);
  assert.equal(await page.locator('#torahEmailSubject').inputValue(),'Fixture subject');
- await page.locator('#reviewTorahEmail').click();await page.waitForFunction(()=>document.querySelector('#torahEmailStatus').textContent.includes('Live sending locked'));
+ await page.locator('#reviewTorahEmail').click();await page.waitForFunction(()=>/Live sending locked|Review failed/.test(document.querySelector('#torahEmailStatus').textContent));assert.match(await page.locator('#torahEmailStatus').innerText(),/Live sending locked/);
  const torah=apiCalls.filter(x=>x.path==='/congregational-email').at(-1).body;assert.equal(torah.audience,'g-torah');assert.equal(torah.subject,'Fixture subject');assert.match(torah.html,/<strong>revised email<\/strong>/);assert.match(torah.html,/https:\/\/example.invalid\/source/);assert.equal(await page.locator('#sendTorahEmail').isDisabled(),true);
  assert.equal(apiCalls.filter(x=>x.path==='/congregational-email'&&x.body?.action!=='preflight').length,0);
  console.log('PASS canonical Groups, secretary inline formatting, locked preflight, group failure closure and direct Reader draft save');
