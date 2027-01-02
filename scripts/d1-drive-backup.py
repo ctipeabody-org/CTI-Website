@@ -56,7 +56,10 @@ def oauth_token(credential):
     if not all(isinstance(credential.get(k),str) and credential[k] for k in required):
         raise BackupError("OAuth credential is incomplete")
     _,_,body = request("Google OAuth", "https://oauth2.googleapis.com/token", "POST", {"Content-Type":"application/x-www-form-urlencoded"}, urllib.parse.urlencode({**{k:credential[k] for k in required},"grant_type":"refresh_token"}).encode())
-    token = json.loads(body).get("access_token")
+    result = json.loads(body)
+    if set(result.get("scope","").split()) != {"https://www.googleapis.com/auth/drive.file"}:
+        raise BackupError("OAuth token must be restricted to drive.file; no broad Drive access accepted")
+    token = result.get("access_token")
     if not isinstance(token,str) or not token:
         raise BackupError("Google OAuth did not return access token")
     return token
