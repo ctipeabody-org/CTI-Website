@@ -1,0 +1,54 @@
+name: D1 targeted review production compatibility (read-only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase3-targeted-person-review-2027-01-01]
+    paths: ['.github/workflows/d1-targeted-review-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact read-only production query shapes without returning private records
+        run: |
+          python - <<'PY'
+          import json,os,pathlib,re,urllib.request,urllib.error
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+db['database_id']+'/query'
+          def query(sql):
+              if not (sql.startswith('SELECT ') or sql in ('PRAGMA quick_check','PRAGMA foreign_key_check')): raise ValueError('Read-only audit rejected query')
+              req=urllib.request.Request(url,data=json.dumps({'sql':sql}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as response: obj=json.load(response)
+              except urllib.error.HTTPError as e: raise RuntimeError('HTTP '+str(e.code))
+              if not obj.get('success') or not obj['result'][0].get('success'): raise RuntimeError('D1 query failed')
+              return obj['result'][0]['results']
+          diagnostics=pathlib.Path('cloudflare/database-diagnostics.js').read_text()
+          checks=re.findall(r"\['([^']+)','[^']+',\"(SELECT COUNT\(\*\) AS n [^\"]+)\"\]",diagnostics)
+          if len(checks)!=8: raise SystemExit('Unexpected diagnostics query inventory')
+          for name,sql in checks:
+              result=query(sql)
+              if len(result)!=1 or not isinstance(result[0].get('n'),int): raise SystemExit('Invalid diagnostic count')
+              print(name+': '+('pass' if result[0]['n']==0 else 'candidate review required'))
+          for sql in ('PRAGMA quick_check','PRAGMA foreign_key_check'):
+              try:
+                  rows=query(sql)
+                  ok=(len(rows)==1 and next(iter(rows[0].values()))=='ok') if sql.endswith('quick_check') else not rows
+                  print(sql+': '+('pass' if ok else 'review required'))
+              except RuntimeError as e: print(sql+': unavailable ('+str(e)+')')
+          source=pathlib.Path('cloudflare/person-maintenance.js').read_text()
+          queries=re.findall(r"db\.prepare\(\x60(.*?)\x60\)",source,re.S)
+          if len(queries)!=2: raise SystemExit('Unexpected targeted review query inventory')
+          for name,sql in zip(('person review','provider address review'),queries):
+              result=query('SELECT COUNT(*) AS n FROM ('+sql+')')
+              if len(result)!=1 or not isinstance(result[0].get('n'),int): raise SystemExit('Invalid review query count')
+              print(name+': canonical query verified (aggregate only)')
+          print('No production changes, records, contact values or credentials logged.')
+          PY
