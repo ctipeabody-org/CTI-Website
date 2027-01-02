@@ -1,27 +1,22 @@
-# CTI encrypted scheduled D1 backups
+# CTI private encrypted backups
 
-The scheduled workflow runs daily at 09:37 UTC (04:37 EST / 05:37 EDT) on main. It is disabled until the repository Actions variable `CTI_BACKUPS_ENABLED` is set to `true`. Manual runs on main are available for the first verified backup. No plaintext, private key, credentials, backup artifact, or record payload is published in GitHub. No automatic deletion or retention policy is enabled. GitHub scheduled runs may be delayed; check Actions failures and Drive file dates. The operator retains the private recovery key independently of Drive and GitHub.
+The nightly GitHub Actions workflow runs at 09:37 UTC (04:37 EST / 05:37 EDT), after initial verification and activation. It exports the canonical production D1 database read-only and encrypts it before upload. A full Git bundle includes all branches and tags (including assets) and Git LFS objects if present. A matching website snapshot is stored only when the branch/tag manifest changes. Every database release identifies its matching site snapshot.
 
-## One-time setup by the authorized owner
+Destination: the private organization repository [CTI-Backups](https://github.com/ctipeabody-org/CTI-Backups/releases). The workflow verifies the destination is private and checks encryption with a local decryption round trip. It downloads the ciphertext after uploading a draft release and checks SHA-256 before publishing. Nothing is uploaded to the public website repository. Production writes are not permitted.
 
-1. In Google Cloud Console create a Desktop OAuth client, enable Drive API, and configure OAuth consent for the intended Google account. Use a durable production OAuth consent configuration rather than an external testing configuration with seven-day refresh tokens. Download the client JSON securely to your computer.
-2. Install Google's official `google-auth-oauthlib` library locally in an isolated Python environment. Run `python scripts/d1-drive-backup-setup.py --client /private/client.json --output /private/cti-drive-oauth.json` (replace paths with your own). Sign in to the intended Drive account and authorize only `drive.file`. This creates a new owner-only folder accessible to that OAuth client. Move the new folder under the approved private CTI backup folder in Google Drive; do not share it. The setup helper prints the new folder ID, not the refresh token. Do not use a full-Drive token.
-3. Generate a dedicated GPG recovery encryption key on an authorized local computer, protected by a passphrase (e.g. `gpg --quick-generate-key "CTI Backup Recovery" rsa3072 encrypt 0`). Preserve an independently protected offline copy of the private key and passphrase; test recovery. Export only the armored public key (`gpg --armor --export FINGERPRINT`) and record the primary fingerprint (`gpg --fingerprint`).
-4. In the canonical repository Settings → Secrets and variables → Actions, set the following **repository secrets** directly in GitHub (never in chat, code, documentation, CI output, or a committed file):
+## One-time activation (no local software)
 
-| Secret | Value |
-|---|---|
-| CTI_BACKUP_DRIVE_OAUTH | Full contents of the local restricted-scope OAuth JSON |
-| CTI_BACKUP_DRIVE_FOLDER_ID | ID of the new OAuth-created owner-only folder |
-| CTI_BACKUP_GPG_PUBLIC_KEY | Armored recovery public key only |
-| CTI_BACKUP_GPG_FINGERPRINT | Verified primary public key fingerprint |
+In the source repository Settings → Secrets and variables → Actions, configure:
 
-The existing Cloudflare API token/account secrets are reused; no production write is performed. Do not add the private key or its passphrase to GitHub. Restrict repository write access and protect the main branch. Safely remove the local OAuth credential working file after confirming GitHub saved it, or retain it securely outside the repository.
+- CTI_BACKUP_REPO_TOKEN: fine-grained GitHub token limited to CTI-Backups only, with Contents read/write and Metadata read. Do not use a broad token. Renew before expiry.
+- CTI_BACKUP_PASSPHRASE: unique random passphrase of at least 28 characters; preserve the same passphrase independently in a password manager. Never paste credentials into chat, repository files, or workflow logs. This passphrase is stored as a GitHub Actions secret and used for AES-256 symmetric OpenPGP encryption. It is not independently protected from someone with the ability to modify a secret-using workflow; restrict source repository write access.
 
-5. Run the `CTI encrypted D1 backup to Google Drive` workflow manually from main. It verifies the private folder and key before export, validates the production binding by identifier, encrypts locally, uploads ciphertext directly to the verified destination, and checks the object's owner-only ACL, SHA-256 and size. Confirm the encrypted file in Drive. On your recovery computer, decrypt a copy and verify the independent private key works; do not restore into production. If the manual run and recovery check pass, create repository Actions variable `CTI_BACKUPS_ENABLED` with value `true`.
+Existing Cloudflare API secrets are reused. Manually run the workflow on main and confirm the database release and linked site snapshot in the private repo. Only then set Actions variable CTI_BACKUPS_ENABLED to true.
 
-## Recovery and operations
+## Independent copy and recovery
 
-Download the encrypted file to an authorized private recovery computer. Decrypt with `gpg --output backup.sql --decrypt cti-d1-....sql.gpg`. Restore only to a newly created isolated D1 database; see official D1 import/export documentation. Check schema, integrity, foreign keys and record counts before deciding whether to recover production. A production restore is a separate explicitly authorized operation. The synthetic remote recovery rehearsal is available separately.
+Periodically download the latest encrypted database release and its matching encrypted site archive from the private release page and place both in the existing private CTI Google Drive backup folder. No Google API access or custom OAuth is used. The passphrase must be kept separately from both backup destinations.
 
-Inspect GitHub Actions and Drive periodically for freshness. If the job fails, check the safe failure category, folder visibility, OAuth validity and encryption key. Do not disable permission/identity guards to force a backup. If credentials or any key are compromised, revoke/rotate immediately; preserve old recovery keys for historical backups. No auto-deletion is configured pending a separate retention decision.
+Encrypted files are standard OpenPGP GPG symmetric files. An authorized recovery computer may use a compatible OpenPGP application or GPG to decrypt. The site archive contains the Git bundle, branch/tag manifest, and LFS objects if present. Restore into a separate repository and D1 database first, verify all refs/schema/integrity/record counts, and only then consider a separate explicitly authorized production restore. Store old passphrases securely if rotating; retain the original passphrase for prior releases.
+
+Review run status, latest release dates, and token expiry. No automatic deletion has been approved. A failed draft release is not a completed backup; inspect it before retrying. GitHub schedules may be delayed; storage usage should be monitored. Large assets over the verified upload limit fail safely. No retention changes or paid services are configured.
