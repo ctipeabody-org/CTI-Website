@@ -28,6 +28,9 @@ jobs:
       - name: Isolated Worker simulation
         if: always()
         run: node tests/worker-simulation.mjs
+      - name: Canonical database diagnostics and authorization
+        if: always()
+        run: node --experimental-sqlite --test tests/database-diagnostics.test.mjs tests/person-authentication.test.mjs
       - name: Admin smoke tests
         if: always()
         run: node tests/admin-smoke.cjs
