@@ -470,6 +470,26 @@
       "navigation_section": null,
       "dependencies": null,
       "status": "review-required"
+    },
+    {
+      "id": "CTI-PAGE-100",
+      "path": "backup-app.html",
+      "title": "CTI Encrypted Database Backup",
+      "visibility": "public",
+      "purpose": "OAuth application identity and privacy link",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "active"
+    },
+    {
+      "id": "CTI-PAGE-101",
+      "path": "backup-privacy.html",
+      "title": "CTI Encrypted Database Backup Privacy Notice",
+      "visibility": "public",
+      "purpose": "Google OAuth backup application privacy notice",
+      "navigation_section": null,
+      "dependencies": null,
+      "status": "active"
     }
   ]
 }
