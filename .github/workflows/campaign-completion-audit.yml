@@ -1,0 +1,52 @@
+name: Scheduled campaign completion audit (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      release_at:
+        description: Scheduled UTC release timestamp
+        required: true
+        type: string
+  push:
+    branches: [phase3-recovery-readiness-2027-01-01]
+    paths: ['.github/workflows/campaign-completion-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RELEASE_AT: ${{ inputs.release_at || '2027-01-01T19:30:00Z' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify unique completed scheduled campaign and accepted submission totals
+        run: |
+          python - <<'PY'
+          import json,os,urllib.request,urllib.error
+          cfg=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x for x in cfg['d1_databases'] if x['binding']=='CTI_V2_DB')
+          url='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+db['database_id']+'/query'
+          sql="""SELECT c.status,c.recipient_count,COUNT(h.delivery_id) AS total,
+              COUNT(DISTINCT lower(trim(h.recipient))) AS unique_recipients,
+              SUM(CASE WHEN h.status='sent' THEN 1 ELSE 0 END) AS accepted,
+              COUNT(DISTINCT CASE WHEN h.status='sent' THEN h.provider_id END) AS distinct_provider_ids,
+              SUM(CASE WHEN h.status IN ('pending','processing') THEN 1 ELSE 0 END) AS pending
+              FROM comm_email_campaigns c JOIN comm_email_schedule s ON s.campaign_key=c.campaign_key
+              LEFT JOIN comm_delivery_history h ON h.occurrence_key=c.campaign_key
+              WHERE c.category='dvar-torah' AND datetime(s.release_at)=datetime(?)
+              GROUP BY c.campaign_key"""
+          req=urllib.request.Request(url,data=json.dumps({'sql':sql,'params':[os.environ['RELEASE_AT']]}).encode(),headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'})
+          try:
+              with urllib.request.urlopen(req,timeout=30) as result: data=json.load(result)
+          except urllib.error.HTTPError as e: raise SystemExit('D1 read HTTP '+str(e.code))
+          if not data.get('success') or not data['result'][0].get('success'): raise SystemExit('D1 audit query failed')
+          rows=data['result'][0]['results']
+          if len(rows)!=1: raise SystemExit('Expected a unique scheduled Dvar Torah campaign')
+          x=rows[0]
+          if x['total']!=x['recipient_count'] or x['unique_recipients']!=x['total']: raise SystemExit('Recipient ledger mismatch or duplicate recipients')
+          if x['status']!='complete' or x['accepted']!=x['total'] or x['distinct_provider_ids']!=x['total'] or x['pending']!=0: raise SystemExit('Campaign not yet fully accepted; review private history before any action')
+          print('Exactly one scheduled campaign. Complete; all reviewed recipient submissions accepted. Unique recipient entries and provider IDs; no pending submissions.')
+          print('No recipient addresses, campaign keys, provider IDs, counts, or secret values logged. No sends or writes. Provider acceptance does not prove inbox delivery.')
+          PY
