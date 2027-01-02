@@ -22,16 +22,21 @@ jobs:
           config=json.load(open('cloudflare/wrangler.jsonc'))
           db=next(x for x in config['d1_databases'] if x['binding']=='CTI_V2_DB')
           root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+db['database_id']
-          def get(path):
-              req=urllib.request.Request(root+path,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']})
+          def get(path,base=root):
+              req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']})
               try:
                   with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
               except urllib.error.HTTPError as e:
                   raise SystemExit('Recovery readiness HTTP '+str(e.code))
               if not data.get('success'): raise SystemExit('Recovery readiness API returned failure')
               return data['result']
+          account_root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']
+          settings=get('/workers/scripts/'+config['name']+'/settings',account_root)
+          binding=next((b for b in settings.get('bindings',[]) if b.get('name')=='CTI_V2_DB'),{})
+          if binding.get('id')!=db['database_id']: raise SystemExit('Production Worker D1 binding mismatch')
           database=get('')
-          if database.get('name')!=db['database_name']: raise SystemExit('Database binding mismatch')
+          if (database.get('uuid') or database.get('id'))!=db['database_id']: raise SystemExit('Database metadata identifier mismatch')
+          if database.get('name')!=db['database_name']: print('Configured database name differs from Cloudflare name; canonical binding verified by identifier.')
           current=get('/time_travel/bookmark').get('bookmark')
           if not isinstance(current,str) or not current: raise SystemExit('Current Time Travel recovery point unavailable')
           past=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
@@ -42,6 +47,7 @@ jobs:
           print('Read-only: no bookmark values, credentials, database rows, exports, or restore requests.')
           PY
       - name: Isolated synthetic backup and restore rehearsal
+        if: always()
         run: |
           python - <<'PY'
           import sqlite3
