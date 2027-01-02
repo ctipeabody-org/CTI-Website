@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [phase3-scheduled-drive-backup]
-    paths: ['.github/workflows/d1-drive-backup.yml']
+    paths: ['.github/workflows/d1-drive-backup.yml', 'scripts/d1-drive-backup*.py', 'tests/d1-drive-backup-test.py']
 permissions:
   contents: read
 concurrency:
