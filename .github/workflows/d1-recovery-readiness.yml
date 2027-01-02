@@ -22,12 +22,14 @@ jobs:
           config=json.load(open('cloudflare/wrangler.jsonc'))
           db=next(x for x in config['d1_databases'] if x['binding']=='CTI_V2_DB')
           root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+db['database_id']
-          def get(path,base=root):
+          def get(path,base=root,label='metadata'):
               req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']})
               try:
                   with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
               except urllib.error.HTTPError as e:
-                  raise SystemExit('Recovery readiness HTTP '+str(e.code))
+                  try: codes=[str(x['code']) for x in json.load(e).get('errors',[]) if isinstance(x.get('code'),int)]
+                  except Exception: codes=[]
+                  raise SystemExit('Recovery readiness '+label+' HTTP '+str(e.code)+'; error codes: '+(','.join(codes) or 'unavailable'))
               if not data.get('success'): raise SystemExit('Recovery readiness API returned failure')
               return data['result']
           account_root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']
@@ -37,10 +39,12 @@ jobs:
           database=get('')
           if (database.get('uuid') or database.get('id'))!=db['database_id']: raise SystemExit('Database metadata identifier mismatch')
           if database.get('name')!=db['database_name']: print('Configured database name differs from Cloudflare name; canonical binding verified by identifier.')
-          current=get('/time_travel/bookmark').get('bookmark')
+          print('Storage version: '+(database.get('version') if database.get('version') in ('production','beta','alpha') else 'unknown'))
+          current=get('/time_travel/bookmark',label='current bookmark').get('bookmark')
           if not isinstance(current,str) or not current: raise SystemExit('Current Time Travel recovery point unavailable')
-          past=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
-          previous=get('/time_travel/bookmark?'+urllib.parse.urlencode({'timestamp':past})).get('bookmark')
+          print('Current Time Travel recovery point available.')
+          past=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%SZ')
+          previous=get('/time_travel/bookmark?'+urllib.parse.urlencode({'timestamp':past}),label='historical bookmark').get('bookmark')
           if not isinstance(previous,str) or not previous: raise SystemExit('Historical Time Travel recovery point unavailable')
           print('Canonical database binding verified.')
           print('Current and historical Time Travel recovery points available.')
