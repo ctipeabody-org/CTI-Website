@@ -1,0 +1,59 @@
+name: D1 recovery readiness (read-only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase3-recovery-readiness-2027-01-01]
+    paths: ['.github/workflows/d1-recovery-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  recovery-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production recovery points without changing D1
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import datetime,json,os,urllib.request,urllib.error,urllib.parse
+          config=json.load(open('cloudflare/wrangler.jsonc'))
+          db=next(x for x in config['d1_databases'] if x['binding']=='CTI_V2_DB')
+          root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['CF_ACCOUNT']+'/d1/database/'+db['database_id']
+          def get(path):
+              req=urllib.request.Request(root+path,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit('Recovery readiness HTTP '+str(e.code))
+              if not data.get('success'): raise SystemExit('Recovery readiness API returned failure')
+              return data['result']
+          database=get('')
+          if database.get('name')!=db['database_name']: raise SystemExit('Database binding mismatch')
+          current=get('/time_travel/bookmark').get('bookmark')
+          if not isinstance(current,str) or not current: raise SystemExit('Current Time Travel recovery point unavailable')
+          past=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
+          previous=get('/time_travel/bookmark?'+urllib.parse.urlencode({'timestamp':past})).get('bookmark')
+          if not isinstance(previous,str) or not previous: raise SystemExit('Historical Time Travel recovery point unavailable')
+          print('Canonical database binding verified.')
+          print('Current and historical Time Travel recovery points available.')
+          print('Read-only: no bookmark values, credentials, database rows, exports, or restore requests.')
+          PY
+      - name: Isolated synthetic backup and restore rehearsal
+        run: |
+          python - <<'PY'
+          import sqlite3
+          original=sqlite3.connect(':memory:')
+          original.executescript("PRAGMA foreign_keys=ON; CREATE TABLE persons(id TEXT PRIMARY KEY); CREATE TABLE contact_methods(id TEXT PRIMARY KEY,person_id TEXT REFERENCES persons(id)); INSERT INTO persons VALUES('synthetic-person'); INSERT INTO contact_methods VALUES('synthetic-contact','synthetic-person');")
+          backup=sqlite3.connect(':memory:')
+          original.backup(backup)
+          original.execute("DELETE FROM contact_methods"); original.commit()
+          recovered=sqlite3.connect(':memory:'); backup.backup(recovered)
+          assert recovered.execute('PRAGMA quick_check').fetchone()==('ok',)
+          assert not recovered.execute('PRAGMA foreign_key_check').fetchall()
+          assert recovered.execute('SELECT COUNT(*) FROM contact_methods').fetchone()==(1,)
+          assert original.execute('SELECT COUNT(*) FROM contact_methods').fetchone()==(0,)
+          print('Synthetic isolated backup restoration and integrity verification passed. No production restore performed.')
+          PY
