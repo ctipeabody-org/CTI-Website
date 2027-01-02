@@ -1,0 +1,40 @@
+name: CTI encrypted D1 backup to Google Drive
+on:
+  schedule:
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [phase3-scheduled-drive-backup]
+    paths: ['.github/workflows/d1-drive-backup.yml', 'scripts/d1-drive-backup*.py', 'tests/d1-drive-backup-test.py']
+permissions:
+  contents: read
+concurrency:
+  group: cti-drive-database-backup
+  cancel-in-progress: false
+jobs:
+  synthetic-test:
+    if: github.ref == 'refs/heads/phase3-scheduled-drive-backup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tests/d1-drive-backup-test.py
+  backup:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CTI_BACKUPS_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Export, encrypt and verify private Google Drive upload
+        env:
+          CTI_BACKUP_DRIVE_OAUTH: ${{ secrets.CTI_BACKUP_DRIVE_OAUTH }}
+          CTI_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.CTI_BACKUP_DRIVE_FOLDER_ID }}
+          CTI_BACKUP_GPG_PUBLIC_KEY: ${{ secrets.CTI_BACKUP_GPG_PUBLIC_KEY }}
+          CTI_BACKUP_GPG_FINGERPRINT: ${{ secrets.CTI_BACKUP_GPG_FINGERPRINT }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: python scripts/d1-drive-backup.py
