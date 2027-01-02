@@ -1,3 +1,4 @@
+import {personMaintenance,providerAddressReview} from './person-maintenance.js';
 import {databaseDiagnostics} from './database-diagnostics.js';
 import {authenticatePerson,readPersonSession,rolePermitted,isAdministrator,isRabbi} from './group-authorization.js';
 import {directoryScope,directoryAuditStatements,identifiedActorGuard,undoDirectoryChange,undoEnrollmentPolicy} from './directory-history.js';
@@ -398,6 +399,20 @@ const db=env.CTI_V2_DB, remembered=new Map();
 const rows=(await db.prepare("SELECT m.person_id AS memorialId,p.display_name AS name,CASE WHEN r.person_id_1=m.person_id THEN r.reciprocal_label ELSE r.relationship_label END AS relationshipLabel FROM persons m JOIN relationships r ON m.person_id IN (r.person_id_1,r.person_id_2) JOIN persons p ON p.person_id=CASE WHEN r.person_id_1=m.person_id THEN r.person_id_2 ELSE r.person_id_1 END WHERE m.membership_status='Meldatho' AND m.memorial_active=1 AND p.membership_status<>'Meldatho' AND r.status IN ('confirmed','confirmed_by_user','confirmed_source') AND r.relationship_type!='remembered_by' ORDER BY p.display_name").all()).results;
 for(const row of rows){if(!remembered.has(row.memorialId))remembered.set(row.memorialId,[]);remembered.get(row.memorialId).push({name:row.name,relationshipLabel:row.relationshipLabel})}
 return respond({people:results.map(({portrait,...p})=>({...p,publicRememberedBy:remembered.get(p.id)||[],approved:true,photo:typeof portrait==='string'&&portrait==='assets/portraits/'+p.id+'.jpg'?portrait:null}))});}
+if(url.pathname==='/database/provider-address-review'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
+ if(request.method!=='GET')return respond({error:'Read-only address review'},405);
+ try{return respond(await providerAddressReview(env.CTI_V2_DB))}catch{return respond({error:'Address review unavailable'},503)}
+}
+if(url.pathname==='/database/person-review'){
+ const role=await verify(request,env);
+ if(!role)return respond({error:'Unauthorized'},401);
+ if(!isAdministrator(role))return respond({error:'Administrator access required'},403);
+ if(request.method!=='GET')return respond({error:'Read-only Person review'},405);
+ try{return respond(await personMaintenance(env.CTI_V2_DB))}catch{return respond({error:'Person review unavailable'},503)}
+}
 if(url.pathname==='/database/diagnostics'){
  const role=await verify(request,env);
  if(!role)return respond({error:'Unauthorized'},401);
