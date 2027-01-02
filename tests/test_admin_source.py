@@ -9,7 +9,6 @@ PAGES = {
     "admin/schedule.html": None,
     "admin/events.html": None,
     "admin/email.html": None,
-    "admin/mailing-list.html": None,
     "admin/torah-studio.html": "admin/torah-publisher.js",
     "admin/contacts.html": "admin/person-memorial.js",
     "admin/groups.html": None,

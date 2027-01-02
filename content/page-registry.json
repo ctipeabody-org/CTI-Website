@@ -52,16 +52,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-007",
-      "path": "admin/dvar-torah.html",
-      "title": "dvar torah",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-008",
       "path": "admin/email.html",
       "title": "email",
@@ -105,16 +95,6 @@
       "id": "CTI-PAGE-014",
       "path": "admin/login.html",
       "title": "login",
-      "visibility": "admin",
-      "purpose": null,
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-015",
-      "path": "admin/mailing-list.html",
-      "title": "mailing list",
       "visibility": "admin",
       "purpose": null,
       "navigation_section": null,
@@ -472,16 +452,6 @@
       "status": "review-required"
     },
     {
-      "id": "CTI-PAGE-065",
-      "path": "admin/communications.html",
-      "title": "Communications administration",
-      "visibility": "admin",
-      "purpose": "Communications administration",
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
       "id": "CTI-PAGE-066",
       "path": "admin/contacts.html",
       "title": "Contact administration",
@@ -497,16 +467,6 @@
       "title": "Private database management",
       "visibility": "admin",
       "purpose": "Private database management",
-      "navigation_section": null,
-      "dependencies": null,
-      "status": "review-required"
-    },
-    {
-      "id": "CTI-PAGE-068",
-      "path": "admin/mailing-reconciliation.html",
-      "title": "Mailing-list reconciliation",
-      "visibility": "admin",
-      "purpose": "Mailing-list reconciliation",
       "navigation_section": null,
       "dependencies": null,
       "status": "review-required"
