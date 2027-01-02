@@ -15,6 +15,13 @@ for(const p of pages){
   }
  });
 }
+test('obsolete Bulk Editor is retired without removing canonical admin tools',()=>{
+ const shell=read('admin/admin-shell.js');
+ assert.doesNotMatch(shell,/Bulk Editor|["']review\.html/);
+ assert.equal(fs.existsSync(path.join(root,'admin/review.html')),false);
+ assert.equal(fs.existsSync(path.join(root,'admin/review.js')),false);
+ for(const file of ['contacts.html','groups.html','changes.html','relationship-review.html','database-management.html','database-updates.html'])assert.ok(shell.includes(file),file);
+});
 test('service calendar engine loads',()=>{
  const sandbox={window:{},Intl,Date};vm.runInNewContext(read('assets/service-calendar.js'),sandbox);
  assert.equal(typeof sandbox.window.CTIServiceCalendar.build,'function');
