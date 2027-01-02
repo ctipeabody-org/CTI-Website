@@ -72,3 +72,14 @@ test('Canonical diagnostics require administrator authority and reject writes',a
  assert.equal((await call('/database/diagnostics',{token:rabbi.data.token,body:{}})).status,405);
  const report=await call('/database/diagnostics',{token:rabbi.data.token});assert.equal(report.status,200);assert.equal(report.data.readOnly,true);assert.equal(report.data.ok,false);
 });
+
+test('Targeted maintenance and address review are administrator-only and never write',async()=>{
+ const {call}=fixture();
+ const sec=await call('/login',{body:{email:'secretary@example.test',password:'secretary-pw'}});
+ const rabbi=await call('/login',{body:{email:'rabbi@example.test',password:'rabbi-pw'}});
+ for(const path of ['/database/person-review','/database/provider-address-review']){
+  assert.equal((await call(path)).status,401);
+  assert.equal((await call(path,{token:sec.data.token})).status,403);
+  assert.equal((await call(path,{token:rabbi.data.token,body:{}})).status,405);
+ }
+});
