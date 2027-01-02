@@ -1,0 +1,24 @@
+name: D1 isolated encrypted recovery rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase3-isolated-recovery-2027-01-01]
+    paths: ['.github/workflows/d1-isolated-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-recovery:
+    if: github.ref == 'refs/heads/phase3-isolated-recovery-2027-01-01' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Synthetic remote D1 export, encrypted restore and cleanup
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: python scripts/d1-isolated-recovery.py
